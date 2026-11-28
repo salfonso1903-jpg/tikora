@@ -303,3 +303,47 @@ nav button:nth-child(4):before{content:"⌕"!important;font-size:35px!important}
 nav button:nth-child(5):before{content:"○"!important;font-size:31px!important}
 nav button[style*="85"]{color:#262626!important}
 body{padding-bottom:calc(76px + env(safe-area-inset-bottom))!important}
+
+/* Profile menu, working tabs, suggestions and clean settings controls */
+.igProfileButtons #suggestPeople{
+ flex:0 0 44px!important;width:44px!important;height:38px!important;
+ display:grid!important;place-items:center!important;
+ font-size:25px!important;line-height:1!important;
+ background:#e6e6e6!important;color:#222!important;
+}
+.igProfileTabs{height:50px!important;display:flex!important;align-items:stretch!important}
+.igProfileTabs button{
+ flex:1!important;min-width:0!important;height:50px!important;
+ display:grid!important;place-items:center!important;
+ padding:0!important;margin:0!important;border:0!important;border-radius:0!important;
+ background:#fff!important;color:#888!important;font-size:24px!important;
+}
+.igProfileTabs button.active{color:#222!important;border-bottom:2px solid #222!important}
+.profileTabEmpty{grid-column:1/-1;padding:32px 14px!important;color:#777!important}
+.suggestPeopleDialog{
+ width:min(94vw,520px)!important;max-height:82vh!important;
+ padding:18px!important;border:1px solid #e5e5e5!important;
+ border-radius:18px!important;background:#fff!important;color:#222!important;
+}
+.suggestPeopleHead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.suggestPeopleHead h2{font-size:19px;margin:0}
+.suggestPeopleHead button{width:36px;height:36px;padding:0!important;font-size:25px!important;background:#eee!important;color:#222!important}
+.suggestPeopleSub{font-size:13px;color:#777;margin:8px 0 14px}
+.suggestPeopleList{max-height:62vh;overflow:auto}
+.suggestPerson{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #eee}
+.suggestPerson>img,.suggestAvatar{width:44px;height:44px;flex:0 0 44px;border-radius:50%;object-fit:cover;background:#eee;display:grid;place-items:center;color:#333;font-size:18px}
+.suggestPersonInfo{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
+.suggestPersonInfo b{font-size:14px;color:#222}
+.suggestPersonInfo small{font-size:12px;color:#777}
+.suggestPerson>button{padding:8px 12px!important;background:#e6e6e6!important;color:#222!important;font-size:13px!important}
+#settings label.settingsToggle{
+ display:flex!important;align-items:center!important;justify-content:space-between!important;
+ gap:12px!important;padding:16px 10px!important;margin:8px 0!important;
+ background:#fff!important;color:#222!important;border:1px solid #eee!important;
+ border-radius:12px!important;
+}
+#settings .settingsToggle b,#settings .settingsToggle small{color:#222!important;opacity:1!important}
+#settings .settingsToggle small{color:#777!important}
+#settings .settingsToggle input{background:#fff!important;accent-color:#777!important}
+#settings .settingsLogout{margin:16px 0!important;border-top:1px solid #eee!important}
+#settings .settingsLogout b{color:#222!important}
