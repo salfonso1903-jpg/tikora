@@ -13,7 +13,7 @@
 
 <header>
 <button id="addBtn" aria-label="Gönderi ekle">＋</button>
-<b>TIKORA</b>
+<b class="homeTitle">Senin için <span>⌄</span></b>
 <button id="notificationsBtn" aria-label="Bildirimler">♢ <span id="notificationCount"></span></button>
 </header>
 
@@ -91,6 +91,7 @@
 <button id="friendRequestsBtn">Arkadaşlık istekleri</button>
 <button id="settingsBtn">Ayarlar</button>
 <button id="blockedBtn">Engellediklerim</button>
+<button data-screen="videoSuite">✦ Video Stüdyosu</button>
 </div>
 </section>
 
@@ -106,11 +107,11 @@
 </main>
 
 <nav id="nav" hidden>
-<button data-screen="home">⌂<small>Ana sayfa</small></button>
-<button data-screen="reels">▶<small>Videolar</small></button>\n<button data-screen="videoSuite">✦<small>Stüdyo</small></button>
-<button data-screen="explore">⌕<small>Keşfet</small></button>
-<button data-screen="messages">✉<small>Mesajlar</small></button>
-<button data-screen="profile">●<small>Profil</small></button>
+<button data-screen="home" aria-label="Ana sayfa">⌂</button>
+<button data-screen="reels" aria-label="Videolar">▷</button>
+<button data-screen="messages" aria-label="Mesajlar">➤</button>
+<button data-screen="explore" aria-label="Keşfet">⌕</button>
+<button data-screen="profile" aria-label="Profil">●</button>
 </nav>
 
 <dialog id="postDialog">
