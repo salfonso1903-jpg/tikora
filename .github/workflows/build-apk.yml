@@ -37,6 +37,9 @@ jobs:
           EOF
           cd "$APP_DIR"
           npm install
+          mkdir -p www/vendor
+          test -f node_modules/@supabase/supabase-js/dist/umd/supabase.js
+          cp node_modules/@supabase/supabase-js/dist/umd/supabase.js www/vendor/supabase.js
           npx cap add android
           npx cap sync android
           cd android
