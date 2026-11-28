@@ -116,7 +116,7 @@ function startChatRealtime(peer){
  .subscribe();
 }
 
-document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>showScreen(b.dataset.screen));
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>showScreen(b.dataset.screen));document.querySelectorAll("#accountTools [data-screen]").forEach(b=>b.onclick=()=>showScreen(b.dataset.screen));
 $("addBtn").onclick=()=>user&&$("postDialog").showModal();$("publish").onclick=publish;$("storyAdd").onclick=addStory;if($("likesBtn"))$("likesBtn").onclick=()=>showScreen("home");
 $("notificationsBtn").onclick=()=>showScreen("notifications");
 client.auth.getSession().then(async({data})=>{if(data.session){user=data.session.user;await afterAuth()}else authView(false)});
