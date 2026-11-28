@@ -1,6 +1,6 @@
 const cfg=window.TIKORA_CONFIG||{};
 if(!window.supabase || !cfg.supabaseUrl || !cfg.supabaseAnonKey) {
-  document.addEventListener("DOMContentLoaded",()=>{const a=document.getElementById("authMsg");if(a)a.textContent="Supabase ayarı bulunamadı. www/config.js dosyasını kontrol edin.";});
+  document.addEventListener("DOMContentLoaded",()=>{const auth=document.getElementById("auth");if(auth)auth.hidden=false;const a=document.getElementById("authMsg");if(a)a.textContent="Bağlantı kütüphanesi veya Supabase ayarı yüklenemedi. İnternet bağlantını kontrol et.";});
   throw new Error("TIKORA Supabase config missing");
 }
 const client=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);
