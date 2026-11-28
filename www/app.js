@@ -71,7 +71,7 @@ $("settingsRequests").onclick=()=>$("friendRequestsBtn").click();
 $("settingsStudio").onclick=()=>showScreen("videoSuite");
 $("settingsNotifications").onclick=()=>showScreen("notifications");
 $("settingsSecurity").onclick=()=>toast("Şifre değiştirme ve oturum yönetimi yakında eklenecek.");
-$("settingsHelp").onclick=()=>toast("Yardım merkezi henüz hazırlanıyor.");
+$("settingsHelp").onclick=()=>window.TikoraSupport?.open();
 $("settingsAbout").onclick=()=>toast("TIKORA • Sosyal paylaşım uygulaması");
 $("settingsSearch").oninput=e=>{const q=e.target.value.toLocaleLowerCase("tr");document.querySelectorAll("#settings .settingsRow,#settings .settingsToggle").forEach(row=>row.hidden=!!q&&!row.textContent.toLocaleLowerCase("tr").includes(q))};
 $("saveSettings").onclick=async()=>{const patch={user_id:user.id,private_account:$("privateAccount").checked,allow_messages:$("allowMessages").checked,notifications_enabled:$("notificationsEnabled").checked,updated_at:new Date().toISOString()};const {error}=await client.from("user_settings").upsert(patch,{onConflict:"user_id"});if(error){$("settingsStatus").textContent=error.message;return}const r=await client.from("profiles").update({is_private:patch.private_account}).eq("id",user.id);$("settingsStatus").textContent=r.error?r.error.message:"Ayarlar kaydedildi."};
