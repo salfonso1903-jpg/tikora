@@ -121,3 +121,42 @@ nav button[style*="85"]{color:#111!important}
 .profilePostDialog .post{margin:0!important}
 .profilePostClose{width:100%;margin-top:8px;background:#eee!important;color:#111!important}
 @media(min-width:700px){.igProfile{max-width:680px;margin:auto}.igProfileTop{padding-left:28px;padding-right:28px}.igProfileAvatar{width:120px;height:120px;flex-basis:120px}.igProfileGrid{gap:3px}}
+
+
+/* TIKORA visual identity: soft ivory, graphite and lilac */
+:root{--tk-bg:#faf9fc;--tk-surface:#ffffff;--tk-ink:#262331;--tk-muted:#777384;--tk-line:#ece9f1;--tk-accent:#7955c7;--tk-accent-dark:#6240ad;--tk-accent-soft:#f0eafb;--tk-pink:#df6b9d}
+html,body{background:var(--tk-bg)!important;color:var(--tk-ink)!important}
+header,.stories,nav{background:var(--tk-surface)!important;color:var(--tk-ink)!important}
+header{border-bottom:1px solid var(--tk-line)!important}
+header .homeTitle{color:var(--tk-ink)!important}
+header button{color:var(--tk-ink)!important}
+button{background:var(--tk-accent)!important;color:#fff!important;border-radius:10px}
+button:hover{filter:brightness(.97)}
+button.secondary,.igProfileButtons button,.profilePostClose{background:var(--tk-accent-soft)!important;color:var(--tk-accent-dark)!important}
+input,textarea,select{background:#fff!important;color:var(--tk-ink)!important;border:1px solid #ded9e8!important}
+input::placeholder,textarea::placeholder{color:#9993a5}
+.card,.post,.vsPanel,.vsVideo{background:var(--tk-surface)!important;color:var(--tk-ink)!important;border-color:var(--tk-line)!important}
+.post{border-bottom:1px solid var(--tk-line)!important}
+.postTop,.postText,.postStats,.postStats button,.postStats b,.postActions button{color:var(--tk-ink)!important}
+.feedHead{color:var(--tk-ink)!important}
+.feedHead span,.storyName,.story{color:var(--tk-muted)!important}
+.story div{border-color:#e4d9f5!important;color:var(--tk-accent)!important;background:#fff!important}
+.addStory div{border-color:#d8d1e4!important}
+.storyRing{background:conic-gradient(#f5b7c9,#d96ca7,#8e68d0,#b5a1e8,#f5b7c9)!important}
+nav{border-top:1px solid var(--tk-line)!important}
+nav button{background:transparent!important;color:var(--tk-ink)!important}
+nav button[style*="85"]{color:var(--tk-accent)!important}
+#profile,#explore,#messages,#notifications,#settings,#videoSuite,#myProfile{background:var(--tk-bg)!important;color:var(--tk-ink)!important}
+.igProfile,.igProfileBio,.igProfileStats b,.igProfileStats span{color:var(--tk-ink)!important}
+.igProfileAvatar{background:conic-gradient(#f5b7c9,#d96ca7,#8e68d0,#b5a1e8,#f5b7c9)!important}
+.igProfileTabs{border-color:var(--tk-line)!important;color:var(--tk-muted)!important}
+.igProfileTabs .active{color:var(--tk-accent)!important;border-color:var(--tk-accent)!important}
+.igGridTile{background:#f0edf4!important}
+.profilePostDialog,dialog{background:var(--tk-surface)!important;color:var(--tk-ink)!important;border-color:var(--tk-line)!important}
+.profilePostDialog .post{background:var(--tk-surface)!important}
+.dmThread{color:var(--tk-ink)!important;border-color:var(--tk-line)!important}
+.dmComposer{background:var(--tk-surface)!important;border-color:var(--tk-line)!important}
+.bubble.mine{background:var(--tk-accent)!important;color:#fff!important}
+.bubble.theirs{background:var(--tk-accent-soft)!important;color:var(--tk-ink)!important}
+#toast{background:var(--tk-ink)!important;color:#fff!important}
+#vsStatus{color:var(--tk-accent-dark)!important}
