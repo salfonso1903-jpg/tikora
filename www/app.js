@@ -63,6 +63,17 @@ $("notificationsBtn").onclick=()=>showScreen("notifications");
 $("savedBtn").onclick=showSavedPosts;
 $("friendRequestsBtn").onclick=showFriendRequests;
 $("settingsBtn").onclick=()=>showScreen("settings");$("settingsBack").onclick=()=>showScreen("profile");
+$("settingsEditProfile").onclick=async()=>{showScreen("profile");await loadProfile();$("editProfile")?.click()};
+$("settingsPrivacy").onclick=()=>$("privateAccount").focus();
+$("settingsBlocked").onclick=()=>$("blockedBtn").click();
+$("settingsSaved").onclick=()=>$("savedBtn").click();
+$("settingsRequests").onclick=()=>$("friendRequestsBtn").click();
+$("settingsStudio").onclick=()=>showScreen("videoSuite");
+$("settingsNotifications").onclick=()=>showScreen("notifications");
+$("settingsSecurity").onclick=()=>toast("Şifre değiştirme ve oturum yönetimi yakında eklenecek.");
+$("settingsHelp").onclick=()=>toast("Yardım merkezi henüz hazırlanıyor.");
+$("settingsAbout").onclick=()=>toast("TIKORA • Sosyal paylaşım uygulaması");
+$("settingsSearch").oninput=e=>{const q=e.target.value.toLocaleLowerCase("tr");document.querySelectorAll("#settings .settingsRow,#settings .settingsToggle").forEach(row=>row.hidden=!!q&&!row.textContent.toLocaleLowerCase("tr").includes(q))};
 $("saveSettings").onclick=async()=>{const patch={user_id:user.id,private_account:$("privateAccount").checked,allow_messages:$("allowMessages").checked,notifications_enabled:$("notificationsEnabled").checked,updated_at:new Date().toISOString()};const {error}=await client.from("user_settings").upsert(patch,{onConflict:"user_id"});if(error){$("settingsStatus").textContent=error.message;return}const r=await client.from("profiles").update({is_private:patch.private_account}).eq("id",user.id);$("settingsStatus").textContent=r.error?r.error.message:"Ayarlar kaydedildi."};
 $("blockedBtn").onclick=async()=>{const {data,error}=await client.from("blocks").select("blocked_id,profiles!blocks_blocked_id_fkey(username)").eq("blocker_id",user.id);if(error){toast(error.message);return}const d=document.createElement("dialog");d.innerHTML=`<h3>Engellenen hesaplar</h3>${(data||[]).map(x=>`<p>@${esc(x.profiles?.username||"kullanıcı")} <button data-unblock="${x.blocked_id}">Engeli kaldır</button></p>`).join("")||"<p>Engellenen hesap yok.</p"}<button id="closeBlocked">Kapat</button>`;document.body.appendChild(d);d.showModal();d.querySelector("#closeBlocked").onclick=()=>d.close();d.querySelectorAll("[data-unblock]").forEach(b=>b.onclick=async()=>{const {error}=await client.from("blocks").delete().eq("blocker_id",user.id).eq("blocked_id",b.dataset.unblock);if(error)toast(error.message);else{toast("Engel kaldırıldı");b.parentElement.remove()}});d.addEventListener("close",()=>d.remove())};
 
