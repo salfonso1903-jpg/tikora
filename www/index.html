@@ -6,7 +6,17 @@
 <meta name="theme-color" content="#ffffff">
 <title>TIKORA</title>
 <link rel="stylesheet" href="style.css">
-<script src="config.js"></script>
+<script src="config.js"></script><script>
+window.addEventListener("error",function(e){
+  var a=document.getElementById("auth");
+  if(a){a.hidden=false;var m=document.getElementById("authMsg");if(m)m.textContent="TIKORA açılış hatası: "+(e.message||"Bilinmeyen hata");}
+});
+window.addEventListener("unhandledrejection",function(e){
+  var a=document.getElementById("auth");
+  if(a){a.hidden=false;var m=document.getElementById("authMsg");if(m)m.textContent="Bağlantı hatası: "+(e.reason&&e.reason.message||"Tekrar deneyin");}
+});
+</script>
+
 <script src="vendor/supabase.js"></script>
 </head>
 <body>
@@ -17,7 +27,7 @@
 <button id="notificationsBtn" aria-label="Bildirimler">♢ <span id="notificationCount"></span></button>
 </header>
 
-<section id="auth" class="auth card" hidden>
+<section id="auth" class="auth card">
 <h1>TIKORA'ya hoş geldin</h1>
 <p>Topluluğa katıl, anlarını paylaş.</p>
 <div class="authModeSwitch">
@@ -132,7 +142,7 @@
 
 <div id="toast" role="status"></div>
 
-<script type="module" src="app.js"></script>
+<script src="app.js"></script>
 <script type="module" src="video-suite.js"></script>
 <script src="support.js"></script>
 
