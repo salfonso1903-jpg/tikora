@@ -47,10 +47,18 @@
     const {data:{user},error:authError}=await db.auth.getUser();
     if(authError||!user){alert("Oturumun sona ermiş. Yeniden giriş yap.");return;}
     b.disabled=true;b.textContent="Gönderiliyor…";
-    const {error}=await db.from("support_tickets").insert({user_id:user.id,category:values.category,subject:values.subject.trim(),message:values.message.trim()});
+    const {data:ticket,error}=await db.from("support_tickets").insert({user_id:user.id,category:values.category,subject:values.subject.trim(),message:values.message.trim()}).select("id").single();
     b.disabled=false;b.textContent="Destek talebi gönder";
     if(error){alert("Talep kaydedilemedi. Supabase destek SQL dosyasının çalıştırıldığından emin ol. Hata: "+error.message);return;}
-    f.reset();alert("Talebin kaydedildi. Durumunu Taleplerim bölümünden görebilirsin.");switchTab("mine");
+    f.reset();
+    let automationMessage="Talebin kaydedildi. Otomatik yanıt servisi henüz etkin değil; ekibimiz talebini gelen kutusunda görebilir.";
+    try {
+      const {data:result,error:fnError}=await db.functions.invoke("support-ticket",{body:{ticketId:ticket.id}});
+      if(!fnError&&result?.ok) automationMessage=result.emailSent
+        ?"Talebin kaydedildi. Otomatik ilk yanıt hazırlandı ve yöneticiye e-posta bildirimi gönderildi."
+        :"Talebin kaydedildi ve otomatik ilk yanıt hazırlandı. E-posta bildirimi için servis ayarı gerekiyor.";
+    } catch(e) { console.warn("Destek otomasyonu henüz etkin değil:",e); }
+    alert(automationMessage);switchTab("mine");
   }
   async function loadMine() {
     const box=dialog.querySelector("#tkMyTickets");box.textContent="Yükleniyor…";
