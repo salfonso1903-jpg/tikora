@@ -96,13 +96,24 @@
 </section>
 
 <section id="settings" class="screen" hidden>
-<h2>Ayarlar</h2>
-<label><input id="privateAccount" type="checkbox"> Gizli hesap</label>
-<label><input id="allowMessages" type="checkbox" checked> Mesaj alabil</label>
-<label><input id="notificationsEnabled" type="checkbox" checked> Bildirimler</label>
-<button id="saveSettings">Ayarları kaydet</button>
-<button id="settingsBack" class="secondary">Geri</button>
-<div id="settingsStatus"></div>
+<div class="settingsTop"><button id="settingsBack" class="settingsBack" aria-label="Geri">‹</button><h2>Ayarlar ve hareketlerin</h2></div>
+<div class="settingsSearch"><span>⌕</span><input id="settingsSearch" placeholder="Ayarlarda ara"></div>
+<div class="settingsGroup"><h3>Hesap Merkezi</h3><p>Profil bilgilerini, güvenliği ve hesap tercihlerini yönet.</p><button class="settingsRow" id="settingsEditProfile"><span class="settingsIcon">◎</span><span><b>Hesap bilgileri</b><small>Profilini düzenle ve bilgilerini güncelle</small></span><i>›</i></button><button class="settingsRow" id="settingsSecurity"><span class="settingsIcon">♧</span><span><b>Güvenlik</b><small>Şifre ve oturum işlemleri</small></span><i>›</i></button></div>
+<div class="settingsGroup"><h3>Uygulamayı nasıl kullanıyorsun?</h3>
+<button class="settingsRow" id="settingsPrivacy"><span class="settingsIcon">♙</span><span><b>Hesap gizliliği</b><small>Hesabını gizli yap veya herkese açık tut</small></span><i>›</i></button>
+<label class="settingsToggle"><span><b>Gizli hesap</b><small>Yalnızca onayladığın kişiler seni takip edebilir</small></span><input id="privateAccount" type="checkbox"></label>
+<label class="settingsToggle"><span><b>Mesaj istekleri</b><small>Diğer kullanıcıların sana mesaj göndermesine izin ver</small></span><input id="allowMessages" type="checkbox" checked></label>
+<label class="settingsToggle"><span><b>Bildirimler</b><small>Uygulama bildirimlerini etkinleştir</small></span><input id="notificationsEnabled" type="checkbox" checked></label>
+<button class="settingsRow" id="settingsBlocked"><span class="settingsIcon">⊘</span><span><b>Engellenen hesaplar</b><small>Engellediğin kişileri yönet</small></span><i>›</i></button>
+</div>
+<div class="settingsGroup"><h3>TIKORA özellikleri</h3>
+<button class="settingsRow" id="settingsSaved"><span class="settingsIcon">▱</span><span><b>Kaydedilenler</b><small>Kaydettiğin gönderiler</small></span><i>›</i></button>
+<button class="settingsRow" id="settingsRequests"><span class="settingsIcon">♧</span><span><b>Arkadaşlık istekleri</b><small>Gelen istekleri görüntüle</small></span><i>›</i></button>
+<button class="settingsRow" id="settingsStudio"><span class="settingsIcon">▷</span><span><b>Video stüdyosu</b><small>Video araçları ve canlı yayın</small></span><i>›</i></button>
+<button class="settingsRow" id="settingsNotifications"><span class="settingsIcon">♡</span><span><b>Bildirimlerim</b><small>Beğeni, yorum ve takip bildirimleri</small></span><i>›</i></button>
+</div>
+<div class="settingsGroup"><h3>Daha fazla bilgi</h3><button class="settingsRow" id="settingsHelp"><span class="settingsIcon">?</span><span><b>Yardım ve destek</b><small>TIKORA hakkında destek</small></span><i>›</i></button><button class="settingsRow" id="settingsAbout"><span class="settingsIcon">ⓘ</span><span><b>Hakkında</b><small>TIKORA uygulaması</small></span><i>›</i></button></div>
+<button id="saveSettings" class="settingsSave">Değişiklikleri kaydet</button><p id="settingsStatus" class="settingsStatus"></p>
 </section>
 </main>
 
