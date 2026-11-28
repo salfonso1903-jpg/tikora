@@ -160,3 +160,31 @@ nav button[style*="85"]{color:var(--tk-accent)!important}
 .bubble.theirs{background:var(--tk-accent-soft)!important;color:var(--tk-ink)!important}
 #toast{background:var(--tk-ink)!important;color:#fff!important}
 #vsStatus{color:var(--tk-accent-dark)!important}
+
+
+/* TIKORA: beyaz zemin, sade gri butonlar */
+html,body{background:#fff!important;color:#222!important}
+header,.stories,nav,#profile,#explore,#messages,#notifications,#settings,#videoSuite,#myProfile,.igProfile{background:#fff!important;color:#222!important}
+header{border-bottom:1px solid #eee!important}
+header .homeTitle,header button{color:#222!important}
+button{background:#e6e6e6!important;color:#222!important;border:1px solid #ddd!important;border-radius:9px!important}
+button.secondary,.igProfileButtons button,.profilePostClose{background:#e6e6e6!important;color:#222!important}
+input,textarea,select{background:#fff!important;color:#222!important;border:1px solid #d8d8d8!important}
+input::placeholder,textarea::placeholder{color:#999!important}
+.card,.post,.vsPanel,.vsVideo{background:#fff!important;color:#222!important;border-color:#e8e8e8!important}
+.postTop,.postText,.postStats,.postStats button,.postStats b,.postActions button,.feedHead{color:#222!important}
+.feedHead span,.storyName,.story{color:#777!important}
+.story div{background:#fff!important;border-color:#ccc!important;color:#444!important}
+.storyRing{background:#d7d7d7!important}
+nav{background:#fff!important;border-top:1px solid #e8e8e8!important}
+nav button{background:transparent!important;color:#333!important;border:0!important}
+.igProfileBio,.igProfileStats b,.igProfileStats span{color:#222!important}
+.igProfileTabs{border-color:#eee!important;color:#777!important}
+.igProfileTabs .active{color:#222!important;border-color:#777!important}
+.igGridTile{background:#f4f4f4!important}
+.dmThread{color:#222!important;border-color:#eee!important}
+.dmComposer{background:#fff!important;border-color:#ddd!important}
+.bubble.mine{background:#e6e6e6!important;color:#222!important}
+.bubble.theirs{background:#f3f3f3!important;color:#222!important}
+#toast{background:#333!important;color:#fff!important}
+#vsStatus{color:#555!important}
