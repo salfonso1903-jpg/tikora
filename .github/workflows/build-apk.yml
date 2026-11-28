@@ -4,7 +4,7 @@ name: Build TIKORA APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, feature/tikora-video-suite]
+    branches: [main, feature/tikora-video-suite, feature/tikora-polished-login]
 
 jobs:
   build:
