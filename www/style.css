@@ -213,3 +213,24 @@ nav button{background:transparent!important;color:#333!important;border:0!import
 .settingsToggle input{width:42px!important;height:24px;accent-color:#777;flex:0 0 auto;margin:0!important}
 .settingsSave{width:100%;margin:18px 0 6px;background:#e6e6e6!important;color:#222!important;border:1px solid #ddd!important}
 .settingsStatus{font-size:13px;text-align:center;color:#555;min-height:18px}
+
+
+/* TIKORA support center */
+.tkSupportDialog{width:min(94vw,620px);max-height:88vh;overflow:auto;border:1px solid #ddd;border-radius:16px;padding:18px;background:#fff;color:#222}
+.tkSupportDialog::backdrop{background:#0008}
+.tkSupportHead{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #eee;padding-bottom:10px}
+.tkSupportHead h2{margin:0;font-size:20px}
+.tkSupportHead button{font-size:24px!important;width:38px;height:38px;padding:0!important}
+.tkSupportTabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.tkSupportTabs button{font-size:13px!important;padding:8px 10px!important}
+.tkSupportTabs button.active{background:#bbb!important}
+.tkSupportDialog label{display:block;font-size:13px;font-weight:600;margin:12px 0}
+.tkSupportDialog input,.tkSupportDialog textarea,.tkSupportDialog select{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:11px;border:1px solid #ddd;border-radius:8px;background:#fff;color:#222}
+.tkSupportSubmit{width:100%;margin-top:8px}
+.tkSupportHint,.tkTicket small{font-size:12px;color:#777}
+.tkTicket{border:1px solid #e7e7e7;border-radius:10px;padding:12px;margin:10px 0;overflow-wrap:anywhere}
+.tkTicket>div{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.tkTicket p{white-space:pre-wrap;font-size:14px}
+.tkStatus{font-size:12px;background:#eee;border-radius:20px;padding:4px 8px;white-space:nowrap}
+.tkTicket blockquote{margin:8px 0;padding:8px;border-left:3px solid #aaa;background:#f7f7f7}
+.tkTicket button{margin-top:8px}
