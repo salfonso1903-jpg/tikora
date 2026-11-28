@@ -45,3 +45,41 @@
 .authActions{display:flex;flex-direction:column}
 .authActions button{width:100%}
 #authMsg{display:block;margin-top:12px;min-height:22px}
+
+
+/* TIKORA Instagram-style touch targets and navigation */
+body{background:#fff!important;color:#262626!important;padding-bottom:calc(64px + env(safe-area-inset-bottom))!important}
+header{height:58px!important;background:#fff!important;color:#262626!important;border-bottom:1px solid #efefef;box-shadow:none!important;padding:0 14px!important}
+header .brandWord{font-size:25px!important;letter-spacing:-1px!important;color:#161616!important;font-family:Georgia,serif;font-weight:700}
+header .topIcon{width:42px;height:42px;display:grid;place-items:center;background:transparent!important;color:#161616!important;border:0!important;border-radius:50%!important;padding:7px!important;position:relative}
+header .topIcon svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+header .heartIcon span{position:absolute;right:-2px;top:-1px;background:#ff3040;color:#fff;border-radius:20px;font:600 10px Arial;padding:2px 5px;min-width:15px;text-align:center}
+.stories{background:#fff!important;border-bottom:1px solid #efefef!important}
+.story span,.storyItem{color:#262626!important}
+.screen{padding:0!important;background:#fff!important}
+.feedHead{padding:14px 16px!important;color:#262626!important;font-size:15px}
+.feedHead span{color:#8e8e8e!important}
+.post{background:#fff!important;border:0!important;border-radius:0!important;border-bottom:1px solid #efefef!important;margin:0!important;color:#262626!important}
+.postTop{padding:10px 14px!important}
+.postMedia{max-height:none!important;object-fit:contain!important;background:#fafafa!important}
+.postText{padding:8px 14px!important;color:#262626!important}
+.postStats{padding:3px 14px 8px!important;gap:14px!important}
+.postStats button,.postStats b{color:#262626!important}
+.postActions{display:flex!important;align-items:center!important;gap:0!important;padding:2px 8px 10px!important;flex-wrap:nowrap!important}
+.postActions button{background:transparent!important;color:#262626!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:7px 9px!important;font-size:14px!important;font-weight:500!important;min-height:38px}
+.postActions button:first-child{font-size:0!important}
+.postActions button:first-child:before{content:"♡";font-size:28px;line-height:1}
+.postActions button:first-child.liked:before{content:"♥";color:#ff3040}
+.postActions button:nth-child(2){font-size:0!important}
+.postActions button:nth-child(2):before{content:"♡";font-size:25px;line-height:1}
+.postActions button:nth-child(3){font-size:0!important}
+.postActions button:nth-child(3):before{content:"➤";font-size:23px;line-height:1}
+.postActions button:nth-child(4){font-size:0!important;margin-left:auto}
+.postActions button:nth-child(4):before{content:"☆";font-size:25px;line-height:1}
+.postActions button:focus-visible,nav button:focus-visible,header button:focus-visible{outline:2px solid #3897f0;outline-offset:2px}
+.instagramNav{height:calc(56px + env(safe-area-inset-bottom))!important;padding:5px 4px calc(5px + env(safe-area-inset-bottom))!important;background:#fff!important;border-top:1px solid #efefef!important;display:flex!important;align-items:center!important;justify-content:space-around!important;z-index:20!important}
+.instagramNav button{width:20%;height:46px!important;display:grid!important;place-items:center!important;padding:8px!important;background:transparent!important;color:#262626!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+.instagramNav button svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.instagramNav button.active svg{stroke-width:2.7}
+#toast{background:#262626!important;color:#fff!important}
+@media(min-width:700px){.screen#home{max-width:640px;margin:0 auto}.stories{max-width:640px;margin:auto}}
