@@ -381,3 +381,52 @@ body.screen-profile #profile > #ownPosts .profileGridItem video{
   visibility:visible!important;
   opacity:1!important;
 }
+
+/* Final profile gallery placement: gallery follows profile header/tabs inside #myProfile */
+body.screen-profile #myProfile{
+ display:block!important;
+ width:100%!important;
+ min-height:0!important;
+ height:auto!important;
+ overflow:visible!important;
+}
+body.screen-profile #myProfile > #ownPosts.profilePostGrid{
+ display:grid!important;
+ position:relative!important;
+ clear:both!important;
+ grid-template-columns:repeat(3,minmax(0,1fr))!important;
+ gap:2px!important;
+ width:100%!important;
+ min-height:0!important;
+ height:auto!important;
+ margin:0!important;
+ padding:0!important;
+ visibility:visible!important;
+ opacity:1!important;
+ align-content:start!important;
+ overflow:visible!important;
+}
+body.screen-profile #myProfile > #ownPosts .profileGridItem{
+ display:block!important;
+ position:relative!important;
+ width:100%!important;
+ min-width:0!important;
+ aspect-ratio:1/1!important;
+ min-height:0!important;
+ margin:0!important;
+ padding:0!important;
+ overflow:hidden!important;
+ border:0!important;
+ border-radius:0!important;
+ background:#eee!important;
+}
+body.screen-profile #myProfile > #ownPosts .profileGridItem img,
+body.screen-profile #myProfile > #ownPosts .profileGridItem video{
+ display:block!important;
+ width:100%!important;
+ height:100%!important;
+ min-height:100%!important;
+ object-fit:cover!important;
+ visibility:visible!important;
+ opacity:1!important;
+}
