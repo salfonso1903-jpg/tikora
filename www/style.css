@@ -258,3 +258,14 @@ body.screen-profile header #profileMenuBtn svg{stroke:#111!important}
 .profilePostDialog .postActions button{color:#222!important}
 .profilePostClose{display:block;margin-left:auto;background:transparent!important;color:#111!important;font-size:26px!important;padding:2px 10px!important}
 @media(min-width:700px){body.screen-profile #profile{max-width:680px;margin:auto}.profilePostGrid{margin:0!important}}
+
+
+/* Profile header sizing and visible post grid correction */
+body.screen-profile header .profileTopIdentity{flex:1 1 auto!important;width:0!important;max-width:none!important;min-width:0!important;overflow:hidden!important;font-size:18px!important;line-height:1.2!important;color:#111!important;font-weight:600!important}
+body.screen-profile header .profileTopIdentity b{display:block!important;flex:0 1 auto!important;min-width:0!important;max-width:calc(100% - 42px)!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;font-size:18px!important;line-height:1.2!important;color:#111!important;letter-spacing:0!important}
+body.screen-profile header .profileTopIdentity .profileTopChevron{flex:0 0 auto!important;font-size:18px!important;color:#555!important}
+body.screen-profile header #profileTopIdentity i{flex:0 0 8px!important}
+body.screen-profile #myProfile{display:block!important;width:100%!important;min-height:0!important;overflow:visible!important}
+body.screen-profile #ownPosts.profilePostGrid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:2px!important;width:100%!important;min-height:120px!important;overflow:visible!important;visibility:visible!important;opacity:1!important}
+body.screen-profile #ownPosts .profileGridItem{display:block!important;visibility:visible!important;opacity:1!important;width:100%!important;min-width:0!important;min-height:0!important;aspect-ratio:1/1!important}
+body.screen-profile #ownPosts .profileGridItem img,body.screen-profile #ownPosts .profileGridItem video{display:block!important;visibility:visible!important;opacity:1!important;width:100%!important;height:100%!important;object-fit:cover!important}
