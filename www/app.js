@@ -139,7 +139,7 @@ async function loadProfile(){
   client.from("profiles").select("*").eq("id",user.id).maybeSingle(),
   client.from("follows").select("follower_id",{count:"exact",head:true}).eq("following_id",user.id),
   client.from("follows").select("following_id",{count:"exact",head:true}).eq("follower_id",user.id),
-  client.from("posts").select("id,user_id,media_url,media_type,caption,created_at,profiles(username,avatar_url)").eq("user_id",user.id).order("created_at",{ascending:false})
+  client.from("posts").select("id,user_id,media_url,media_type,caption,created_at").eq("user_id",user.id).order("created_at",{ascending:false})
  ]);
  if(profileR.error){safeErr(profileR.error);return}
  profile=profileR.data;
@@ -147,7 +147,7 @@ async function loadProfile(){
  const username=data.username||user.user_metadata?.username||user.email?.split("@")[0]||"kullanici";
  const ownRows=mineR.data||[];
  const archiveIds=Array.isArray(userPrefs.archive_ids)?userPrefs.archive_ids.map(String):[];
- const visibleOwnRows=ownRows.filter(p=>p&&p.media_url&&!archiveIds.includes(String(p.id)));
+ const visibleOwnRows=ownRows.filter(p=>p&&resolveProfileMediaUrl(p)&&!archiveIds.includes(String(p.id)));
  const avatarUrl=data.avatar_url||visibleOwnRows[0]?.media_url||null;
  const oldIdentity=$("profileTopIdentity");if(oldIdentity)oldIdentity.remove();
  const identity=document.createElement("div");
@@ -162,7 +162,10 @@ async function loadProfile(){
  const previousGrid=$("ownPosts");
  if(previousGrid)previousGrid.remove();
  const profileRoot=$("myProfile");
- if(profileRoot)profileRoot.appendChild(profileGrid);
+ const profileHeader=profileRoot?.querySelector(".instagramProfile");
+ const profileTabs=profileHeader?.querySelector(".profileTabs");
+ if(profileHeader&&profileTabs)profileTabs.insertAdjacentElement("afterend",profileGrid);
+ else if(profileRoot)profileRoot.appendChild(profileGrid);
  else $("profile")?.appendChild(profileGrid);
 
  const logoutButton=$("logout");if(logoutButton)logoutButton.onclick=async()=>{await client.auth.signOut();user=null;authView(false)};
