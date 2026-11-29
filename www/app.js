@@ -135,7 +135,7 @@ async function loadProfile(){
   client.from("follows").select("follower_id",{count:"exact",head:true}).eq("following_id",user.id),
   client.from("follows").select("following_id",{count:"exact",head:true}).eq("follower_id",user.id),
   client.from("posts").select("id",{count:"exact",head:true}).eq("user_id",user.id),
-  client.from("posts").select("id,user_id,caption,media_url,media_type,created_at,profiles(username,avatar_url)").eq("user_id",user.id).order("created_at",{ascending:false})
+  client.from("posts").select("id,user_id,caption,media_url,media_type,created_at").eq("user_id",user.id).order("created_at",{ascending:false})
  ]);
  if(profileR.error){safeErr(profileR.error);return}
  const data=profileR.data;profile=data;
@@ -163,7 +163,14 @@ async function loadProfile(){
  $("editProfile").onclick=editProfile;
  $("shareProfile").onclick=async()=>{const link=location.origin+"/#profile";try{if(navigator.share)await navigator.share({title:"TIKORA",text:"TIKORA profilim",url:link});else{await navigator.clipboard.writeText(link);toast("Profil bağlantısı kopyalandı")}}catch(e){}};
  $("suggestPeople").onclick=()=>showScreen("explore");
- window.tikoraProfilePosts=(mineR.data||[]).filter(p=>!userPrefs.archive_ids.includes(String(p.id)));
+ let ownRows=mineR.data||[];
+ if(mineR.error){
+  console.warn("Profil gönderileri ilk sorguda yüklenemedi:",mineR.error);
+  const retry=await client.from("posts").select("*").eq("user_id",user.id).order("created_at",{ascending:false});
+  if(retry.error){console.error("Profil gönderileri yüklenemedi:",retry.error);$("ownPosts").innerHTML='<div class="profileGridEmpty"><b>Gönderiler yüklenemedi</b><span>'+esc(retry.error.message)+'</span></div>';return}
+  ownRows=retry.data||[];
+ }
+ window.tikoraProfilePosts=ownRows.filter(p=>!userPrefs.archive_ids.includes(String(p.id)));
  document.querySelectorAll("[data-profile-tab]").forEach(b=>b.onclick=()=>renderProfileGrid(b.dataset.profileTab));
  renderProfileGrid("grid");
 }
