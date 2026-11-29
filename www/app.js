@@ -130,7 +130,7 @@ async function refreshNotificationCount(){
 }
 function startNotificationRealtime(){
  if(window.tikoraNotificationChannel){client.removeChannel(window.tikoraNotificationChannel);window.tikoraNotificationChannel=null}
- window.tikoraNotificationChannel=client.channel("notifications-"+user.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications",filter:`user_id=eq.${user.id}`},payload=>{refreshNotificationCount();const n=payload.new;if(n.actor_id!==user.id)toast(n.type==="message"?"Yeni mesajın var":n.type==="like"?"Gönderin beğenildi":"Yeni bildirimin var")}).subscribe();
+ window.tikoraNotificationChannel=client.channel("notifications-"+user.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications",filter:`user_id=eq.${user.id}`},payload=>{refreshNotificationCount();const n=payload.new;if(n.actor_id!==user.id)toast(n.type==="message"?"Yeni mesajın var":n.type==="like"?"Gönderin beğenildi":"Yeni bildirimin var")}).on("postgres_changes",{event:"INSERT",schema:"public",table:"friend_requests",filter:`receiver_id=eq.${user.id}`},()=>{refreshNotificationCount();toast("Yeni arkadaşlık isteğin var")}).subscribe();
 }
 
 async function showSavedPosts(){
@@ -151,8 +151,8 @@ async function showFriendRequests(){
  const d=document.createElement("dialog");
  d.innerHTML='<h2>Arkadaşlık istekleri</h2>'+((data||[]).map(x=>`<p>@${esc(names[x.sender_id]||"kullanıcı")} <button data-accept="${x.id}">Kabul et</button> <button data-reject="${x.id}">Reddet</button></p>`).join("")||'<p>Bekleyen istek yok.</p>')+'<button id="closeReq">Kapat</button>';
  document.body.appendChild(d);d.showModal();d.querySelector("#closeReq").onclick=()=>d.close();
- d.querySelectorAll("[data-accept]").forEach(b=>b.onclick=async()=>{const r=await client.from("friend_requests").update({status:"accepted"}).eq("id",b.dataset.accept).eq("receiver_id",user.id);if(r.error)safeErr(r.error);else{toast("İstek kabul edildi");b.parentElement.remove()}});
- d.querySelectorAll("[data-reject]").forEach(b=>b.onclick=async()=>{const r=await client.from("friend_requests").update({status:"rejected"}).eq("id",b.dataset.reject).eq("receiver_id",user.id);if(r.error)safeErr(r.error);else b.parentElement.remove()});
+ d.querySelectorAll("[data-accept]").forEach(b=>b.onclick=async()=>{const r=await client.from("friend_requests").update({status:"accepted"}).eq("id",b.dataset.accept).eq("receiver_id",user.id);if(r.error)safeErr(r.error);else{toast("İstek kabul edildi");b.parentElement.remove();refreshNotificationCount()}});
+ d.querySelectorAll("[data-reject]").forEach(b=>b.onclick=async()=>{const r=await client.from("friend_requests").update({status:"rejected"}).eq("id",b.dataset.reject).eq("receiver_id",user.id);if(r.error)safeErr(r.error);else{b.parentElement.remove();refreshNotificationCount()}});
  d.addEventListener("close",()=>d.remove());
 }
 function startChatRealtime(peer){
