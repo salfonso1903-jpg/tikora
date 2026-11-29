@@ -11,7 +11,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 function chatBodyHtml(body){const m=String(body||"").match(/^\[TIKORA_MEDIA:(image|video|audio)\](https?:\/\/\S+)$/);if(!m)return esc(body).replace(/\n/g,"<br>");const url=esc(m[2]);return m[1]==="image"?`<img class="dmMedia" src="${url}" alt="Paylaşılan fotoğraf">`:m[1]==="video"?`<video class="dmMedia" controls playsinline src="${url}"></video>`:`<audio controls src="${url}"></audio>`;}
 function toast(s){$("toast").textContent=s;$("toast").style.display="block";setTimeout(()=>$("toast").style.display="none",3000)}
 function authView(on){document.body.classList.toggle("signed-out",!on);$("auth").hidden=on;$("app").hidden=!on;$("nav").hidden=!on}
-function showScreen(name,opts={}){document.querySelectorAll(".screen").forEach(x=>x.hidden=x.id!==name);document.querySelectorAll("nav button").forEach(b=>b.style.color=b.dataset.screen===name?"#55dba4":"#fff");if(name==="home")loadFeed();if(name==="reels")loadVideos();if(name==="explore"){if($("search"))$("search").value="";if($("searchResults"))$("searchResults").innerHTML=""}if(name==="messages"&&!opts.skipInbox)loadInbox();if(name==="notifications")loadNotifications();if(name==="profile")loadProfile();if(name==="settings")loadSettings()}
+function showScreen(name,opts={}){document.querySelectorAll(".screen").forEach(x=>x.hidden=x.id!==name);document.body.classList.toggle("screen-home",name==="home");document.body.classList.toggle("screen-profile",name==="profile");document.querySelectorAll("nav button").forEach(b=>b.style.color="#262626");if(name==="home")loadFeed();if(name==="reels")loadVideos();if(name==="explore"){if($("search"))$("search").value="";if($("searchResults"))$("searchResults").innerHTML=""}if(name==="messages"&&!opts.skipInbox)loadInbox();if(name==="notifications")loadNotifications();if(name==="profile")loadProfile();if(name==="settings")loadSettings()}
 function safeErr(e){toast(e?.message||"Bir hata oluştu")}
 async function signInWithIdentifier(){
  const username=$("email").value.trim().replace(/^@/,""),password=$("password").value;
@@ -105,6 +105,8 @@ $("verifyEmailOtp").onclick=async()=>{const email=$("email").value.trim(),token=
 $("signIn").onclick=signInWithIdentifier;if($("resetPassword"))$("resetPassword").onclick=resetPassword;
 
 $("notificationsBtn").onclick=()=>showScreen("notifications");
+$("friendRequestsFromHeart").onclick=showFriendRequests;
+$("profileMenuBtn").onclick=()=>{const d=document.createElement("dialog");d.className="profileMenuDialog";d.innerHTML=`<div class="profileMenuHead"><b>Menü</b><button type="button" id="closeProfileMenu" aria-label="Kapat">×</button></div><button type="button" data-menu-action="saved">▣　Kaydedilenler <span>›</span></button><button type="button" data-menu-action="settings">⚙　Ayarlar <span>›</span></button><button type="button" data-menu-action="blocked">⊘　Engellediklerim <span>›</span></button>`;document.body.appendChild(d);d.showModal();d.querySelector("#closeProfileMenu").onclick=()=>d.close();d.addEventListener("click",e=>{if(e.target===d)d.close()});d.querySelectorAll("[data-menu-action]").forEach(b=>b.onclick=()=>{const action=b.dataset.menuAction;d.close();if(action==="saved")showSavedPosts();else if(action==="settings")showScreen("settings");else $("blockedBtn").click()});d.addEventListener("close",()=>d.remove())};
 $("savedBtn").onclick=showSavedPosts;
 $("friendRequestsBtn").onclick=showFriendRequests;
 $("settingsBtn").onclick=()=>showScreen("settings");$("settingsBack").onclick=()=>showScreen("profile");
@@ -122,8 +124,9 @@ async function loadNotifications(){
  box.querySelectorAll("[data-notice]").forEach(b=>b.onclick=async()=>{const {error}=await client.from("notifications").update({is_read:true}).eq("id",b.dataset.notice).eq("user_id",user.id);if(error)safeErr(error);else{refreshNotificationCount();if(b.dataset.type==="message"&&b.dataset.actor)openChat(b.dataset.actor);else b.classList.add("read")}});
 }
 async function refreshNotificationCount(){
- const {count,error}=await client.from("notifications").select("id",{count:"exact",head:true}).eq("user_id",user.id).eq("is_read",false);
- if(!error&&$("notificationCount"))$("notificationCount").textContent=count?`(${count})`:"";
+ const [noticeR,requestR]=await Promise.all([client.from("notifications").select("id",{count:"exact",head:true}).eq("user_id",user.id).eq("is_read",false),client.from("friend_requests").select("id",{count:"exact",head:true}).eq("receiver_id",user.id).eq("status","pending")]);
+ const count=(noticeR.count||0)+(requestR.count||0);
+ if($("notificationCount"))$("notificationCount").textContent=count?String(count):"";
 }
 function startNotificationRealtime(){
  if(window.tikoraNotificationChannel){client.removeChannel(window.tikoraNotificationChannel);window.tikoraNotificationChannel=null}
