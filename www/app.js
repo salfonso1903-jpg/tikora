@@ -1,9 +1,10 @@
+import { createClient } from "@supabase/supabase-js";
 const cfg=window.TIKORA_CONFIG||{};
-if(!window.supabase || !cfg.supabaseUrl || !cfg.supabaseAnonKey) {
+if(!cfg.supabaseUrl || !cfg.supabaseAnonKey) {
   document.addEventListener("DOMContentLoaded",()=>{const a=document.getElementById("authMsg");if(a)a.textContent="Supabase ayarı bulunamadı. www/config.js dosyasını kontrol edin.";});
   throw new Error("TIKORA Supabase config missing");
 }
-const client=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);
+const client=createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);
 const $=id=>document.getElementById(id);
 // Bind login immediately after the Supabase client and DOM helpers are ready.
 // This keeps login usable even if a later screen initializer throws.
