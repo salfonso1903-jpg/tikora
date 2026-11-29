@@ -312,3 +312,13 @@ body.screen-profile #ownPosts .profileGridItem{display:block!important;position:
 body.screen-profile #ownPosts .profileGridItem img,body.screen-profile #ownPosts .profileGridItem video{display:block!important;visibility:visible!important;opacity:1!important;width:100%!important;height:100%!important;min-height:100%!important;object-fit:cover!important}
 body.screen-profile .profileAvatar{width:112px!important;height:112px!important;object-fit:cover!important;border-radius:50%!important}
 body.screen-profile .profileGridEmpty{grid-column:1/-1!important}
+
+
+/* Profile media grid: explicit, visible three-column tiles */
+body.screen-profile #profile{display:block!important;overflow-y:auto!important;overflow-x:hidden!important}
+body.screen-profile #myProfile{display:block!important;overflow:visible!important;width:100%!important}
+body.screen-profile .instagramProfile{display:block!important;overflow:visible!important;width:100%!important}
+body.screen-profile #ownPosts.profilePostGrid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:2px!important;width:100%!important;min-height:124px!important;height:auto!important;visibility:visible!important;opacity:1!important;align-content:start!important}
+body.screen-profile #ownPosts .profileGridItem{display:block!important;position:relative!important;aspect-ratio:1/1!important;width:100%!important;min-width:0!important;min-height:0!important;padding:0!important;margin:0!important;overflow:hidden!important;background:#eee!important;border:0!important;border-radius:0!important}
+body.screen-profile #ownPosts .profileGridItem img,body.screen-profile #ownPosts .profileGridItem video{display:block!important;width:100%!important;height:100%!important;min-height:100%!important;object-fit:cover!important;visibility:visible!important;opacity:1!important}
+body.screen-profile #ownPosts .profileGridEmpty{grid-column:1/-1!important;min-height:180px!important;display:flex!important;align-items:center!important;justify-content:center!important;flex-direction:column!important;gap:8px!important}
