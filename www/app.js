@@ -397,6 +397,10 @@ document.addEventListener("click",event=>{
  if(event.target.closest("#notificationsBtn")){event.preventDefault();if(user)showScreen("notifications");return;}
 });
 $("publish").onclick=publish;$("storyAdd").onclick=addStory;
+// Login button was missing its click binding: connect the visible button to the real login flow.
+const signInButton=$("signIn");
+if(signInButton){signInButton.type="button";signInButton.addEventListener("click",event=>{event.preventDefault();signInWithIdentifier()});}
+["email","password"].forEach(id=>$(id)?.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();signInWithIdentifier()}}));
 function warmUsernameLogin(){
  const now=Date.now();
  if(window.tikoraLoginWarmupPromise&&now-(window.tikoraLoginWarmupAt||0)<45000)return window.tikoraLoginWarmupPromise;
