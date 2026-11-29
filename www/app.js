@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { App } from "@capacitor/app";
 const cfg=window.TIKORA_CONFIG||{};
 if(!cfg.supabaseUrl || !cfg.supabaseAnonKey) {
   document.addEventListener("DOMContentLoaded",()=>{const a=document.getElementById("authMsg");if(a)a.textContent="Supabase ayarı bulunamadı. www/config.js dosyasını kontrol edin.";});
@@ -58,6 +59,17 @@ function initTikoraBackNavigation(){
   if(!(dialog instanceof HTMLDialogElement)||dialog.__tikoraClosingFromPop)return;
   if(history.state&&history.state.tikoraDialog)history.back();
  },true);
+ // Android hardware/system back button: close the top dialog or return to the previous in-app screen.
+ try{
+  App.addListener("backButton",()=>{
+   const openDialogs=Array.from(document.querySelectorAll("dialog[open]"));
+   if(openDialogs.length){openDialogs[openDialogs.length-1].close();return;}
+   const current=window.tikoraCurrentScreen||"home";
+   if(current!=="home"&&history.state&&!history.state.tikoraRoot){history.back();return;}
+   if(current!=="home"){showScreen("home",{fromPop:true});history.replaceState({tikoraScreen:"home",tikoraRoot:true},"",location.pathname+location.search);}
+   // At the home screen, consume the back action instead of closing the app.
+  }).catch(error=>console.warn("Android geri tuşu dinleyicisi başlatılamadı",error));
+ }catch(error){console.warn("Android geri tuşu desteği yüklenemedi",error)}
  window.addEventListener("popstate",function(event){
   const openDialogs=Array.from(document.querySelectorAll("dialog[open]"));
   if(openDialogs.length){
