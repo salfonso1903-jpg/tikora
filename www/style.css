@@ -481,3 +481,11 @@ body.screen-profile #profile #myProfile .instagramProfile > #ownPosts .profileGr
  visibility:visible!important;
  opacity:1!important;
 }
+
+
+/* TIKORA header brand appears only on the home screen; mini brand sits above the story plus */
+body:not(.screen-home) header .brandWord{display:none!important}
+body.screen-home header .brandWord{display:block!important}
+.story.addStory>div{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:1px!important;line-height:1!important}
+.story.addStory .storyBrandMini{display:block!important;font-size:8px!important;font-weight:800!important;letter-spacing:.5px!important;line-height:1!important;color:#35bd88!important}
+.story.addStory .storyPlus{display:block!important;font-size:23px!important;line-height:1!important;color:#262626!important}
