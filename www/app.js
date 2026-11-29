@@ -18,6 +18,8 @@ async function signInWithIdentifier(){
  if(!username||!password){$("authMsg").textContent="Kullanıcı adını ve şifreni gir.";return}
  const button=$("signIn");button.disabled=true;button.textContent="Giriş yapılıyor…";
  try{
+  const warmPromise=window.tikoraLoginWarmupPromise;
+  if(warmPromise&&Date.now()-(window.tikoraLoginWarmupAt||0)<45000)await warmPromise;
   const {data:loginData,error:loginError}=await client.functions.invoke("username-login",{body:{username,password}});
   if(loginError){
    let message="Giriş yapılamadı. Kullanıcı adını ve şifreni kontrol et. Şifreni hatırlamıyorsan Şifremi unuttum seçeneğini kullan.";
@@ -33,7 +35,18 @@ async function signInWithIdentifier(){
  }catch(e){$("authMsg").textContent="Bağlantı hatası. İnternetini kontrol edip tekrar dene."}
  finally{button.disabled=false;button.textContent="Giriş yap"}
 }
-async function afterAuth(){let {data,error}=await client.from("profiles").upsert({id:user.id,username:user.user_metadata?.username||(user.email||user.phone||"tikora").split("@")[0],display_name:user.user_metadata?.username||(user.email||user.phone||"tikora").split("@")[0]},{onConflict:"id"}).select().single();if(error){safeErr(error);return}profile=data;authView(true);showScreen("home");loadStories();refreshNotificationCount();startNotificationRealtime()}
+async function afterAuth(){
+ const signedInUser=user;
+ const fallbackName=user.user_metadata?.username||(user.email||user.phone||"tikora").split("@")[0];
+ profile={id:user.id,username:fallbackName,display_name:fallbackName};
+ authView(true);showScreen("home");loadStories();refreshNotificationCount();startNotificationRealtime();
+ client.from("profiles").select("*").eq("id",signedInUser.id).maybeSingle().then(async({data,error})=>{
+  if(user?.id!==signedInUser.id||error)return;
+  if(data){profile=data;return}
+  const created=await client.from("profiles").insert({id:signedInUser.id,username:fallbackName,display_name:fallbackName}).select().single();
+  if(!created.error&&user?.id===signedInUser.id)profile=created.data;
+ }).catch(()=>{});
+}
 function media(p){if(!p.media_url)return "";return p.media_type==="video"?`<video class="postMedia" controls playsinline preload="metadata" src="${esc(p.media_url)}" data-dblike="${p.id}"></video>`:`<img class="postMedia" loading="lazy" src="${esc(p.media_url)}" data-dblike="${p.id}">`}
 function postCard(p){const avatar=p.profiles?.avatar_url?`<img class="avatarImg" src="${esc(p.profiles.avatar_url)}">`:`<div class="avatar">${esc((p.profiles?.username||"?")[0].toUpperCase())}</div>`;return `<article class="post"><div class="postTop">${avatar}<b class="userLink" data-user="${p.user_id}">@${esc(p.profiles?.username||"kullanici")}</b></div>${media(p)}<div class="postText">${esc(p.caption||"")}</div><div class="postStats"><button data-likers="${p.id}"><b data-like-count="${p.id}">0</b> beğenme</button><button data-comments="${p.id}"><b data-comment-count="${p.id}">0</b> yorum</button></div><div class="postActions"><button data-like="${p.id}" aria-pressed="false">♡ Beğen</button><button data-comments="${p.id}">Yorumlar</button><button data-share="${p.id}">↗ Paylaş</button><button data-save="${p.id}">☆ Kaydet</button>${user&&p.user_id===user.id?`<button data-edit-post="${p.id}">Düzenle</button><button data-delete-post="${p.id}">Sil</button>`:`<button data-report-post="${p.id}">Şikâyet et</button>`}</div></article>`}
 async function loadFeed(force=false){if(loadState.feedPromise)return loadState.feedPromise;loadState.feedPromise=(async()=>{let {data,error}=await client.from("posts").select("id,user_id,caption,media_url,media_type,created_at,profiles(username,avatar_url)").order("created_at",{ascending:false}).limit(30);if(error){$("feed").innerHTML=`<p class="empty">Akış yüklenemedi: ${esc(error.message)}</p>`;return}posts=data||[];$("feed").innerHTML=posts.length?posts.map(postCard).join():'<p class="empty">Henüz gönderi yok. İlk paylaşımı sen yap!</p>';$("feed").dataset.loaded="1";bindPostActions();await hydrateLikeStates()})().finally(()=>loadState.feedPromise=null);return loadState.feedPromise}
@@ -153,6 +166,17 @@ document.addEventListener("click",event=>{
  if(event.target.closest("#notificationsBtn")){event.preventDefault();if(user)showScreen("notifications");return;}
 });
 $("publish").onclick=publish;$("storyAdd").onclick=addStory;
-function warmUsernameLogin(){if(window.tikoraLoginWarmup)return;window.tikoraLoginWarmup=true;client.functions.invoke("username-login",{body:{username:"x",password:"x"}}).catch(()=>{});}
+function warmUsernameLogin(){
+ const now=Date.now();
+ if(window.tikoraLoginWarmupPromise&&now-(window.tikoraLoginWarmupAt||0)<45000)return window.tikoraLoginWarmupPromise;
+ window.tikoraLoginWarmupAt=now;
+ window.tikoraLoginWarmupPromise=client.functions.invoke("username-login",{body:{username:"x",password:"x"}}).catch(()=>null);
+ return window.tikoraLoginWarmupPromise;
+}
+["email","password"].forEach(id=>{
+ const field=$(id);if(!field)return;
+ field.addEventListener("focus",()=>warmUsernameLogin());
+ field.addEventListener("input",()=>{if(Date.now()-(window.tikoraLoginWarmupAt||0)>=45000)warmUsernameLogin()});
+});
 warmUsernameLogin();
 client.auth.getSession().then(async({data})=>{if(data.session){user=data.session.user;await afterAuth()}else authView(false)});
