@@ -291,7 +291,7 @@ function renderProfileGrid(tab){
   item.addEventListener("click",()=>openProfilePost(post.id));grid.appendChild(item);
  });
 }
-function openProfilePost(id){
+async function openProfilePost(id){
  const pools=[window.tikoraProfilePosts||[],window.tikoraProfileReposts||[],window.tikoraProfileTagged||[]];
  const p=pools.flat().find(x=>String(x.id)===String(id));if(!p)return;
  const d=document.createElement("dialog");d.className="profilePostDialog";
