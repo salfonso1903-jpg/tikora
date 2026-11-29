@@ -62,8 +62,6 @@ async function signInWithIdentifier(){
  if(!username||!password){$("authMsg").textContent="Kullanıcı adını ve şifreni gir.";return}
  const button=$("signIn");button.disabled=true;button.textContent="Giriş yapılıyor…";
  try{
-  const warmPromise=window.tikoraLoginWarmupPromise;
-  if(warmPromise&&Date.now()-(window.tikoraLoginWarmupAt||0)<45000)await warmPromise;
   const {data:loginData,error:loginError}=await client.functions.invoke("username-login",{body:{username,password}});
   if(loginError){
    let message="Giriş yapılamadı. Kullanıcı adını ve şifreni kontrol et. Şifreni hatırlamıyorsan Şifremi unuttum seçeneğini kullan.";
@@ -80,16 +78,23 @@ async function signInWithIdentifier(){
  finally{button.disabled=false;button.textContent="Giriş yap"}
 }
 async function afterAuth(){
+ if(!user)return;
  const signedInUser=user;
  const fallbackName=user.user_metadata?.username||(user.email||user.phone||"tikora").split("@")[0];
  profile={id:user.id,username:fallbackName,display_name:fallbackName};
- authView(true);await loadUserPrefs();startTikoraUsageTracking();showScreen("home");loadStories();refreshNotificationCount();startNotificationRealtime();
+ authView(true);
+ showScreen("home");
+ loadUserPrefs().catch(e=>console.warn("Kullanıcı tercihleri yüklenemedi",e));
+ try{startTikoraUsageTracking()}catch(e){console.warn("Kullanım takibi başlatılamadı",e)}
+ Promise.resolve().then(()=>loadStories()).catch(e=>console.warn("Hikâyeler yüklenemedi",e));
+ Promise.resolve().then(()=>refreshNotificationCount()).catch(e=>console.warn("Bildirim sayısı yüklenemedi",e));
+ try{startNotificationRealtime()}catch(e){console.warn("Bildirim bağlantısı başlatılamadı",e)}
  client.from("profiles").select("*").eq("id",signedInUser.id).maybeSingle().then(async({data,error})=>{
   if(user?.id!==signedInUser.id||error)return;
   if(data){profile=data;return}
   const created=await client.from("profiles").insert({id:signedInUser.id,username:fallbackName,display_name:fallbackName}).select().single();
   if(!created.error&&user?.id===signedInUser.id)profile=created.data;
- }).catch(()=>{});
+ }).catch(e=>console.warn("Profil bilgisi yüklenemedi",e));
 }
 function media(p){if(!p.media_url)return "";return p.media_type==="video"?`<video class="postMedia" controls playsinline preload="${userPrefs.data_saver?"none":"metadata"}" src="${esc(p.media_url)}" data-dblike="${p.id}"></video>`:`<img class="postMedia" loading="lazy" src="${esc(p.media_url)}" data-dblike="${p.id}">`}
 function postCard(p){const avatar=p.profiles?.avatar_url?`<img class="avatarImg" src="${esc(p.profiles.avatar_url)}">`:`<div class="avatar">${esc((p.profiles?.username||"?")[0].toUpperCase())}</div>`;return `<article class="post"><div class="postTop">${avatar}<b class="userLink" data-user="${p.user_id}">@${esc(p.profiles?.username||"kullanici")}</b></div>${media(p)}<div class="postText">${esc(p.caption||"")}</div><div class="postStats"><button data-likers="${p.id}"><b data-like-count="${p.id}">0</b> beğenme</button><button data-comments="${p.id}"><b data-comment-count="${p.id}">0</b> yorum</button></div><div class="postActions"><button data-like="${p.id}" aria-pressed="false">♡ Beğen</button><button data-comments="${p.id}">Yorumlar</button><button data-share="${p.id}">↗ Paylaş</button><button data-save="${p.id}">☆ Kaydet</button>${user&&p.user_id===user.id?`<button data-edit-post="${p.id}">Düzenle</button><button data-archive-post="${p.id}">Arşivle</button><button data-delete-post="${p.id}">Sil</button>`:`<button data-report-post="${p.id}">Şikâyet et</button>`}</div></article>`}
@@ -391,4 +396,4 @@ function warmUsernameLogin(){
  field.addEventListener("input",()=>{if(Date.now()-(window.tikoraLoginWarmupAt||0)>=45000)warmUsernameLogin()});
 });
 warmUsernameLogin();
-client.auth.getSession().then(async({data})=>{if(data.session){user=data.session.user;await afterAuth()}else authView(false)});
+client.auth.getSession().then(async({data,error})=>{if(user)return;if(data?.session){user=data.session.user;await afterAuth()}else if(!user)authView(false);if(error)console.warn("Oturum kontrolü başarısız",error)}).catch(error=>{if(!user)authView(false);console.warn("Oturum kontrolü başarısız",error)});
