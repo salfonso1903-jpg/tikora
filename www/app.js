@@ -83,6 +83,7 @@ async function signInWithIdentifier(){
  const username=$("email").value.trim().replace(/^@/,""),password=$("password").value;
  if(!username||!password){$("authMsg").textContent="Kullanıcı adını ve şifreni gir.";return}
  const button=$("signIn");button.disabled=true;button.textContent="Giriş yapılıyor…";
+ $("authMsg").textContent="Giriş isteği gönderiliyor…";
  try{
   const {data:loginData,error:loginError}=await client.functions.invoke("username-login",{body:{username,password}});
   if(loginError){
@@ -91,7 +92,8 @@ async function signInWithIdentifier(){
    $("authMsg").textContent=message;return;
   }
   const session=loginData?.session;
-  if(!session?.access_token||!session?.refresh_token){$("authMsg").textContent="Giriş servisi geçerli oturum döndürmedi. Lütfen tekrar dene.";return}
+  if(!session?.access_token||!session?.refresh_token){$("authMsg").textContent="Sunucu yanıt verdi ancak oturum bilgisi eksik. Tekrar dene.";return}
+  $("authMsg").textContent="Giriş doğrulandı. Oturum telefona kaydediliyor…";
   const {data,error}=await client.auth.setSession({access_token:session.access_token,refresh_token:session.refresh_token});
   if(error)throw new Error("Oturum açılamadı: "+error.message);
   let activeSession=data?.session;
@@ -103,6 +105,7 @@ async function signInWithIdentifier(){
   if(!activeSession?.access_token)throw new Error("Oturum telefona kaydedilemedi. Uygulama verilerini silmeden tekrar dene.");
   user=data?.user||activeSession.user;
   if(!user)throw new Error("Giriş doğrulandı ancak kullanıcı bilgisi alınamadı.");
+  $("authMsg").textContent="Oturum açıldı. TIKORA ana sayfası hazırlanıyor…";
   await afterAuth();
  }catch(e){
   console.error("TIKORA giriş hatası:",e);
@@ -115,8 +118,15 @@ async function afterAuth(){
  const signedInUser=user;
  const fallbackName=user.user_metadata?.username||(user.email||user.phone||"tikora").split("@")[0];
  profile={id:user.id,username:fallbackName,display_name:fallbackName};
- authView(true);
- showScreen("home");
+ // Reveal the authenticated app first; navigation setup must never block login.
+ document.body.classList.remove("signed-out");
+ $("auth").hidden=true;$("auth").style.display="none";
+ $("app").hidden=false;$("app").style.display="block";
+ $("nav").hidden=false;$("nav").style.display="flex";
+ document.querySelectorAll(".screen").forEach(screen=>screen.hidden=screen.id!=="home");
+ document.body.classList.add("screen-home");
+ try{initTikoraBackNavigation()}catch(e){console.warn("Geri gezinme başlatılamadı",e)}
+ try{showScreen("home")}catch(e){console.warn("Ana sayfa geçişi tamamlanamadı",e);$("home").hidden=false;}
  loadUserPrefs().catch(e=>console.warn("Kullanıcı tercihleri yüklenemedi",e));
  try{startTikoraUsageTracking()}catch(e){console.warn("Kullanım takibi başlatılamadı",e)}
  Promise.resolve().then(()=>loadStories()).catch(e=>console.warn("Hikâyeler yüklenemedi",e));
