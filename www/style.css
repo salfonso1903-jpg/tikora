@@ -177,3 +177,36 @@ body.signed-out #auth .authModeSwitch #showRegister.secondary{
 #messages .dmThread{border-bottom:1px solid #e5e5e5!important}
 #messages .dmEmpty{color:#737373!important}
 #messages .dmEmpty b{color:#262626!important}
+
+
+/* Instagram-like top bar: respect device status-bar safe area */
+header{height:calc(66px + env(safe-area-inset-top,0px))!important;padding-top:env(safe-area-inset-top,0px)!important;background:#fff!important;color:#111!important;border-bottom:1px solid #efefef!important}
+header .brandWord{color:#111!important;font-family:Georgia,serif!important;font-size:29px!important;letter-spacing:0!important}
+header .topIcon{color:#111!important;width:48px!important;height:48px!important;display:flex!important;align-items:center!important;justify-content:center!important}
+header .topIcon svg{width:32px!important;height:32px!important;fill:none!important;stroke:currentColor!important;stroke-width:2!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+body:not(.screen-home) #notificationsBtn{display:none!important}
+body:not(.screen-home):not(.screen-profile) #addBtn{visibility:hidden!important;pointer-events:none!important}
+#profileMenuBtn{display:none!important}
+body.screen-profile #profileMenuBtn{display:flex!important}
+body.screen-profile #notificationsBtn{display:none!important}
+body.screen-profile #addBtn{visibility:visible!important;pointer-events:auto!important}
+body.screen-home #notificationsBtn{display:flex!important}
+body.screen-home #addBtn{visibility:visible!important;pointer-events:auto!important}
+.profileMenuBtn{margin-left:auto}
+#accountTools{display:none!important}
+#notifications{padding:16px!important;background:#fff!important;color:#262626!important}
+#notifications h2{color:#262626!important;font-size:24px!important}
+.friendRequestsEntry{display:flex!important;justify-content:space-between!important;align-items:center!important;width:100%!important;background:#fff!important;color:#262626!important;border:0!important;border-bottom:1px solid #efefef!important;border-radius:0!important;padding:16px 6px!important;text-align:left!important;font-size:16px!important}
+.friendRequestsEntry span{color:#8e8e8e!important;font-size:24px!important}
+.notificationItem{display:block!important;width:100%!important;text-align:left!important;background:#fff!important;color:#262626!important;border:0!important;border-bottom:1px solid #efefef!important;border-radius:0!important;padding:16px 8px!important;margin:0!important}
+.notificationItem b{color:#262626!important}
+.notificationItem small{display:block!important;color:#737373!important;margin-top:5px!important}
+.profileMenuDialog{position:fixed!important;inset:auto 0 0 0!important;margin:0!important;width:100%!important;max-width:none!important;max-height:75vh!important;border-radius:20px 20px 0 0!important;padding:18px 20px calc(24px + env(safe-area-inset-bottom))!important;background:#fff!important;color:#262626!important;border:0!important;box-shadow:0 -4px 24px #0002!important}
+.profileMenuDialog::backdrop{background:#0007!important}
+.profileMenuHead{display:flex!important;align-items:center!important;justify-content:space-between!important;padding-bottom:12px!important;border-bottom:1px solid #efefef!important;font-size:20px!important}
+.profileMenuHead button{background:transparent!important;color:#262626!important;font-size:28px!important;padding:4px 10px!important}
+.profileMenuDialog>[data-menu-action]{display:flex!important;justify-content:space-between!important;align-items:center!important;width:100%!important;background:#fff!important;color:#262626!important;border:0!important;border-bottom:1px solid #efefef!important;border-radius:0!important;text-align:left!important;padding:18px 4px!important;font-size:16px!important;font-weight:500!important}
+.profileMenuDialog>[data-menu-action] span{font-size:24px!important;color:#8e8e8e!important}
+#nav{background:#fff!important;border-top:1px solid #efefef!important}
+#nav button{color:#262626!important}
+#nav button.active{color:#111!important}
