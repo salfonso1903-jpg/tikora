@@ -11,8 +11,51 @@ const loadState={feedPromise:null,videoPromise:null,inboxPromise:null};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function chatBodyHtml(body){const m=String(body||"").match(/^\[TIKORA_MEDIA:(image|video|audio)\](https?:\/\/\S+)$/);if(!m)return esc(body).replace(/\n/g,"<br>");const url=esc(m[2]);return m[1]==="image"?`<img class="dmMedia" src="${url}" alt="Paylaşılan fotoğraf">`:m[1]==="video"?`<video class="dmMedia" controls playsinline src="${url}"></video>`:`<audio controls src="${url}"></audio>`;}
 function toast(s){$("toast").textContent=s;$("toast").style.display="block";setTimeout(()=>$("toast").style.display="none",3000)}
-function authView(on){document.body.classList.toggle("signed-out",!on);$("auth").hidden=on;$("app").hidden=!on;$("nav").hidden=!on}
-function showScreen(name,opts={}){document.querySelectorAll(".screen").forEach(x=>x.hidden=x.id!==name);document.body.classList.toggle("screen-home",name==="home");document.body.classList.toggle("screen-profile",name==="profile");document.querySelectorAll("nav button").forEach(b=>b.style.color="#262626");if(name==="home")loadFeed();if(name==="reels")loadVideos();if(name==="explore"){if($("search"))$("search").value="";if($("searchResults"))$("searchResults").innerHTML=""}if(name==="messages"&&!opts.skipInbox)loadInbox();if(name==="notifications")loadNotifications();if(name==="profile"&&!opts.skipProfile)loadProfile();if(name==="settings")loadSettings()}
+function authView(on){document.body.classList.toggle("signed-out",!on);$("auth").hidden=on;$("app").hidden=!on;$("nav").hidden=!on;if(on)initTikoraBackNavigation()}
+function showScreen(name,opts={}){if(!opts.fromPop&&window.tikoraBackReady&&name!==window.tikoraCurrentScreen){history.pushState({tikoraScreen:name},"","#"+name)}window.tikoraCurrentScreen=name;document.querySelectorAll(".screen").forEach(x=>x.hidden=x.id!==name);document.body.classList.toggle("screen-home",name==="home");document.body.classList.toggle("screen-profile",name==="profile");document.querySelectorAll("nav button").forEach(b=>b.style.color="#262626");if(name==="home")loadFeed();if(name==="reels")loadVideos();if(name==="explore"){if($("search"))$("search").value="";if($("searchResults"))$("searchResults").innerHTML=""}if(name==="messages"&&!opts.skipInbox)loadInbox();if(name==="notifications")loadNotifications();if(name==="profile"&&!opts.skipProfile)loadProfile();if(name==="settings")loadSettings()}
+
+function initTikoraBackNavigation(){
+ if(window.tikoraBackReady)return;
+ window.tikoraBackReady=true;
+ const initial=document.querySelector(".screen:not([hidden])")?.id||"home";
+ window.tikoraCurrentScreen=initial;
+ history.replaceState({tikoraScreen:initial,tikoraRoot:true},"",location.pathname+location.search);
+ history.pushState({tikoraScreen:initial,tikoraRoot:true},"",location.pathname+location.search);
+ const nativeShow=HTMLDialogElement.prototype.showModal;
+ const nativeClose=HTMLDialogElement.prototype.close;
+ HTMLDialogElement.prototype.showModal=function(){
+  if(!this.open){history.pushState({tikoraDialog:true,tikoraScreen:window.tikoraCurrentScreen||"home"},"",location.pathname+location.search)}
+  return nativeShow.call(this);
+ };
+ HTMLDialogElement.prototype.close=function(value){
+  return nativeClose.call(this,value);
+ };
+ document.addEventListener("close",function(event){
+  const dialog=event.target;
+  if(!(dialog instanceof HTMLDialogElement)||dialog.__tikoraClosingFromPop)return;
+  if(history.state&&history.state.tikoraDialog)history.back();
+ },true);
+ window.addEventListener("popstate",function(event){
+  const openDialogs=Array.from(document.querySelectorAll("dialog[open]"));
+  if(openDialogs.length){
+   const top=openDialogs[openDialogs.length-1];
+   top.__tikoraClosingFromPop=true;
+   top.close();
+   top.__tikoraClosingFromPop=false;
+   return;
+  }
+  const target=event.state&&event.state.tikoraScreen?event.state.tikoraScreen:"home";
+  if(document.getElementById(target)&&!document.getElementById(target).hidden||document.getElementById(target)){
+   showScreen(target,{fromPop:true});
+  }else{
+   showScreen("home",{fromPop:true});
+  }
+  if(event.state&&event.state.tikoraRoot){
+   history.pushState({tikoraScreen:window.tikoraCurrentScreen||"home",tikoraRoot:true},"",location.pathname+location.search);
+  }
+ });
+}
+
 function safeErr(e){toast(e?.message||"Bir hata oluştu")}
 async function signInWithIdentifier(){
  const username=$("email").value.trim().replace(/^@/,""),password=$("password").value;
