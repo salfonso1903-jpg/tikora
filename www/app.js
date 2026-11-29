@@ -398,8 +398,7 @@ document.addEventListener("click",event=>{
 });
 $("publish").onclick=publish;$("storyAdd").onclick=addStory;
 // Login button was missing its click binding: connect the visible button to the real login flow.
-const signInButton=$("signIn");
-if(signInButton){signInButton.type="button";signInButton.addEventListener("click",event=>{event.preventDefault();signInWithIdentifier()});}
+// The button already has its onclick handler above; do not attach a second login request.
 ["email","password"].forEach(id=>$(id)?.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();signInWithIdentifier()}}));
 function warmUsernameLogin(){
  const now=Date.now();
