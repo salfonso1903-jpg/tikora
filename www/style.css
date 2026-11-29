@@ -110,3 +110,38 @@ body.signed-out #auth small{color:#737373!important}
 body.signed-out #authMsg{color:#737373!important}
 body.signed-out #nav{display:none!important}
 @media(max-width:520px){body.signed-out #auth{margin:24px auto!important;padding:22px 20px!important}}
+
+
+/* Instagram-like clean white surfaces for profile tools and modal sheets */
+.card:not(.auth){background:#fff!important;border:1px solid #efefef!important;color:#262626!important;box-shadow:none!important}
+.profileCard{background:#fff!important;color:#262626!important}
+.profileCard h2,.profileCard p{color:#262626!important}
+.profileCounts{border-color:#efefef!important}
+.profileCounts span{color:#737373!important}
+.profileCounts b{color:#262626!important}
+.profileAvatar{border-color:#efefef!important}
+#accountTools.card{margin:8px 0 24px!important;padding:14px 16px!important;border:0!important;border-top:1px solid #efefef!important;border-radius:0!important;background:#fff!important}
+#accountTools h3{font-size:17px!important;font-weight:700!important;color:#262626!important;margin:4px 4px 8px!important}
+#accountTools button{display:block!important;width:100%!important;min-height:52px!important;text-align:left!important;padding:14px 34px 14px 42px!important;margin:0!important;border:0!important;border-bottom:1px solid #efefef!important;border-radius:0!important;background:#fff!important;color:#262626!important;font-size:15px!important;font-weight:500!important;position:relative!important;box-shadow:none!important}
+#accountTools button:last-child{border-bottom:0!important}
+#accountTools button:after{content:"›";position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:24px;color:#8e8e8e}
+#accountTools #savedBtn:before,#accountTools #friendRequestsBtn:before,#accountTools #settingsBtn:before,#accountTools #blockedBtn:before{position:absolute;left:8px;top:50%;transform:translateY(-50%);font-size:19px;color:#262626}
+#accountTools #savedBtn:before{content:"▣"}
+#accountTools #friendRequestsBtn:before{content:"♙"}
+#accountTools #settingsBtn:before{content:"⚙"}
+#accountTools #blockedBtn:before{content:"⊘"}
+#settings label{display:flex!important;align-items:center!important;background:#fff!important;color:#262626!important;border:1px solid #efefef!important}
+#settings h2,#settingsStatus{color:#262626!important}
+dialog,dialog:not(#postDialog){background:#fff!important;color:#262626!important;border:1px solid #dbdbdb!important}
+dialog input,dialog textarea,dialog #chatText{background:#fff!important;color:#262626!important;border:1px solid #dbdbdb!important}
+.commentsDialog,.likersDialog{background:#fff!important;color:#262626!important;border:0!important}
+.commentsDialog::backdrop,.likersDialog::backdrop{background:#0008!important}
+.commentSheet h2,.likersDialog h2{color:#262626!important}
+.commentRow b,.likerRow b{color:#262626!important}
+.commentRow p{color:#262626!important}
+.commentAvatar{background:#efefef!important;color:#262626!important}
+.commentComposer{border-top-color:#efefef!important}
+.commentComposer textarea{background:#fafafa!important;color:#262626!important;border-color:#dbdbdb!important}
+.commentList .empty{color:#737373!important}
+.story div{background:#fafafa!important}
+.story.addStory div{border-color:#dbdbdb!important;color:#262626!important}
