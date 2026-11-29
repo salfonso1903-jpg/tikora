@@ -9,7 +9,7 @@
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
-<body>
+<body class="signed-out">
 
 <header>
 <button id="addBtn" type="button" aria-label="Yeni gönderi" class="topIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -24,8 +24,8 @@
 <button id="showLogin" type="button" class="authModeActive">Giriş yap</button>
 <button id="showRegister" type="button" class="secondary">Hesap oluştur</button>
 </div>
-<label class="authLabel" for="email">E-posta adresi</label>
-<input id="email" type="email" placeholder="ornek@mail.com" autocomplete="email">
+<label class="authLabel" id="authIdentifierLabel" for="email">Kullanıcı adı</label>
+<input id="email" type="text" placeholder="Kullanıcı adını gir" autocomplete="username">
 <label class="authLabel" for="password">Şifre</label>
 <input id="password" type="password" placeholder="En az 6 karakter" autocomplete="current-password">
 <div id="usernameField" hidden>
@@ -42,7 +42,7 @@
 <button id="resetPassword" type="button" class="secondary">Şifremi unuttum</button>
 <button id="signUp" type="button" hidden>Doğrulama kodu gönder</button>
 </div>
-<small id="authMsg">Giriş için e-posta ve şifreni yaz. Yeni misin? Hesap oluştur sekmesine geç.</small>
+<small id="authMsg">Kullanıcı adın ve şifrenle giriş yap. Yeni misin? Hesap oluştur sekmesine geç.</small>
 </section>
 
 <main id="app" hidden>
