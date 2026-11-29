@@ -269,3 +269,16 @@ body.screen-profile #myProfile{display:block!important;width:100%!important;min-
 body.screen-profile #ownPosts.profilePostGrid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:2px!important;width:100%!important;min-height:120px!important;overflow:visible!important;visibility:visible!important;opacity:1!important}
 body.screen-profile #ownPosts .profileGridItem{display:block!important;visibility:visible!important;opacity:1!important;width:100%!important;min-width:0!important;min-height:0!important;aspect-ratio:1/1!important}
 body.screen-profile #ownPosts .profileGridItem img,body.screen-profile #ownPosts .profileGridItem video{display:block!important;visibility:visible!important;opacity:1!important;width:100%!important;height:100%!important;object-fit:cover!important}
+
+
+/* Instagram-like profile sizing, avatar and photo grid */
+body.screen-profile header #profileTopIdentity{flex:1 1 0!important;width:auto!important;max-width:calc(100% - 110px)!important;min-width:0!important;overflow:hidden!important;gap:6px!important;font-size:18px!important;font-weight:500!important}
+body.screen-profile header #profileTopIdentity b{font-size:18px!important;font-weight:600!important;line-height:1.2!important;max-width:100%!important;min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;letter-spacing:0!important}
+body.screen-profile header #profileTopIdentity .profileTopChevron{font-size:17px!important}
+body.screen-profile header #profileTopIdentity i{width:8px!important;height:8px!important}
+body.screen-profile .profileAvatar{width:112px!important;height:112px!important;min-width:112px!important;min-height:112px!important;border-radius:50%!important;object-fit:cover!important;display:block!important;border:0!important;margin:0!important;background:#efefef!important}
+body.screen-profile .profileAvatarFallback{display:flex!important;align-items:center!important;justify-content:center!important;border-radius:50%!important;background:#efefef!important;color:#222!important;font-size:42px!important;font-weight:400!important}
+body.screen-profile #ownPosts.profilePostGrid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:2px!important;width:100%!important;min-height:120px!important;margin:0!important;padding:0!important;visibility:visible!important;opacity:1!important}
+body.screen-profile #ownPosts .profileGridItem{display:block!important;width:100%!important;aspect-ratio:1/1!important;min-height:0!important;overflow:hidden!important;background:#eee!important}
+body.screen-profile #ownPosts .profileGridItem img,body.screen-profile #ownPosts .profileGridItem video{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;visibility:visible!important;opacity:1!important}
+body.screen-profile #ownPosts .profileGridItem.mediaLoadFailed:after{content:"Fotoğraf yüklenemedi";display:grid;place-items:center;width:100%;height:100%;font-size:11px;color:#666}
