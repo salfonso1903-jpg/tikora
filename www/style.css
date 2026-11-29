@@ -145,3 +145,14 @@ dialog input,dialog textarea,dialog #chatText{background:#fff!important;color:#2
 .commentList .empty{color:#737373!important}
 .story div{background:#fafafa!important}
 .story.addStory div{border-color:#dbdbdb!important;color:#262626!important}
+
+
+/* Keep the account creation tab green, matching the primary login action */
+#auth .authModeSwitch #showRegister,
+#auth .authModeSwitch #showRegister.secondary{
+  background:#35bd88!important;
+  color:#052116!important;
+  border-color:#35bd88!important;
+}
+#auth .authModeSwitch #showRegister:active{filter:brightness(.96)}
+#auth .authModeSwitch #showLogin.authModeActive{background:#35bd88!important;color:#052116!important}
