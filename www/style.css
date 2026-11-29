@@ -288,3 +288,20 @@ body.screen-profile #ownPosts .profileGridItem.mediaLoadFailed:after{content:"Fo
 body.screen-profile #ownPosts.profilePostGrid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;align-items:start!important;align-content:start!important;min-height:120px!important;height:auto!important}
 body.screen-profile #ownPosts .profileGridItem{aspect-ratio:1/1!important;min-height:0!important}
 body.screen-profile #ownPosts .profileGridItem img,body.screen-profile #ownPosts .profileGridItem video{object-fit:cover!important}
+
+.profileStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.profileStatButton{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;padding:4px 0!important;background:transparent!important;color:#111!important;border-radius:0!important;font-weight:400!important}
+.profileStatButton b{font-size:19px!important;color:#111!important}
+.profileStatButton span{font-size:14px!important;color:#222!important}
+.profilePeopleDialog{background:#fff!important;color:#111!important;border:1px solid #ddd!important;border-radius:14px!important;padding:16px!important;max-height:80vh!important;overflow:auto!important;width:92%!important;max-width:420px!important}
+.profilePeopleClose{float:right;background:#efeff1!important;color:#111!important}
+.profilePeopleList{clear:both;display:flex;flex-direction:column;gap:8px;padding-top:14px}
+.profilePersonRow{display:flex!important;align-items:center!important;gap:12px!important;text-align:left!important;background:#fff!important;color:#111!important;padding:8px!important;width:100%!important}
+.profilePersonRow img,.profilePersonFallback{width:42px;height:42px;border-radius:50%;object-fit:cover}
+.profilePersonFallback{display:grid;place-items:center;background:#eee}
+.profilePersonRow small{display:block;color:#777}
+body.screen-profile #myProfile,body.screen-profile .instagramProfile{display:block!important;width:100%!important;min-height:0!important;height:auto!important;overflow:visible!important}
+body.screen-profile #ownPosts.profilePostGrid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:2px!important;width:100%!important;min-height:120px!important;height:auto!important;margin:0!important;padding:0!important;visibility:visible!important;opacity:1!important;align-content:start!important}
+body.screen-profile #ownPosts .profileGridItem{display:block!important;position:relative!important;width:100%!important;min-width:0!important;aspect-ratio:1/1!important;min-height:0!important;overflow:hidden!important;background:#eee!important}
+body.screen-profile #ownPosts .profileGridItem img,body.screen-profile #ownPosts .profileGridItem video{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;visibility:visible!important;opacity:1!important}
+body.screen-profile #ownPosts .profileGridEmpty{display:flex!important;grid-column:1/-1!important;min-height:190px!important}
