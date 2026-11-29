@@ -5,6 +5,28 @@ if(!window.supabase || !cfg.supabaseUrl || !cfg.supabaseAnonKey) {
 }
 const client=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);
 const $=id=>document.getElementById(id);
+// Bind login immediately after the Supabase client and DOM helpers are ready.
+// This keeps login usable even if a later screen initializer throws.
+const loginButtonEarly=$("signIn");
+if(loginButtonEarly){
+ loginButtonEarly.type="button";
+ loginButtonEarly.addEventListener("click",event=>{
+  event.preventDefault();
+  if(loginButtonEarly.dataset.busy==="1")return;
+  loginButtonEarly.dataset.busy="1";
+  Promise.resolve(signInWithIdentifier()).finally(()=>{loginButtonEarly.dataset.busy="0"});
+ });
+}
+window.addEventListener("error",event=>{
+ const message=event?.message||"Bilinmeyen JavaScript hatası";
+ const authMessage=$("authMsg");
+ if(authMessage && !$("auth")?.hidden) authMessage.textContent="Uygulama hatası: "+message;
+});
+window.addEventListener("unhandledrejection",event=>{
+ const reason=event?.reason;
+ const authMessage=$("authMsg");
+ if(authMessage && !$("auth")?.hidden) authMessage.textContent="Giriş ekranı hatası: "+(reason?.message||String(reason||"Bilinmeyen hata"));
+});
 let user=null,profile=null,activePeer=null,posts=[];
 let userPrefs={archive_ids:[],favorite_ids:[],muted_ids:[],restricted_ids:[],close_friend_ids:[],hide_like_counts:false,notifications_enabled:true,reduce_motion:false,large_text:false,high_contrast:false,data_saver:false,auto_save_media:false,quiet_notifications:false,story_replies:true,allow_tags:'everyone',allow_mentions:'everyone',comment_filter:false,hidden_words:'',language:'tr',daily_limit_minutes:0};
 const loadState={feedPromise:null,videoPromise:null,inboxPromise:null};
@@ -302,7 +324,7 @@ function setAuthMode(mode){const register=mode==="register";$("usernameField").h
 $("showLogin").onclick=()=>setAuthMode("login");$("showRegister").onclick=()=>setAuthMode("register");
 $("signUp").onclick=async()=>{const email=$("email").value.trim(),password=$("password").value,username=$("username").value.trim();if(!email||!email.includes("@")||password.length<6||username.length<3){$("authMsg").textContent="Geçerli e-posta, en az 6 karakter şifre ve en az 3 karakter kullanıcı adı gir.";return}const {data,error}=await client.auth.signUp({email,password,options:{data:{username}}});if(error){$("authMsg").textContent=error.message;return}if(data.session){user=data.user;await afterAuth()}else{$("emailOtpPanel").hidden=false;$("signUp").hidden=true;$("authMsg").textContent="6 haneli doğrulama kodunu e-postana gönderdik. Gelen kodu aşağıya yaz."}};
 $("verifyEmailOtp").onclick=async()=>{const email=$("email").value.trim(),token=$("emailOtp").value.trim();if(!email||!/^[0-9]{6}$/.test(token)){$("authMsg").textContent="E-posta adresini ve 6 haneli doğrulama kodunu gir.";return}const {data,error}=await client.auth.verifyOtp({email,token,type:"email"});if(error){$("authMsg").textContent=error.message;return}user=data.user;await afterAuth()};
-$("signIn").onclick=signInWithIdentifier;if($("resetPassword"))$("resetPassword").onclick=resetPassword;
+if($("resetPassword"))$("resetPassword").onclick=resetPassword;
 
 $("notificationsBtn").onclick=()=>showScreen("notifications");
 $("friendRequestsFromHeart").onclick=showFriendRequests;
