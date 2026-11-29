@@ -305,3 +305,10 @@ body.screen-profile #ownPosts.profilePostGrid{display:grid!important;grid-templa
 body.screen-profile #ownPosts .profileGridItem{display:block!important;position:relative!important;width:100%!important;min-width:0!important;aspect-ratio:1/1!important;min-height:0!important;overflow:hidden!important;background:#eee!important}
 body.screen-profile #ownPosts .profileGridItem img,body.screen-profile #ownPosts .profileGridItem video{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;visibility:visible!important;opacity:1!important}
 body.screen-profile #ownPosts .profileGridEmpty{display:flex!important;grid-column:1/-1!important;min-height:190px!important}
+
+
+body.screen-profile #ownPosts{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:2px!important;width:100%!important;min-height:124px!important;height:auto!important;overflow:visible!important;visibility:visible!important;opacity:1!important}
+body.screen-profile #ownPosts .profileGridItem{display:block!important;position:relative!important;width:100%!important;min-width:0!important;aspect-ratio:1/1!important;min-height:0!important;overflow:hidden!important;padding:0!important;margin:0!important;background:#eee!important;border:0!important;border-radius:0!important}
+body.screen-profile #ownPosts .profileGridItem img,body.screen-profile #ownPosts .profileGridItem video{display:block!important;visibility:visible!important;opacity:1!important;width:100%!important;height:100%!important;min-height:100%!important;object-fit:cover!important}
+body.screen-profile .profileAvatar{width:112px!important;height:112px!important;object-fit:cover!important;border-radius:50%!important}
+body.screen-profile .profileGridEmpty{grid-column:1/-1!important}
