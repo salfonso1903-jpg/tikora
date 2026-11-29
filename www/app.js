@@ -134,7 +134,7 @@ async function loadProfile(){
   client.from("profiles").select("*").eq("id",user.id).maybeSingle(),
   client.from("follows").select("follower_id",{count:"exact",head:true}).eq("following_id",user.id),
   client.from("follows").select("following_id",{count:"exact",head:true}).eq("follower_id",user.id),
-  client.from("posts").select("id,user_id,media_url,media_type,caption,created_at").eq("user_id",user.id).order("created_at",{ascending:false})
+  client.from("posts").select("id,user_id,media_url,media_type,caption,created_at,profiles(username,avatar_url)").eq("user_id",user.id).order("created_at",{ascending:false})
  ]);
  if(profileR.error){safeErr(profileR.error);return}
  profile=profileR.data;
@@ -248,7 +248,7 @@ function openProfilePost(id){
  d.querySelector(".profilePostClose").onclick=()=>d.close();d.addEventListener("click",e=>{if(e.target===d)d.close()});
  d.querySelector("#profileRepostBtn").onclick=()=>repostProfilePost(p.id,d);
  const tagButton=d.querySelector("#profileTagBtn");if(tagButton)tagButton.onclick=()=>tagProfilePost(p.id,d);
- bindPostActions();hydrateLikeStates();d.addEventListener("close",()=>d.remove());
+ bindPostActions();await hydrateLikeStates();d.addEventListener("close",()=>d.remove());
 }
 async function repostProfilePost(postId,dialog){
  const existing=await client.from("post_shares").select("id").eq("post_id",postId).eq("user_id",user.id).maybeSingle();
