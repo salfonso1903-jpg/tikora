@@ -322,3 +322,10 @@ body.screen-profile #ownPosts.profilePostGrid{display:grid!important;grid-templa
 body.screen-profile #ownPosts .profileGridItem{display:block!important;position:relative!important;aspect-ratio:1/1!important;width:100%!important;min-width:0!important;min-height:0!important;padding:0!important;margin:0!important;overflow:hidden!important;background:#eee!important;border:0!important;border-radius:0!important}
 body.screen-profile #ownPosts .profileGridItem img,body.screen-profile #ownPosts .profileGridItem video{display:block!important;width:100%!important;height:100%!important;min-height:100%!important;object-fit:cover!important;visibility:visible!important;opacity:1!important}
 body.screen-profile #ownPosts .profileGridEmpty{grid-column:1/-1!important;min-height:180px!important;display:flex!important;align-items:center!important;justify-content:center!important;flex-direction:column!important;gap:8px!important}
+
+
+/* Profile own-post gallery: render every published media file in a three-column grid */
+body.screen-profile #profile,body.screen-profile #myProfile,body.screen-profile .instagramProfile{display:block!important;width:100%!important;height:auto!important;min-height:0!important;overflow:visible!important}
+body.screen-profile #ownPosts{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:2px!important;width:100%!important;height:auto!important;min-height:124px!important;margin:0!important;padding:0!important;visibility:visible!important;opacity:1!important;align-content:start!important}
+body.screen-profile #ownPosts .profileGridItem{display:block!important;position:relative!important;width:100%!important;min-width:0!important;aspect-ratio:1/1!important;min-height:0!important;padding:0!important;margin:0!important;overflow:hidden!important;border:0!important;border-radius:0!important;background:#eee!important}
+body.screen-profile #ownPosts .profileGridItem img,body.screen-profile #ownPosts .profileGridItem video{display:block!important;width:100%!important;height:100%!important;min-height:100%!important;object-fit:cover!important;visibility:visible!important;opacity:1!important}
