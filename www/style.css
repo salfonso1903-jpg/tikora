@@ -500,3 +500,57 @@ body.screen-home header .brandWord{display:block!important}
 .postMoreMenu{position:absolute;right:0;top:31px;min-width:132px;padding:5px;background:#fff;border:1px solid #e5e5e5;border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,.2);display:flex;flex-direction:column;gap:2px}
 .postMoreMenu button{display:block;width:100%;padding:10px 12px!important;text-align:left;background:#fff!important;color:#222!important;border:0!important;border-radius:7px!important;font-size:14px!important;font-weight:500!important;white-space:nowrap}
 .postMoreMenu button:last-child{color:#d92d3a!important}
+
+
+/* Home header refinement: centered compact username and small brand above add icon */
+body.screen-home>header{position:sticky!important;display:flex!important;align-items:center!important;justify-content:space-between!important}
+body.screen-home>header .brandWord{
+  display:block!important;
+  position:absolute!important;
+  left:18px!important;
+  top:3px!important;
+  margin:0!important;
+  padding:0!important;
+  font-family:Arial,sans-serif!important;
+  font-size:9px!important;
+  line-height:10px!important;
+  letter-spacing:.45px!important;
+  font-weight:800!important;
+  color:#35bd88!important;
+}
+body.screen-home>header #addBtn{margin-top:12px!important;position:relative!important}
+body.screen-home>header #profileTopIdentity{
+  position:absolute!important;
+  left:50%!important;
+  top:50%!important;
+  transform:translate(-50%,-50%)!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:4px!important;
+  width:max-content!important;
+  max-width:calc(100% - 112px)!important;
+  min-width:0!important;
+  margin:0!important;
+  padding:0!important;
+  color:#111!important;
+  font-size:15px!important;
+  font-weight:600!important;
+  line-height:1.2!important;
+  white-space:nowrap!important;
+  overflow:hidden!important;
+}
+body.screen-home>header #profileTopIdentity b{
+  display:block!important;
+  max-width:calc(100vw - 145px)!important;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+  white-space:nowrap!important;
+  color:#111!important;
+  font-size:15px!important;
+  font-weight:600!important;
+  letter-spacing:0!important;
+  line-height:1.2!important;
+}
+body.screen-home>header #profileTopIdentity svg{width:12px!important;height:12px!important;flex:0 0 12px!important}
+body.screen-home>header #profileTopIdentity .profileTopChevron{font-size:13px!important;color:#555!important}
