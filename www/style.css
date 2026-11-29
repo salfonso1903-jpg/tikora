@@ -156,3 +156,14 @@ dialog input,dialog textarea,dialog #chatText{background:#fff!important;color:#2
 }
 #auth .authModeSwitch #showRegister:active{filter:brightness(.96)}
 #auth .authModeSwitch #showLogin.authModeActive{background:#35bd88!important;color:#052116!important}
+
+/* Both authentication mode tabs must use the same green button style */
+body.signed-out #auth .authModeSwitch #showLogin,
+body.signed-out #auth .authModeSwitch #showRegister,
+body.signed-out #auth .authModeSwitch #showLogin.secondary,
+body.signed-out #auth .authModeSwitch #showRegister.secondary{
+ background:#35bd88!important;
+ color:#062116!important;
+ border:0!important;
+ opacity:1!important;
+}
