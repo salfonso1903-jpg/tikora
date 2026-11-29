@@ -85,3 +85,28 @@ header .heartIcon span{position:absolute;right:-2px;top:-1px;background:#ff3040;
 @media(min-width:700px){.screen#home{max-width:640px;margin:0 auto}.stories{max-width:640px;margin:auto}}
 
 .instagramNav[hidden]{display:none!important}
+
+
+/* Clean, light sign-in screen; keep the signed-in feed styles independent */
+body.signed-out{background:#fff!important;color:#262626!important;padding-bottom:env(safe-area-inset-bottom)!important}
+body.signed-out>header{display:none!important}
+body.signed-out #auth{display:block!important;max-width:480px;margin:clamp(26px,8vh,90px) auto 24px!important;padding:28px 24px!important;background:#fff!important;color:#262626!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+body.signed-out #auth h1{color:#262626!important;font-size:28px!important;letter-spacing:-.5px;margin:0 0 8px!important}
+body.signed-out #auth p{color:#737373!important;margin:0 0 22px!important}
+body.signed-out #auth .authLabel{color:#262626!important}
+body.signed-out #auth input{background:#fafafa!important;color:#262626!important;border:1px solid #dbdbdb!important;border-radius:8px!important;min-height:50px!important;padding:13px 14px!important}
+body.signed-out #auth input::placeholder{color:#8e8e8e!important}
+body.signed-out #auth .authModeSwitch{margin:18px 0 22px!important}
+body.signed-out #auth .authModeSwitch button{min-height:48px!important;border-radius:9px!important}
+body.signed-out #auth .authModeSwitch .authModeActive,
+body.signed-out #auth #signIn,
+body.signed-out #auth #signUp{background:#35bd88!important;color:#062116!important}
+body.signed-out #auth .authModeSwitch .secondary,
+body.signed-out #auth #resetPassword{background:#efefef!important;color:#262626!important}
+body.signed-out #auth .authActions{margin-top:22px!important}
+body.signed-out #auth .authActions button{min-height:50px!important;border-radius:9px!important}
+body.signed-out #auth #resetPassword{background:transparent!important;color:#262626!important;text-decoration:none!important}
+body.signed-out #auth small{color:#737373!important}
+body.signed-out #authMsg{color:#737373!important}
+body.signed-out #nav{display:none!important}
+@media(max-width:520px){body.signed-out #auth{margin:24px auto!important;padding:22px 20px!important}}
