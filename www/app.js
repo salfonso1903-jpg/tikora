@@ -130,59 +130,73 @@ async function toggleFollow(id){if(!user||id===user.id)return;const buttons=[...
 async function openUser(id){let {data:p,error}=await client.from("profiles").select("id,username,display_name,bio").eq("id",id).maybeSingle();if(error||!p){safeErr(error||{message:"Profil bulunamadı"});return}let {data:ps}=await client.from("posts").select("id,user_id,caption,media_url,media_type,created_at,profiles(username,avatar_url)").eq("user_id",id).order("created_at",{ascending:false});$("searchResults").innerHTML=`<div class="card"><h2>@${esc(p.username)}</h2><p>${esc(p.display_name||"")}</p><p>${esc(p.bio||"")}</p><button id="followThis">Takip et / bırak</button><button id="messageThis">Mesaj gönder</button><button id="reportThis">Kullanıcıyı şikâyet et</button></div>${(ps||[]).map(postCard).join("")}`;$("followThis").onclick=()=>toggleFollow(id);$("messageThis").onclick=()=>openChat(id);$("reportThis").onclick=()=>reportPost("user",id);bindPostActions()}
 async function loadSettings(){const {data,error}=await client.from("user_settings").select("*").eq("user_id",user.id).maybeSingle();if(error){toast(error.message);return} $("privateAccount").checked=!!(data?.private_account||profile?.is_private);$("allowMessages").checked=data?.allow_messages!==false;$("notificationsEnabled").checked=data?.notifications_enabled!==false;renderSettingsHub()}
 async function loadProfile(){
- const [profileR,followersR,followingR,postsR,mineR,sharesR,tagsR]=await Promise.all([
+ const [profileR,followersR,followingR,mineR]=await Promise.all([
   client.from("profiles").select("*").eq("id",user.id).maybeSingle(),
   client.from("follows").select("follower_id",{count:"exact",head:true}).eq("following_id",user.id),
   client.from("follows").select("following_id",{count:"exact",head:true}).eq("follower_id",user.id),
-  client.from("posts").select("id",{count:"exact",head:true}).eq("user_id",user.id),
-  client.from("posts").select("id,user_id,caption,media_url,media_type,created_at,profiles(username,avatar_url)").eq("user_id",user.id).order("created_at",{ascending:false}),
-  client.from("post_shares").select("post_id,created_at").eq("user_id",user.id).order("created_at",{ascending:false}),
-  client.from("post_tags").select("post_id,created_at").eq("tagged_user_id",user.id).order("created_at",{ascending:false})
+  client.from("posts").select("*").eq("user_id",user.id).order("created_at",{ascending:false})
  ]);
  if(profileR.error){safeErr(profileR.error);return}
- const data=profileR.data;profile=data;
- const username=data?.username||user.user_metadata?.username||user.email?.split("@")[0]||"kullanici";
- let ownRows=mineR.data||[];
- if(mineR.error||(!ownRows.length&&(postsR.count||0)>0)){
-  const retry=await client.from("posts").select("id,user_id,caption,media_url,media_type,created_at,profiles(username,avatar_url)").eq("user_id",user.id).order("created_at",{ascending:false});
-  if(!retry.error)ownRows=retry.data||[];
-  else console.warn("Profil gönderileri tekrar yüklenemedi:",retry.error);
- }
+ profile=profileR.data;
+ const data=profileR.data||{};
+ const username=data.username||user.user_metadata?.username||user.email?.split("@")[0]||"kullanici";
+ const ownRows=mineR.data||[];
  const archiveIds=Array.isArray(userPrefs.archive_ids)?userPrefs.archive_ids.map(String):[];
- const ownMedia=ownRows.filter(p=>p&&p.media_url);
- const avatarUrl=data?.avatar_url||ownMedia[0]?.media_url||null;
+ const visibleOwnRows=ownRows.filter(p=>p&&p.media_url&&!archiveIds.includes(String(p.id)));
+ const avatarUrl=data.avatar_url||null;
  const oldIdentity=$("profileTopIdentity");if(oldIdentity)oldIdentity.remove();
  const identity=document.createElement("div");
  identity.id="profileTopIdentity";identity.className="profileTopIdentity";
- identity.innerHTML=(data?.is_private?'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>':"")+'<b>'+esc(username)+'</b><span class="profileTopChevron">⌄</span><i></i>';
+ identity.innerHTML=(data.is_private?'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>':"")+'<b>'+esc(username)+'</b><span class="profileTopChevron">⌄</span><i></i>';
  $("addBtn").insertAdjacentElement("afterend",identity);
  const avatar=avatarUrl?'<img class="profileAvatar" src="'+esc(avatarUrl)+'" alt="Profil fotoğrafı">':'<div class="profileAvatar profileAvatarFallback">'+esc(username.charAt(0).toUpperCase())+'</div>';
- $("myProfile").innerHTML=
- '<div class="instagramProfile">'+
-  '<section class="profileSummary"><div class="profileAvatarWrap">'+avatar+'</div>'+
-   '<div class="profileStats"><div><b>'+(postsR.count||ownRows.length||0)+'</b><span>gönderi</span></div><div><b>'+(followersR.count||0)+'</b><span>takipçi</span></div><div><b>'+(followingR.count||0)+'</b><span>takip</span></div></div></section>'+
-  '<div class="profileBio"><b>'+esc(data?.display_name||username)+'</b>'+(data?.bio?'<p>'+esc(data.bio).replace(/\n/g,"<br>")+'</p>':"")+'</div>'+
-  '<div class="profileHandlePills"><span>@ '+esc(username)+'</span></div>'+
-  '<div class="profileActionButtons"><button type="button" id="editProfile">Profili düzenle</button><button type="button" id="shareProfile">Profili paylaş</button><button type="button" id="suggestPeople" aria-label="Kişi önerileri">♙+</button></div>'+
-  '<div class="profileTabs" role="tablist" aria-label="Profil gönderi türleri">'+
-   '<button type="button" class="active" data-profile-tab="grid" aria-label="Gönderiler" aria-selected="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></button>'+
-   '<button type="button" data-profile-tab="reels" aria-label="Reels" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m10 8 6 4-6 4z"/></svg></button>'+
-   '<button type="button" data-profile-tab="reposts" aria-label="Yeniden paylaşımlar" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/></svg></button>'+
-   '<button type="button" data-profile-tab="tagged" aria-label="Etiketlendiği gönderiler" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M3 21V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v14z"/><circle cx="12" cy="10" r="3"/><path d="M6 21a6 6 0 0 1 12 0"/></svg></button>'+
-  '</div><div id="ownPosts" class="profilePostGrid"></div>'+
- '</div>';
+ $("myProfile").innerHTML='<div class="instagramProfile"><div class="profileSummary"><div class="profileAvatarWrap">'+avatar+'</div><div class="profileStats"><button id="profilePostsStat" class="profileStatButton"><b>'+visibleOwnRows.length+'</b><span>gönderi</span></button><button id="profileFollowersStat" class="profileStatButton"><b>'+(followersR.count||0)+'</b><span>takipçi</span></button><button id="profileFollowingStat" class="profileStatButton"><b>'+(followingR.count||0)+'</b><span>takip</span></button></div></div><div class="profileBio"><b>'+esc(data.display_name||username)+'</b>'+(data.bio?'<p>'+esc(data.bio).replace(/\n/g,"<br>")+'</p>':"")+'</div><div class="profileHandlePills"><span>@ '+esc(username)+'</span></div><div class="profileActionButtons"><button id="editProfile">Profili düzenle</button><button id="shareProfile">Profili paylaş</button><button id="suggestPeople">♙+</button></div><div class="profileTabs"><button data-profile-tab="grid">▦</button><button data-profile-tab="reels">▷</button><button data-profile-tab="reposts">↻</button><button data-profile-tab="tagged">♙</button></div><div id="ownPosts" class="profilePostGrid"></div></div>';
  $("logout").onclick=async()=>{await client.auth.signOut();user=null;authView(false)};
  $("editProfile").onclick=editProfile;
- $("shareProfile").onclick=async()=>{const link=location.origin+"/#profile";try{if(navigator.share)await navigator.share({title:"TIKORA",text:"TIKORA profilim",url:link});else{await navigator.clipboard.writeText(link);toast("Profil bağlantısı kopyalandı")}}catch(e){}};
+ $("shareProfile").onclick=async()=>{const link=location.origin+"/#profile";try{if(navigator.share)await navigator.share({title:"TIKORA",url:link});else{await navigator.clipboard.writeText(link);toast("Profil bağlantısı kopyalandı")}}catch(e){}};
  $("suggestPeople").onclick=()=>showScreen("explore");
- window.tikoraProfilePosts=ownRows.filter(p=>p&&p.media_url&&!archiveIds.includes(String(p.id)));
- window.tikoraProfileReposts=[];window.tikoraProfileTagged=[];
- if(sharesR.error)console.warn("Yeniden paylaşımlar alınamadı:",sharesR.error);
- else{const ids=[...new Set((sharesR.data||[]).map(x=>x.post_id).filter(Boolean))];if(ids.length){const q=await client.from("posts").select("id,user_id,caption,media_url,media_type,created_at,profiles(username,avatar_url)").in("id",ids);if(!q.error){const byId=new Map((q.data||[]).map(p=>[String(p.id),p]));window.tikoraProfileReposts=ids.map(id=>byId.get(String(id))).filter(Boolean)}}}
- if(tagsR.error)console.warn("Etiketler alınamadı:",tagsR.error);
- else{const ids=[...new Set((tagsR.data||[]).map(x=>x.post_id).filter(Boolean))];if(ids.length){const q=await client.from("posts").select("id,user_id,caption,media_url,media_type,created_at,profiles(username,avatar_url)").in("id",ids);if(!q.error){const byId=new Map((q.data||[]).map(p=>[String(p.id),p]));window.tikoraProfileTagged=ids.map(id=>byId.get(String(id))).filter(Boolean)}}}
+ $("profilePostsStat").onclick=()=>renderProfileGrid("grid");
+ $("profileFollowersStat").onclick=()=>showProfilePeople("followers");
+ $("profileFollowingStat").onclick=()=>showProfilePeople("following");
+ window.tikoraProfilePosts=visibleOwnRows;window.tikoraProfileReposts=[];window.tikoraProfileTagged=[];
  document.querySelectorAll("[data-profile-tab]").forEach(b=>b.onclick=()=>renderProfileGrid(b.dataset.profileTab));
  renderProfileGrid("grid");
+ if(mineR.error){$("ownPosts").innerHTML='<div class="profileGridEmpty">Gönderiler yüklenemedi: '+esc(mineR.error.message)+'</div>';return}
+ loadProfileExtraTabs();
+}
+async function loadProfileExtraTabs(){
+ const [sharesR,tagsR]=await Promise.all([
+  client.from("post_shares").select("post_id,created_at").eq("user_id",user.id).order("created_at",{ascending:false}),
+  client.from("post_tags").select("post_id,created_at").eq("tagged_user_id",user.id).order("created_at",{ascending:false})
+ ]);
+ const fetchByIds=async(ids)=>{if(!ids.length)return[];const q=await client.from("posts").select("*").in("id",ids);if(q.error){console.warn("Profil sekmesi yüklenemedi:",q.error);return[]}const byId=new Map((q.data||[]).map(p=>[String(p.id),p]));return ids.map(id=>byId.get(String(id))).filter(p=>p&&p.media_url)};
+ if(!sharesR.error){const ids=[...new Set((sharesR.data||[]).map(x=>x.post_id).filter(Boolean))];window.tikoraProfileReposts=await fetchByIds(ids)}
+ else console.warn("Yeniden paylaşımlar alınamadı:",sharesR.error);
+ if(!tagsR.error){const ids=[...new Set((tagsR.data||[]).map(x=>x.post_id).filter(Boolean))];window.tikoraProfileTagged=await fetchByIds(ids)}
+ else console.warn("Etiketler alınamadı:",tagsR.error);
+}
+function showProfilePeople(kind){
+ const field=kind==="followers"?"follower_id":"following_id";
+ const other=kind==="followers"?"following_id":"follower_id";
+ const title=kind==="followers"?"Takipçiler":"Takip";
+ const load=async()=>{
+  const r=await client.from("follows").select(field).eq(other,user.id);
+  if(r.error){safeErr(r.error);return}
+  const ids=(r.data||[]).map(x=>x[field]).filter(Boolean);
+  const d=document.createElement("dialog");d.className="profilePeopleDialog";
+  d.innerHTML='<h3>'+title+'</h3><button type="button" class="profilePeopleClose">Kapat</button><div class="profilePeopleList"></div>';
+  document.body.appendChild(d);
+  const list=d.querySelector(".profilePeopleList");
+  if(!ids.length)list.innerHTML='<p>Henüz kimse yok.</p>';
+  else{
+   const p=await client.from("profiles").select("id,username,display_name,avatar_url").in("id",ids);
+   if(p.error)list.textContent=p.error.message;
+   else list.innerHTML=(p.data||[]).map(x=>'<button type="button" class="profilePersonRow" data-person="'+esc(x.id)+'">'+(x.avatar_url?'<img src="'+esc(x.avatar_url)+'" alt="">':'<span class="profilePersonFallback">'+esc((x.username||"?")[0].toUpperCase())+'</span>')+'<span><b>@'+esc(x.username||"kullanici")+'</b><small>'+esc(x.display_name||"")+'</small></span></button>').join("");
+   list.querySelectorAll("[data-person]").forEach(b=>b.onclick=()=>{d.close();d.remove();showScreen("explore");$("search").value=b.querySelector("b").textContent.replace(/^@/,"");searchUsers()});
+  }
+  d.querySelector(".profilePeopleClose").onclick=()=>{d.close();d.remove()};d.showModal();
+ };
+ load();
 }
 function renderProfileGrid(tab){
  const all=window.tikoraProfilePosts||[];let rows=all;
@@ -192,7 +206,7 @@ function renderProfileGrid(tab){
  document.querySelectorAll("[data-profile-tab]").forEach(b=>{const active=b.dataset.profileTab===tab;b.classList.toggle("active",active);b.setAttribute("aria-selected",String(active))});
  const grid=$("ownPosts");if(!grid)return;
  const visibleRows=rows.filter(p=>p&&p.media_url);
- grid.innerHTML=visibleRows.length?visibleRows.map(p=>'<button type="button" class="profileGridItem" data-profile-post="'+esc(p.id)+'" aria-label="Gönderiyi aç">'+(String(p.media_type||"").toLowerCase().includes("video")?'<video muted playsinline preload="metadata" src="'+esc(p.media_url)+'"></video><span class="profileGridVideo">▶</span>':'<img loading="eager" src="'+esc(p.media_url)+'" alt="'+esc(p.caption||"Gönderi")+'">')+'</button>').join(""):'<div class="profileGridEmpty"><b>'+(tab==="reels"?"Henüz Reels yok":tab==="reposts"?"Henüz yeniden paylaşım yok":tab==="tagged"?"Henüz etiketlendiğin gönderi yok":"Henüz gönderi yok")+'</b><span>'+(tab==="grid"?"İlk fotoğrafını veya videonu paylaş.":tab==="reposts"?"Bir gönderiyi açıp Yeniden paylaş seçeneğini kullanabilirsin.":tab==="tagged"?"Seni etiketleyen gönderiler burada görünür.":"")+'</span></div>';
+ grid.innerHTML=visibleRows.length?visibleRows.map(p=>'<button type="button" class="profileGridItem" data-profile-post="'+esc(p.id)+'" aria-label="Gönderiyi aç">'+(String(p.media_type||"").toLowerCase().includes("video")?'<video muted playsinline preload="metadata" src="'+esc(p.media_url)+'"></video><span class="profileGridVideo">▶</span>':'<img loading="eager" src="'+esc(p.media_url)+'" alt="'+esc(p.caption||"Gönderi")+'">')+'</button>').join(""):'<div class="profileGridEmpty"><b>'+(tab==="reels"?"Henüz Reels yok":tab==="reposts"?"Henüz yeniden paylaşım yok":tab==="tagged"?"Henüz etiketlendiğin gönderi yok":"Henüz gönderi yok")+'</b></div>';
  grid.querySelectorAll("[data-profile-post]").forEach(b=>b.onclick=()=>openProfilePost(b.dataset.profilePost));
 }
 function openProfilePost(id){
