@@ -337,3 +337,47 @@ body.screen-profile #myProfile .profileTabs{display:grid!important;position:rela
 body.screen-profile #myProfile #ownPosts.profilePostGrid{display:grid!important;position:relative!important;clear:both!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:2px!important;width:100%!important;min-height:190px!important;height:auto!important;margin:0!important;padding:0!important;overflow:visible!important;visibility:visible!important;opacity:1!important;z-index:1!important}
 body.screen-profile #myProfile #ownPosts .profileGridItem{display:block!important;position:relative!important;width:100%!important;aspect-ratio:1/1!important;min-height:0!important;overflow:hidden!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important}
 body.screen-profile #myProfile #ownPosts .profileGridItem img,body.screen-profile #myProfile #ownPosts .profileGridItem video{display:block!important;width:100%!important;height:100%!important;min-height:100%!important;object-fit:cover!important;visibility:visible!important;opacity:1!important}
+
+
+/* TIKORA profile gallery: the gallery is a direct child of #profile,
+   immediately after #myProfile and before the hidden account tools. */
+body.screen-profile #profile > #ownPosts.profilePostGrid{
+  display:grid!important;
+  position:relative!important;
+  clear:both!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:2px!important;
+  width:100%!important;
+  min-height:0!important;
+  height:auto!important;
+  margin:0!important;
+  padding:0!important;
+  overflow:visible!important;
+  visibility:visible!important;
+  opacity:1!important;
+  align-content:start!important;
+}
+body.screen-profile #profile > #ownPosts .profileGridItem{
+  display:block!important;
+  position:relative!important;
+  width:100%!important;
+  min-width:0!important;
+  aspect-ratio:1/1!important;
+  min-height:0!important;
+  overflow:hidden!important;
+  padding:0!important;
+  margin:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:#eee!important;
+}
+body.screen-profile #profile > #ownPosts .profileGridItem img,
+body.screen-profile #profile > #ownPosts .profileGridItem video{
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  min-height:100%!important;
+  object-fit:cover!important;
+  visibility:visible!important;
+  opacity:1!important;
+}
