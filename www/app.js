@@ -143,7 +143,7 @@ async function loadProfile(){
  const ownRows=mineR.data||[];
  const archiveIds=Array.isArray(userPrefs.archive_ids)?userPrefs.archive_ids.map(String):[];
  const visibleOwnRows=ownRows.filter(p=>p&&p.media_url&&!archiveIds.includes(String(p.id)));
- const avatarUrl=data.avatar_url||null;
+ const avatarUrl=data.avatar_url||visibleOwnRows[0]?.media_url||null;
  const oldIdentity=$("profileTopIdentity");if(oldIdentity)oldIdentity.remove();
  const identity=document.createElement("div");
  identity.id="profileTopIdentity";identity.className="profileTopIdentity";
@@ -205,9 +205,26 @@ function renderProfileGrid(tab){
  if(tab==="tagged")rows=window.tikoraProfileTagged||[];
  document.querySelectorAll("[data-profile-tab]").forEach(b=>{const active=b.dataset.profileTab===tab;b.classList.toggle("active",active);b.setAttribute("aria-selected",String(active))});
  const grid=$("ownPosts");if(!grid)return;
+ grid.replaceChildren();
  const visibleRows=rows.filter(p=>p&&p.media_url);
- grid.innerHTML=visibleRows.length?visibleRows.map(p=>'<button type="button" class="profileGridItem" data-profile-post="'+esc(p.id)+'" aria-label="Gönderiyi aç">'+(String(p.media_type||"").toLowerCase().includes("video")?'<video muted playsinline preload="metadata" src="'+esc(p.media_url)+'"></video><span class="profileGridVideo">▶</span>':'<img loading="eager" src="'+esc(p.media_url)+'" alt="'+esc(p.caption||"Gönderi")+'">')+'</button>').join(""):'<div class="profileGridEmpty"><b>'+(tab==="reels"?"Henüz Reels yok":tab==="reposts"?"Henüz yeniden paylaşım yok":tab==="tagged"?"Henüz etiketlendiğin gönderi yok":"Henüz gönderi yok")+'</b></div>';
- grid.querySelectorAll("[data-profile-post]").forEach(b=>b.onclick=()=>openProfilePost(b.dataset.profilePost));
+ if(!visibleRows.length){
+  const empty=document.createElement("div");empty.className="profileGridEmpty";
+  const title=document.createElement("b");title.textContent=tab==="reels"?"Henüz Reels yok":tab==="reposts"?"Henüz yeniden paylaşım yok":tab==="tagged"?"Henüz etiketlendiğin gönderi yok":"Henüz gönderi yok";
+  const detail=document.createElement("span");detail.textContent=tab==="grid"?"Fotoğraf ve videoların burada görünür.":"";
+  empty.append(title,detail);grid.appendChild(empty);return;
+ }
+ visibleRows.forEach(p=>{
+  const item=document.createElement("button");item.type="button";item.className="profileGridItem";item.dataset.profilePost=String(p.id);item.setAttribute("aria-label","Gönderiyi aç");
+  if(String(p.media_type||"").toLowerCase().includes("video")||/\.(mp4|webm|mov)(\?|$)/i.test(p.media_url||"")){
+   const video=document.createElement("video");video.muted=true;video.playsInline=true;video.preload="metadata";video.src=p.media_url;item.appendChild(video);
+   const play=document.createElement("span");play.className="profileGridVideo";play.textContent="▶";item.appendChild(play);
+  }else{
+   const img=document.createElement("img");img.loading="eager";img.decoding="async";img.alt=p.caption||"Gönderi";img.src=p.media_url;
+   img.addEventListener("error",()=>{item.classList.add("mediaLoadFailed");item.title="Fotoğraf yüklenemedi";});
+   item.appendChild(img);
+  }
+  item.addEventListener("click",()=>openProfilePost(p.id));grid.appendChild(item);
+ });
 }
 function openProfilePost(id){
  const pools=[window.tikoraProfilePosts||[],window.tikoraProfileReposts||[],window.tikoraProfileTagged||[]];
