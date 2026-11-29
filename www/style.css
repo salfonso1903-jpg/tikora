@@ -167,3 +167,13 @@ body.signed-out #auth .authModeSwitch #showRegister.secondary{
  border:0!important;
  opacity:1!important;
 }
+
+
+/* Inbox text contrast: keep usernames and message previews readable on white */
+#messages .dmThread{background:#fff!important;color:#262626!important}
+#messages .dmThreadText b{color:#262626!important}
+#messages .dmThreadText small{color:#737373!important}
+#messages .dmThread time{color:#8e8e8e!important}
+#messages .dmThread{border-bottom:1px solid #e5e5e5!important}
+#messages .dmEmpty{color:#737373!important}
+#messages .dmEmpty b{color:#262626!important}
