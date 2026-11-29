@@ -20,7 +20,7 @@ async function signInWithIdentifier(){
  try{
   const {data:loginData,error:loginError}=await client.functions.invoke("username-login",{body:{username,password}});
   if(loginError){
-   let message="Kullanıcı adı veya şifre hatalı.";
+   let message="Giriş yapılamadı. Kullanıcı adını ve şifreni kontrol et. Şifreni hatırlamıyorsan Şifremi unuttum seçeneğini kullan.";
    try{const detail=await loginError.context?.json();if(detail?.error)message=detail.error}catch{}
    $("authMsg").textContent=message;return;
   }
