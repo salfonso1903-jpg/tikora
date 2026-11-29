@@ -134,7 +134,7 @@ async function loadProfile(){
   client.from("profiles").select("*").eq("id",user.id).maybeSingle(),
   client.from("follows").select("follower_id",{count:"exact",head:true}).eq("following_id",user.id),
   client.from("follows").select("following_id",{count:"exact",head:true}).eq("follower_id",user.id),
-  client.from("posts").select("*").eq("user_id",user.id).order("created_at",{ascending:false})
+  client.from("posts").select("id,user_id,media_url,media_type,caption,created_at").eq("user_id",user.id).order("created_at",{ascending:false})
  ]);
  if(profileR.error){safeErr(profileR.error);return}
  profile=profileR.data;
@@ -163,6 +163,7 @@ async function loadProfile(){
  renderProfileGrid("grid");
  if(mineR.error){$("ownPosts").innerHTML='<div class="profileGridEmpty">Gönderiler yüklenemedi: '+esc(mineR.error.message)+'</div>';return}
  loadProfileExtraTabs();
+ requestAnimationFrame(()=>renderProfileGrid("grid"));
 }
 async function loadProfileExtraTabs(){
  const [sharesR,tagsR]=await Promise.all([
@@ -199,21 +200,13 @@ function showProfilePeople(kind){
  load();
 }
 function resolveProfileMediaUrl(post){
- const raw=post?.media_url||post?.image_url||post?.file_url||post?.storage_path||"";
+ const raw=String(post?.media_url||post?.image_url||post?.file_url||post?.storage_path||"").trim();
  if(!raw)return "";
+ if(/^https?:\/\//i.test(raw))return raw;
  try{
-  if(/^https?:\/\//i.test(raw)){
-   const parsed=new URL(raw);
-   const marker="/storage/v1/object/public/media/";
-   const markerAt=parsed.pathname.indexOf(marker);
-   if(markerAt>=0){
-    const objectPath=decodeURIComponent(parsed.pathname.slice(markerAt+marker.length));
-    return client.storage.from("media").getPublicUrl(objectPath).data.publicUrl||raw;
-   }
-   return raw;
-  }
-  return client.storage.from("media").getPublicUrl(raw).data.publicUrl||raw;
- }catch(error){console.warn("Profil görsel adresi çözümlenemedi:",error);return raw}
+  const path=raw.replace(/^\/+/,"").replace(/^media\//,"");
+  return client.storage.from("media").getPublicUrl(path).data.publicUrl||"";
+ }catch(error){console.warn("Profil medya yolu çözümlenemedi:",error);return ""}
 }
 function renderProfileGrid(tab){
  const all=Array.isArray(window.tikoraProfilePosts)?window.tikoraProfilePosts:[];
@@ -227,8 +220,9 @@ function renderProfileGrid(tab){
   b.setAttribute("aria-selected",String(active));
  });
  const grid=$("ownPosts");if(!grid)return;
- grid.style.display="grid";grid.style.visibility="visible";grid.style.opacity="1";
- grid.style.width="100%";grid.style.minHeight="124px";grid.replaceChildren();
+ grid.className="profilePostGrid";
+ grid.style.cssText+=";display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:2px!important;width:100%!important;min-height:124px!important;height:auto!important;visibility:visible!important;opacity:1!important;overflow:visible!important;";
+ grid.replaceChildren();
  const visibleRows=rows.filter(p=>p&&resolveProfileMediaUrl(p));
  grid.dataset.loadedCount=String(visibleRows.length);
  if(!visibleRows.length){
@@ -236,7 +230,7 @@ function renderProfileGrid(tab){
   const title=document.createElement("b");
   title.textContent=tab==="reels"?"Henüz Reels yok":tab==="reposts"?"Henüz yeniden paylaşım yok":tab==="tagged"?"Henüz etiketlendiğin gönderi yok":"Henüz gönderi yok";
   const detail=document.createElement("span");
-  detail.textContent=tab==="grid"?"Paylaştığın fotoğraf ve videolar burada görünecek.":"";
+  detail.textContent=tab==="grid"?"Ana sayfada paylaştığın fotoğraf ve videolar burada görünecek.":"";
   empty.append(title,detail);grid.appendChild(empty);return;
  }
  visibleRows.forEach(post=>{
@@ -244,14 +238,19 @@ function renderProfileGrid(tab){
   const item=document.createElement("button");
   item.type="button";item.className="profileGridItem";item.dataset.profilePost=String(post.id||"");
   item.setAttribute("aria-label","Gönderiyi aç");
-  if(String(post.media_type||"").toLowerCase().includes("video")||/\.(mp4|webm|mov)(\?|$)/i.test(mediaUrl)){
-   const video=document.createElement("video");video.muted=true;video.playsInline=true;video.preload="metadata";video.src=mediaUrl;item.appendChild(video);
+  item.style.cssText="display:block!important;position:relative!important;width:100%!important;aspect-ratio:1/1!important;min-width:0!important;min-height:0!important;padding:0!important;margin:0!important;overflow:hidden!important;border:0!important;border-radius:0!important;background:#eee!important;";
+  const isVideo=String(post.media_type||"").toLowerCase().includes("video")||/\.(mp4|webm|mov)(\?|$)/i.test(mediaUrl);
+  if(isVideo){
+   const video=document.createElement("video");video.muted=true;video.playsInline=true;video.preload="metadata";video.src=mediaUrl;
+   video.style.cssText="display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;";
+   item.appendChild(video);
    const play=document.createElement("span");play.className="profileGridVideo";play.textContent="▶";item.appendChild(play);
    video.addEventListener("error",()=>{item.classList.add("mediaLoadFailed");item.title="Video yüklenemedi";});
   }else{
    const img=document.createElement("img");img.loading="eager";img.decoding="async";img.referrerPolicy="no-referrer";
    img.alt=post.caption||"Paylaşılan fotoğraf";img.src=mediaUrl;
-   img.addEventListener("error",()=>{item.classList.add("mediaLoadFailed");item.title="Fotoğraf yüklenemedi";});
+   img.style.cssText="display:block!important;width:100%!important;height:100%!important;min-height:100%!important;object-fit:cover!important;visibility:visible!important;opacity:1!important;";
+   img.addEventListener("error",()=>{item.classList.add("mediaLoadFailed");item.title="Fotoğraf yüklenemedi";console.error("Profil gönderisi görseli yüklenemedi",post.id,mediaUrl);});
    item.appendChild(img);
   }
   item.addEventListener("click",()=>openProfilePost(post.id));
