@@ -71,10 +71,21 @@ async function signInWithIdentifier(){
   const session=loginData?.session;
   if(!session?.access_token||!session?.refresh_token){$("authMsg").textContent="Giriş servisi geçerli oturum döndürmedi. Lütfen tekrar dene.";return}
   const {data,error}=await client.auth.setSession({access_token:session.access_token,refresh_token:session.refresh_token});
-  if(error){$("authMsg").textContent="Oturum açılamadı: "+error.message;return}
-  user=data.user||data.session?.user;
+  if(error)throw new Error("Oturum açılamadı: "+error.message);
+  let activeSession=data?.session;
+  if(!activeSession?.access_token){
+   const check=await client.auth.getSession();
+   if(check.error)throw new Error("Oturum kontrolü başarısız: "+check.error.message);
+   activeSession=check.data?.session;
+  }
+  if(!activeSession?.access_token)throw new Error("Oturum telefona kaydedilemedi. Uygulama verilerini silmeden tekrar dene.");
+  user=data?.user||activeSession.user;
+  if(!user)throw new Error("Giriş doğrulandı ancak kullanıcı bilgisi alınamadı.");
   await afterAuth();
- }catch(e){$("authMsg").textContent="Bağlantı hatası. İnternetini kontrol edip tekrar dene."}
+ }catch(e){
+  console.error("TIKORA giriş hatası:",e);
+  $("authMsg").textContent=e?.message||"Giriş sırasında beklenmeyen bir hata oluştu.";
+ }
  finally{button.disabled=false;button.textContent="Giriş yap"}
 }
 async function afterAuth(){
