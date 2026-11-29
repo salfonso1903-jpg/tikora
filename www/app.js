@@ -150,7 +150,7 @@ async function loadProfile(){
  identity.innerHTML=(data.is_private?'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>':"")+'<b>'+esc(username)+'</b><span class="profileTopChevron">⌄</span><i></i>';
  $("addBtn").insertAdjacentElement("afterend",identity);
  const avatar=avatarUrl?'<img class="profileAvatar" src="'+esc(avatarUrl)+'" alt="Profil fotoğrafı">':'<div class="profileAvatar profileAvatarFallback">'+esc(username.charAt(0).toUpperCase())+'</div>';
- $("myProfile").innerHTML='<div class="instagramProfile"><div class="profileSummary"><div class="profileAvatarWrap">'+avatar+'</div><div class="profileStats"><button id="profilePostsStat" class="profileStatButton"><b>'+visibleOwnRows.length+'</b><span>gönderi</span></button><button id="profileFollowersStat" class="profileStatButton"><b>'+(followersR.count||0)+'</b><span>takipçi</span></button><button id="profileFollowingStat" class="profileStatButton"><b>'+(followingR.count||0)+'</b><span>takip</span></button></div></div><div class="profileBio"><b>'+esc(data.display_name||username)+'</b>'+(data.bio?'<p>'+esc(data.bio).replace(/\n/g,"<br>")+'</p>':"")+'</div><div class="profileHandlePills"><span>@ '+esc(username)+'</span></div><div class="profileActionButtons"><button id="editProfile">Profili düzenle</button><button id="shareProfile">Profili paylaş</button><button id="suggestPeople">♙+</button></div><div class="profileTabs"><button data-profile-tab="grid">▦</button><button data-profile-tab="reels">▷</button><button data-profile-tab="reposts">↻</button><button data-profile-tab="tagged">♙</button></div><div id="ownPosts" class="profilePostGrid"></div></div>';
+ $("myProfile").innerHTML='<div class="instagramProfile"><div class="profileSummary"><div class="profileAvatarWrap">'+avatar+'</div><div class="profileStats"><button id="profilePostsStat" class="profileStatButton"><b>'+visibleOwnRows.length+'</b><span>gönderi</span></button><button id="profileFollowersStat" class="profileStatButton"><b>'+(followersR.count||0)+'</b><span>takipçi</span></button><button id="profileFollowingStat" class="profileStatButton"><b>'+(followingR.count||0)+'</b><span>takip</span></button></div></div><div class="profileBio"><b>'+esc(data.display_name||username)+'</b>'+(data.bio?'<p>'+esc(data.bio).replace(/\n/g,"<br>")+'</p>':"")+'</div><div class="profileHandlePills"><span>@ '+esc(username)+'</span></div><div class="profileActionButtons"><button id="editProfile">Profili düzenle</button><button id="shareProfile">Profili paylaş</button><button id="suggestPeople">♙+</button></div><div class="profileTabs"><button data-profile-tab="grid">▦</button><button data-profile-tab="reels">▷</button><button data-profile-tab="reposts">↻</button><button data-profile-tab="tagged">♙</button></div></div><div id="ownPosts" class="profilePostGrid" aria-label="Paylaşılan fotoğraflar"></div>';
  $("logout").onclick=async()=>{await client.auth.signOut();user=null;authView(false)};
  $("editProfile").onclick=editProfile;
  $("shareProfile").onclick=async()=>{const link=location.origin+"/#profile";try{if(navigator.share)await navigator.share({title:"TIKORA",url:link});else{await navigator.clipboard.writeText(link);toast("Profil bağlantısı kopyalandı")}}catch(e){}};
@@ -214,47 +214,20 @@ function renderProfileGrid(tab){
  if(tab==="reels")rows=all.filter(p=>String(p.media_type||"").toLowerCase().includes("video")||/\.(mp4|webm|mov)(\?|$)/i.test(p.media_url||""));
  if(tab==="reposts")rows=Array.isArray(window.tikoraProfileReposts)?window.tikoraProfileReposts:[];
  if(tab==="tagged")rows=Array.isArray(window.tikoraProfileTagged)?window.tikoraProfileTagged:[];
- document.querySelectorAll("[data-profile-tab]").forEach(b=>{
-  const active=b.dataset.profileTab===tab;
-  b.classList.toggle("active",active);
-  b.setAttribute("aria-selected",String(active));
- });
+ document.querySelectorAll("[data-profile-tab]").forEach(b=>{const active=b.dataset.profileTab===tab;b.classList.toggle("active",active);b.setAttribute("aria-selected",String(active));});
  const grid=$("ownPosts");if(!grid)return;
- grid.className="profilePostGrid";
- grid.style.cssText+=";display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:2px!important;width:100%!important;min-height:124px!important;height:auto!important;visibility:visible!important;opacity:1!important;overflow:visible!important;";
+ grid.className="profilePostGrid";grid.hidden=false;
+ grid.style.cssText="display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:2px!important;width:100%!important;min-height:190px!important;height:auto!important;visibility:visible!important;opacity:1!important;overflow:visible!important;margin:0!important;padding:0!important;";
  grid.replaceChildren();
- const visibleRows=rows.filter(p=>p&&resolveProfileMediaUrl(p));
- grid.dataset.loadedCount=String(visibleRows.length);
- if(!visibleRows.length){
-  const empty=document.createElement("div");empty.className="profileGridEmpty";
-  const title=document.createElement("b");
-  title.textContent=tab==="reels"?"Henüz Reels yok":tab==="reposts"?"Henüz yeniden paylaşım yok":tab==="tagged"?"Henüz etiketlendiğin gönderi yok":"Henüz gönderi yok";
-  const detail=document.createElement("span");
-  detail.textContent=tab==="grid"?"Ana sayfada paylaştığın fotoğraf ve videolar burada görünecek.":"";
-  empty.append(title,detail);grid.appendChild(empty);return;
- }
+ const visibleRows=rows.filter(p=>p&&resolveProfileMediaUrl(p));grid.dataset.loadedCount=String(visibleRows.length);
+ if(!visibleRows.length){const empty=document.createElement("div");empty.className="profileGridEmpty";const title=document.createElement("b");title.textContent=tab==="grid"?"Henüz gönderi yok":tab==="reels"?"Henüz Reels yok":tab==="reposts"?"Henüz yeniden paylaşım yok":"Henüz etiketlendiğin gönderi yok";empty.appendChild(title);grid.appendChild(empty);return;}
  visibleRows.forEach(post=>{
-  const mediaUrl=resolveProfileMediaUrl(post);
-  const item=document.createElement("button");
-  item.type="button";item.className="profileGridItem";item.dataset.profilePost=String(post.id||"");
-  item.setAttribute("aria-label","Gönderiyi aç");
+  const mediaUrl=resolveProfileMediaUrl(post),item=document.createElement("button");item.type="button";item.className="profileGridItem";item.dataset.profilePost=String(post.id||"");item.setAttribute("aria-label","Gönderiyi aç");
   item.style.cssText="display:block!important;position:relative!important;width:100%!important;aspect-ratio:1/1!important;min-width:0!important;min-height:0!important;padding:0!important;margin:0!important;overflow:hidden!important;border:0!important;border-radius:0!important;background:#eee!important;";
   const isVideo=String(post.media_type||"").toLowerCase().includes("video")||/\.(mp4|webm|mov)(\?|$)/i.test(mediaUrl);
-  if(isVideo){
-   const video=document.createElement("video");video.muted=true;video.playsInline=true;video.preload="metadata";video.src=mediaUrl;
-   video.style.cssText="display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;";
-   item.appendChild(video);
-   const play=document.createElement("span");play.className="profileGridVideo";play.textContent="▶";item.appendChild(play);
-   video.addEventListener("error",()=>{item.classList.add("mediaLoadFailed");item.title="Video yüklenemedi";});
-  }else{
-   const img=document.createElement("img");img.loading="eager";img.decoding="async";img.referrerPolicy="no-referrer";
-   img.alt=post.caption||"Paylaşılan fotoğraf";img.src=mediaUrl;
-   img.style.cssText="display:block!important;width:100%!important;height:100%!important;min-height:100%!important;object-fit:cover!important;visibility:visible!important;opacity:1!important;";
-   img.addEventListener("error",()=>{item.classList.add("mediaLoadFailed");item.title="Fotoğraf yüklenemedi";console.error("Profil gönderisi görseli yüklenemedi",post.id,mediaUrl);});
-   item.appendChild(img);
-  }
-  item.addEventListener("click",()=>openProfilePost(post.id));
-  grid.appendChild(item);
+  if(isVideo){const video=document.createElement("video");video.muted=true;video.playsInline=true;video.preload="metadata";video.src=mediaUrl;video.style.cssText="display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;";item.appendChild(video);const play=document.createElement("span");play.className="profileGridVideo";play.textContent="▶";item.appendChild(play);}
+  else{const img=document.createElement("img");img.loading="eager";img.decoding="async";img.referrerPolicy="no-referrer";img.alt=post.caption||"Paylaşılan fotoğraf";img.src=mediaUrl;img.style.cssText="display:block!important;width:100%!important;height:100%!important;min-height:100%!important;object-fit:cover!important;visibility:visible!important;opacity:1!important;";img.addEventListener("error",()=>{item.classList.add("mediaLoadFailed");item.title="Fotoğraf yüklenemedi";});item.appendChild(img);}
+  item.addEventListener("click",()=>openProfilePost(post.id));grid.appendChild(item);
  });
 }
 function openProfilePost(id){
