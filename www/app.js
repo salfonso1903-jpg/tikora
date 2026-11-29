@@ -160,7 +160,7 @@ async function loadProfile(){
  if(profileRoot)profileRoot.appendChild(profileGrid);
  else $("profile")?.appendChild(profileGrid);
 
- $("logout").onclick=async()=>{await client.auth.signOut();user=null;authView(false)};
+ const logoutButton=$("logout");if(logoutButton)logoutButton.onclick=async()=>{await client.auth.signOut();user=null;authView(false)};
  $("editProfile").onclick=editProfile;
  $("shareProfile").onclick=async()=>{const link=location.origin+"/#profile";try{if(navigator.share)await navigator.share({title:"TIKORA",url:link});else{await navigator.clipboard.writeText(link);toast("Profil bağlantısı kopyalandı")}}catch(e){}};
  $("suggestPeople").onclick=()=>{showScreen("explore");setTimeout(()=>$("search")?.focus(),80)};
