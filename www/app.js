@@ -154,9 +154,11 @@ async function loadProfile(){
  const profileGrid=document.createElement("div");
  profileGrid.id="ownPosts";profileGrid.className="profilePostGrid";profileGrid.setAttribute("aria-label","Paylaşılan fotoğraflar");
  profileGrid.style.cssText="display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:2px!important;width:100%!important;min-height:124px!important;height:auto!important;margin:0!important;padding:0!important;visibility:visible!important;opacity:1!important;align-content:start!important;overflow:visible!important;";
- const profileSection=$("profile"),accountTools=$("accountTools");
- if(profileSection&&accountTools)profileSection.insertBefore(profileGrid,accountTools);
- else if(profileSection)profileSection.appendChild(profileGrid);
+ const previousGrid=$("ownPosts");
+ if(previousGrid)previousGrid.remove();
+ const profileRoot=$("myProfile");
+ if(profileRoot)profileRoot.appendChild(profileGrid);
+ else $("profile")?.appendChild(profileGrid);
 
  $("logout").onclick=async()=>{await client.auth.signOut();user=null;authView(false)};
  $("editProfile").onclick=editProfile;
