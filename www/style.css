@@ -744,3 +744,6 @@ body.tikora-dark-mode .postMoreMenu button{background:#20252d!important;color:#f
 body.tikora-dark-mode .feedModeMenu,body.tikora-dark-mode .feedModeMenu button{background:#20252d!important;color:#f3f4f6!important;border-color:#3a424e!important}
 body.tikora-dark-mode .verifiedBadge{background:#1686e8!important;color:#fff!important}
 .verifiedBadge{display:inline-grid;place-items:center;width:15px;height:15px;margin-left:4px;border-radius:50%;background:#1686e8;color:#fff;font:700 10px/1 Arial,sans-serif;vertical-align:middle;flex:0 0 15px}
+
+.settingsInput{display:block;width:100%;min-height:44px;margin:10px 0;padding:12px;border:1px solid #ddd;border-radius:10px;background:#fafafa;color:#222;font-size:16px}
+body.tikora-dark-mode .settingsInput{background:#20252d!important;color:#f3f4f6!important;border-color:#3a424e!important}
