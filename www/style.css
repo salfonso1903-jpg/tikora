@@ -637,3 +637,28 @@ body.screen-home>header #notificationsBtn{display:flex!important;visibility:visi
 .settingsDetailBody .settingsTextarea{min-height:88px;resize:vertical;line-height:1.45}
 .settingsDetailBody .settingsSelect:focus,.settingsDetailBody .settingsTextarea:focus{border-color:#38bdf8}
 .settingsDetailBody .settingsInfo{overflow-wrap:anywhere;line-height:1.5}
+
+
+/* TIKORA feed selector: compact brand dropdown with working feed filters */
+body.screen-home>header #feedMenuToggle.brandWord{
+ display:flex!important;align-items:center!important;gap:3px!important;
+ border:0!important;background:transparent!important;padding:0!important;
+ color:#38bdf8!important;font:800 9px/10px Arial,sans-serif!important;
+ letter-spacing:.45px!important;cursor:pointer!important;z-index:7!important;
+}
+body.screen-home>header #feedMenuToggle .brandChevron{font-size:11px!important;line-height:1!important;color:#38bdf8!important}
+body.screen-home>header #feedModeMenu{
+ display:flex;flex-direction:column;gap:0;position:absolute;left:12px;top:48px;
+ width:min(290px,calc(100vw - 32px));padding:8px 0;background:#fff;
+ border:1px solid #eee;border-radius:18px;box-shadow:0 8px 28px #0002;z-index:30;
+}
+body.screen-home>header #feedModeMenu[hidden]{display:none!important}
+body.screen-home>header #feedModeMenu button{
+ display:flex!important;align-items:center!important;gap:14px!important;width:100%!important;
+ min-height:58px!important;padding:12px 18px!important;margin:0!important;
+ border:0!important;border-radius:0!important;background:#fff!important;color:#262626!important;
+ text-align:left!important;font:500 16px Arial,sans-serif!important;box-shadow:none!important;
+}
+body.screen-home>header #feedModeMenu button:active{background:#f5f5f5!important}
+.feedMenuIcon{width:28px;flex:0 0 28px;text-align:center;font-size:24px;line-height:1;color:#262626}
+body.screen-home .feedHead{display:none!important}
