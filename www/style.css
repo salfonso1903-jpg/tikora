@@ -908,3 +908,33 @@ body.tikora-dark-mode .postActions button[data-save].saved{
  stroke-linecap:round!important;
  stroke-linejoin:round!important;
 }
+
+
+/* TIKORA post actions: round three-dot comment bubble and clear saved-state colors */
+.postActions button[data-save],
+body.tikora-dark-mode .postActions button[data-save]{
+ color:#fff!important;
+ background:transparent!important;
+ font-weight:600!important;
+}
+.postActions button[data-save].saved,
+body.tikora-dark-mode .postActions button[data-save].saved{
+ color:#facc15!important;
+ font-weight:800!important;
+}
+.postActions .postCommentButton,
+body.tikora-dark-mode .postActions .postCommentButton{
+ color:#d58bf0!important;
+ background:transparent!important;
+}
+.postActions .postCommentButton svg{
+ fill:none!important;
+ stroke:currentColor!important;
+ stroke-width:1.8!important;
+ stroke-linecap:round!important;
+ stroke-linejoin:round!important;
+}
+.postActions .postCommentButton svg .commentDots{
+ fill:currentColor!important;
+ stroke:none!important;
+}
