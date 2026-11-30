@@ -747,3 +747,4 @@ body.tikora-dark-mode .verifiedBadge{background:#1686e8!important;color:#fff!imp
 
 .settingsInput{display:block;width:100%;min-height:44px;margin:10px 0;padding:12px;border:1px solid #ddd;border-radius:10px;background:#fafafa;color:#222;font-size:16px}
 body.tikora-dark-mode .settingsInput{background:#20252d!important;color:#f3f4f6!important;border-color:#3a424e!important}
+\n\n/* TIKORA neon brand mark: additive-only branding; existing app layout and handlers remain unchanged */\n.tikoraBrandLogo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:44px;height:44px;object-fit:contain;z-index:1;pointer-events:none}\nheader{position:sticky!important}\n
