@@ -867,3 +867,28 @@ body.signed-out #auth .authModeSwitch .secondary,
 body.signed-out #auth #resetPassword{background:var(--tikora-surface-2)!important;color:var(--tikora-text)!important}
 body.signed-out #auth .authModeSwitch .authModeActive,
 body.signed-out #auth #signIn,body.signed-out #auth #signUp{background:var(--tikora-primary)!important;color:#fff!important}
+
+
+/* Profile page color polish + permanent founder crown */
+.founderBadge{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:25px!important;height:25px!important;margin:0 3px!important;vertical-align:middle!important;flex:0 0 25px!important;filter:drop-shadow(0 1px 3px #d99b2455)!important}
+.founderBadge svg{display:block!important;width:23px!important;height:23px!important;overflow:visible!important}
+.instagramProfile{position:relative!important;padding:14px 12px 0!important;border-radius:18px!important;background:radial-gradient(ellipse at 12% 0%,#35245b 0%,#171323 30%,#0a0a0c 72%)!important;border:1px solid #3b2c58!important;box-shadow:0 10px 32px #0005!important}
+.instagramProfile .profileSummary{padding:12px 8px 16px!important;align-items:center!important}
+.instagramProfile .profileAvatarWrap{padding:4px!important;border-radius:50%!important;background:linear-gradient(135deg,#8b5cf6,#3b82f6,#c4b5fd)!important;box-shadow:0 0 0 3px #8b5cf633,0 5px 18px #3b82f644!important}
+.instagramProfile .profileAvatar{border:3px solid #0a0a0c!important}
+.instagramProfile .profileAvatarFallback{background:linear-gradient(135deg,#39245f,#1e3a66)!important;color:#e4d9ff!important}
+.instagramProfile .profileStats{gap:8px!important}
+.instagramProfile .profileStatButton{min-width:66px!important;padding:10px 8px!important;border:1px solid #49366d!important;border-radius:13px!important;background:linear-gradient(145deg,#211a31,#171d2b)!important;color:#f4f4f6!important;box-shadow:inset 0 1px #ffffff0c!important}
+.instagramProfile .profileStatButton b{display:block!important;color:#c4b5fd!important;font-size:18px!important;font-weight:800!important}
+.instagramProfile .profileStatButton span{display:block!important;margin-top:3px!important;color:#aeb4c2!important;font-size:11px!important}
+.instagramProfile .profileBio{margin:0 4px 10px!important;padding:13px 14px!important;border:1px solid #3b3154!important;border-radius:14px!important;background:linear-gradient(110deg,#211a31,#171e2c)!important;color:#f4f4f6!important}
+.instagramProfile .profileBio>b{color:#fff!important;font-size:16px!important}
+.instagramProfile .profileBio p{color:#c5c9d4!important}
+.instagramProfile .profileHandlePills{margin:0 4px 12px!important}
+.instagramProfile .profileHandlePills span{display:inline-flex!important;padding:6px 11px!important;border:1px solid #4b3b70!important;border-radius:999px!important;background:#211a31!important;color:#c4b5fd!important}
+.instagramProfile .profileActionButtons{display:flex!important;gap:8px!important;margin:0 4px 14px!important}
+.instagramProfile .profileActionButtons button{min-height:39px!important;border:1px solid #59418a!important;border-radius:11px!important;background:linear-gradient(110deg,#7042c8,#315db7)!important;color:#fff!important;box-shadow:0 4px 12px #0003!important}
+.instagramProfile .profileTabs{border-top:1px solid #352a4d!important;border-bottom:1px solid #352a4d!important;background:#111018!important}
+.instagramProfile .profileTabs button{background:transparent!important;color:#aeb4c2!important;border:0!important}
+.instagramProfile .profileTabs button.active{color:#c4b5fd!important;border-bottom:2px solid #8b5cf6!important}
+.profilePostGrid{background:#0a0a0c!important}
