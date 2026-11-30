@@ -682,3 +682,8 @@ body.screen-home>header #feedModeMenu{
 body.screen-home>header #addBtn{order:0!important;flex:0 0 42px!important}
 body.screen-home>header #notificationsBtn{order:2!important;flex:0 0 42px!important;margin-left:auto!important}
 body.screen-home>header #profileMenuBtn{order:3!important;flex:0 0 42px!important}
+
+/* Use the existing centered account-name chevron as the only feed-menu trigger */
+body.screen-home>header #profileTopIdentity{cursor:pointer!important;user-select:none!important}
+body.screen-home>header #profileTopIdentity[aria-expanded="true"] .profileTopChevron{color:#38bdf8!important}
+body.screen-home>header #feedModeMenu{top:58px!important;left:50%!important;transform:translateX(-50%)!important}
