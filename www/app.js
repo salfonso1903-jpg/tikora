@@ -437,14 +437,14 @@ function readDeviceAccounts(){try{return JSON.parse(localStorage.getItem(TIKORA_
 async function rememberDeviceAccount(session){
  if(!session?.access_token||!session?.refresh_token||!session?.user?.id)return;
  const rows=readDeviceAccounts().filter(x=>x.user_id!==session.user.id);
- rows.unshift({user_id:session.user.id,email:session.user.email||session.user.phone||session.user.user_metadata?.username||"TIKORA hesabı",access_token:session.access_token,refresh_token:session.refresh_token,updated_at:Date.now()});
+ rows.unshift({user_id:session.user.id,username:session.user.user_metadata?.username||session.user.user_metadata?.preferred_username||session.user.email||session.user.phone||"TIKORA hesabı",access_token:session.access_token,refresh_token:session.refresh_token,updated_at:Date.now()});
  try{localStorage.setItem(TIKORA_DEVICE_ACCOUNTS_KEY,JSON.stringify(rows.slice(0,5)))}catch(e){console.warn("Hesap cihaz listesine kaydedilemedi",e)}
 }
 async function openAccountSwitcher(){
  const d=document.createElement("dialog");d.className="settingsDetailDialog accountSwitchDialog";
  const draw=()=>{
   const rows=readDeviceAccounts();
-  d.innerHTML='<div class="settingsDetailHead"><button type="button" data-close>‹</button><b>Hesap değiştir</b></div><div class="settingsDetailBody"><p class="settingsInfo">Bu cihazda kayıtlı TIKORA hesapları</p><div class="deviceAccountList">'+(rows.map(x=>'<button type="button" class="deviceAccountRow" data-switch-account="'+esc(x.user_id)+'"><span class="deviceAccountAvatar">'+esc((x.email||"T").charAt(0).toUpperCase())+'</span><span>'+esc(x.email||"TIKORA hesabı")+'</span>'+(x.user_id===user?.id?'<b>Şu an açık</b>':'<span>›</span>')+'</button>').join("")||'<p class="settingsInfo">Henüz başka hesap eklenmemiş.</p>')+'</div><button type="button" class="accountAddButton" id="addDeviceAccount">＋ Hesap ekle</button><div id="accountSwitchStatus" class="settingsInfo"></div></div>';
+  d.innerHTML='<div class="settingsDetailHead"><button type="button" data-close>‹</button><b>Hesap değiştir</b></div><div class="settingsDetailBody"><p class="settingsInfo">Bu cihazda kayıtlı TIKORA hesapları</p><div class="deviceAccountList">'+(rows.map(x=>'<button type="button" class="deviceAccountRow" data-switch-account="'+esc(x.user_id)+'"><span class="deviceAccountAvatar">'+esc((x.email||"T").charAt(0).toUpperCase())+'</span><span>'+esc(x.username||x.email||"TIKORA hesabı")+'</span>'+(x.user_id===user?.id?'<b>Şu an açık</b>':'<span>›</span>')+'</button>').join("")||'<p class="settingsInfo">Henüz başka hesap eklenmemiş.</p>')+'</div><button type="button" class="accountAddButton" id="addDeviceAccount">＋ Hesap ekle</button><div id="accountSwitchStatus" class="settingsInfo"></div></div>';
   d.querySelector("[data-close]").onclick=()=>d.close();
   d.querySelectorAll("[data-switch-account]").forEach(b=>b.onclick=async()=>{
    const row=readDeviceAccounts().find(x=>x.user_id===b.dataset.switchAccount);if(!row)return;
@@ -457,17 +457,22 @@ async function openAccountSwitcher(){
    }catch(e){status.textContent=e.message||"Hesap değiştirilemedi."}
   });
   d.querySelector("#addDeviceAccount").onclick=()=>{
-   d.querySelector(".settingsDetailBody").innerHTML='<p class="settingsInfo">Yeni hesabınla giriş yap. Şifren bu uygulamada kaydedilmez.</p><label class="accountFieldLabel">E-posta</label><input id="deviceAccountEmail" type="email" autocomplete="username" placeholder="E-posta adresi"><label class="accountFieldLabel">Şifre</label><input id="deviceAccountPassword" type="password" autocomplete="current-password" placeholder="Şifren"><button type="button" class="accountAddButton" id="confirmDeviceAccount">Giriş yap ve hesabı ekle</button><button type="button" class="accountBackButton" id="backDeviceAccounts">Geri</button><div id="accountSwitchStatus" class="settingsInfo"></div>';
+   d.querySelector(".settingsDetailBody").innerHTML='<p class="settingsInfo">Yeni hesabının kullanıcı adı ve şifresiyle giriş yap. Şifren bu uygulamada kaydedilmez.</p><label class="accountFieldLabel">Kullanıcı adı</label><input id="deviceAccountUsername" type="text" autocomplete="username" autocapitalize="none" placeholder="Kullanıcı adın"><label class="accountFieldLabel">Şifre</label><input id="deviceAccountPassword" type="password" autocomplete="current-password" placeholder="Şifren"><button type="button" class="accountAddButton" id="confirmDeviceAccount">Giriş yap ve hesabı ekle</button><button type="button" class="accountBackButton" id="backDeviceAccounts">Geri</button><div id="accountSwitchStatus" class="settingsInfo"></div>';
    d.querySelector("#backDeviceAccounts").onclick=draw;
    d.querySelector("#confirmDeviceAccount").onclick=async()=>{
-    const email=d.querySelector("#deviceAccountEmail").value.trim(),password=d.querySelector("#deviceAccountPassword").value,status=d.querySelector("#accountSwitchStatus"),btn=d.querySelector("#confirmDeviceAccount");
-    if(!email||!password){status.textContent="E-posta ve şifreyi gir.";return}
+    const username=d.querySelector("#deviceAccountUsername").value.trim().replace(/^@/,""),password=d.querySelector("#deviceAccountPassword").value,status=d.querySelector("#accountSwitchStatus"),btn=d.querySelector("#confirmDeviceAccount");
+    if(!username||!password){status.textContent="Kullanıcı adını ve şifreni gir.";return}
     btn.disabled=true;status.textContent="Hesap ekleniyor…";
     try{
      const current=await client.auth.getSession();if(current.data?.session)await rememberDeviceAccount(current.data.session);
-     const {data,error}=await client.auth.signInWithPassword({email,password});if(error)throw error;
-     if(!data?.session)throw new Error("Giriş tamamlanamadı.");
-     user=data.user;await rememberDeviceAccount(data.session);d.close();await afterAuth();toast("Hesap eklendi ve açıldı");
+     const {data:loginData,error}=await client.functions.invoke("username-login",{body:{username,password}});
+     if(error){let message="Giriş yapılamadı. Kullanıcı adını ve şifreni kontrol et.";try{const detail=await error.context?.json();if(detail?.error)message=detail.error}catch{}throw new Error(message)}
+     const session=loginData?.session;
+     if(!session?.access_token||!session?.refresh_token)throw new Error("Giriş yanıtında oturum bilgisi bulunamadı.");
+     const {data,error:setError}=await client.auth.setSession({access_token:session.access_token,refresh_token:session.refresh_token});
+     if(setError)throw setError;
+     if(!data?.session)throw new Error("Hesap oturumu açılamadı.");
+     user=data.user||data.session.user;await rememberDeviceAccount(data.session);d.close();await afterAuth();toast("Hesap eklendi ve açıldı");
     }catch(e){status.textContent=e.message||"Hesap eklenemedi.";btn.disabled=false}
    };
   };
