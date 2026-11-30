@@ -627,3 +627,13 @@ body.screen-home>header #notificationsBtn{display:flex!important;visibility:visi
 .accountIdentityRow button:disabled{opacity:.45}
 .accountCenterStatus{margin:12px 0 4px;color:#23865f;font-size:13px;line-height:1.45;overflow-wrap:anywhere}
 .accountCenterStatus.isError{color:#c62828}
+
+
+/* Functional settings controls */
+.settingsDetailBody .settingsSelect,.settingsDetailBody .settingsTextarea{
+ width:100%;box-sizing:border-box;padding:12px;border:1px solid #ddd;border-radius:9px;
+ background:#fff;color:#222;font:inherit;font-size:14px;outline:none;margin:6px 0 12px;
+}
+.settingsDetailBody .settingsTextarea{min-height:88px;resize:vertical;line-height:1.45}
+.settingsDetailBody .settingsSelect:focus,.settingsDetailBody .settingsTextarea:focus{border-color:#35bd88}
+.settingsDetailBody .settingsInfo{overflow-wrap:anywhere;line-height:1.5}
