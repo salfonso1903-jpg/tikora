@@ -243,6 +243,7 @@ async function loadProfile(){
  const identity=document.createElement("div");
  identity.id="profileTopIdentity";identity.className="profileTopIdentity";
  identity.innerHTML=(data.is_private?'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>':"")+'<b>'+esc(username)+'</b><span class="profileTopChevron">⌄</span><i></i>';
+ identity.setAttribute("role","button");identity.setAttribute("tabindex","0");identity.setAttribute("aria-label","Akış seçenekleri");identity.setAttribute("aria-haspopup","true");identity.setAttribute("aria-expanded","false");
  $("addBtn").insertAdjacentElement("afterend",identity);
  const avatar=avatarUrl?'<img class="profileAvatar" src="'+esc(avatarUrl)+'" alt="Profil fotoğrafı">':'<div class="profileAvatar profileAvatarFallback">'+esc(username.charAt(0).toUpperCase())+'</div>';
  $("myProfile").innerHTML='<div class="instagramProfile"><div class="profileSummary"><div class="profileAvatarWrap">'+avatar+'</div><div class="profileStats"><button id="profilePostsStat" class="profileStatButton"><b>'+visibleOwnRows.length+'</b><span>gönderi</span></button><button id="profileFollowersStat" class="profileStatButton"><b>'+(followersR.count||0)+'</b><span>takipçi</span></button><button id="profileFollowingStat" class="profileStatButton"><b>'+(followingR.count||0)+'</b><span>takip</span></button></div></div><div class="profileBio"><b>'+esc(data.display_name||username)+'</b>'+(data.bio?'<p>'+esc(data.bio).replace(/\n/g,"<br>")+'</p>':"")+'</div><div class="profileHandlePills"><span>@ '+esc(username)+'</span></div><div class="profileActionButtons"><button id="editProfile">Profili düzenle</button><button id="shareProfile">Profili paylaş</button><button id="suggestPeople">♙+</button></div><div class="profileTabs"><button data-profile-tab="grid">▦</button><button data-profile-tab="reels">▷</button><button data-profile-tab="reposts">↻</button><button data-profile-tab="tagged">♙</button></div></div>';
@@ -725,7 +726,7 @@ function startChatRealtime(peer){
 
 /* Delegated navigation: stable even after screens are re-rendered */
 document.addEventListener("click",event=>{
- const menuToggle=event.target.closest("#feedMenuToggle");
+ const menuToggle=event.target.closest("#profileTopIdentity");
  const modeButton=event.target.closest("#feedModeMenu [data-feed-mode]");
  const menu=$("feedModeMenu");
  if(menuToggle){
@@ -737,12 +738,12 @@ document.addEventListener("click",event=>{
   event.preventDefault();
   window.tikoraFeedMode=modeButton.dataset.feedMode;
   if(menu)menu.hidden=true;
-  $("feedMenuToggle")?.setAttribute("aria-expanded","false");
+  $("profileTopIdentity")?.setAttribute("aria-expanded","false");
   if($("feed"))delete $("feed").dataset.loaded;
   loadFeed(true);
   return;
  }
- if(menu&&!menu.hidden&&!event.target.closest("#feedModeMenu")){menu.hidden=true;$("feedMenuToggle")?.setAttribute("aria-expanded","false");}
+ if(menu&&!menu.hidden&&!event.target.closest("#feedModeMenu")){menu.hidden=true;$("profileTopIdentity")?.setAttribute("aria-expanded","false");}
  const navButton=event.target.closest("#nav [data-screen]");
  if(navButton){event.preventDefault();document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b===navButton));showScreen(navButton.dataset.screen);return;}
  if(event.target.closest("#addBtn")){event.preventDefault();if(user&&$("postDialog")&&!$("postDialog").open)$("postDialog").showModal();return;}
