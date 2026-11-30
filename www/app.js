@@ -453,7 +453,7 @@ async function openSettingsItem(id){
  const item=SETTINGS_GROUPS.flatMap(g=>g.items).find(x=>x[0]===id);
  const d=settingsDialog(item?item[1]:"Ayarlar"),body=d.querySelector(".settingsDetailBody");
  const addButton=(label,fn,cls="settingsSave")=>{const b=document.createElement("button");b.type="button";b.className=cls;b.textContent=label;b.onclick=fn;body.appendChild(b);return b};
- const addSelect=(key,label,options)=>{const wrap=document.createElement("label");wrap.className="accountCenterField";const title=document.createElement("span");title.textContent=label;const select=document.createElement("select");select.className="settingsSelect";select.innerHTML=options.map(o=>'<option value="'+esc(o[0])+'">'+esc(o[1])+'</option>').join("");select.value=userPrefs[key]||options[0][0];select.onchange=async()=>{userPrefs[key]=select.value;await saveUserPrefs()};wrap.append(title,select);body.appendChild(wrap);return select};
+ const addSelect=(key,label,options)=>{const wrap=document.createElement("label");wrap.className="accountCenterField";const title=document.createElement("span");title.textContent=label;const select=document.createElement("select");select.className="settingsSelect";select.innerHTML=options.map(o=>'<option value="'+esc(o[0])+'">'+esc(o[1])+'</option>').join("");select.value=userPrefs[key]||options[0][0];select.onchange=async()=>{userPrefs[key]=select.value;await saveUserPrefs()};wrap.append(title,select);body.appendChild(wrap);return select};\n const addPublicSelect=(key,column,label,options)=>{const wrap=document.createElement("label");wrap.className="accountCenterField";const title=document.createElement("span");title.textContent=label;const select=document.createElement("select");select.className="settingsSelect";select.innerHTML=options.map(o=>'<option value="'+esc(o[0])+'">'+esc(o[1])+'</option>').join("");select.value=profile?.[column]||userPrefs[key]||options[0][0];select.onchange=async()=>{const {error}=await client.from("profiles").update({[column]:select.value}).eq("id",user.id);if(error){safeErr(error);select.value=profile?.[column]||options[0][0];return}if(profile)profile[column]=select.value;userPrefs[key]=select.value;await saveUserPrefs();toast("İzin tercihi kaydedildi")};wrap.append(title,select);body.appendChild(wrap);return select};
  const addText=(key,label,placeholder,multiline=false)=>{const wrap=document.createElement("label");wrap.className="accountCenterField";const title=document.createElement("span");title.textContent=label;const field=document.createElement(multiline?"textarea":"input");field.className="settingsTextarea";field.value=userPrefs[key]||"";field.placeholder=placeholder;wrap.append(title,field);body.appendChild(wrap);addButton("Kaydet",async()=>{userPrefs[key]=field.value.trim();if(await saveUserPrefs())toast("Ayar kaydedildi")});return field};
  const saveColumn=async(patch)=>{const {error}=await client.from("user_settings").upsert({user_id:user.id,...patch,updated_at:new Date().toISOString()},{onConflict:"user_id"});if(error){safeErr(error);return false}return true};
  if(id==="privacy"){
@@ -482,18 +482,19 @@ async function openSettingsItem(id){
  }
  if(id==="messages"){
   settingsInfo(d,"Bu tercih, TIKORA hesabında mesaj almayı açıp kapatır.");
-  const wrap=document.createElement("label");wrap.className="prefToggle";wrap.innerHTML='<span>Mesaj almaya izin ver</span><input type="checkbox">';const check=wrap.querySelector("input");check.checked=$("allowMessages").checked;check.onchange=async()=>{const ok=await saveColumn({allow_messages:check.checked});if(ok){$("allowMessages").checked=check.checked;userPrefs.allow_messages=check.checked;await saveUserPrefs();toast(check.checked?"Mesaj alma açıldı":"Mesaj alma kapatıldı") }else check.checked=!check.checked};body.appendChild(wrap);
+  const wrap=document.createElement("label");wrap.className="prefToggle";wrap.innerHTML='<span>Mesaj almaya izin ver</span><input type="checkbox">';const check=wrap.querySelector("input");check.checked=$("allowMessages").checked;check.onchange=async()=>{const {error}=await client.from("profiles").update({allow_messages:check.checked}).eq("id",user.id);if(error){safeErr(error);check.checked=!check.checked;return}const ok=await saveColumn({allow_messages:check.checked});if(ok){$("allowMessages").checked=check.checked;userPrefs.allow_messages=check.checked;if(profile)profile.allow_messages=check.checked;await saveUserPrefs();toast(check.checked?"Mesaj alma açıldı":"Mesaj alma kapatıldı") }else check.checked=!check.checked};body.appendChild(wrap);
   settingsToggle(d,"story_replies","Hikâye yanıtlarına izin ver");return
  }
  if(id==="story"){
-  settingsToggle(d,"story_replies","Hikâyelere mesajla yanıt verilmesine izin ver");
-  settingsToggle(d,"story_sharing","Hikâyelerimin paylaşılmasına izin ver");
-  settingsInfo(d,"Hikâyeler 24 saat sonra otomatik olarak sona erer. Canlı yayın ve konum paylaşımı TIKORA'da henüz etkin değildir.");return
+  const row=document.createElement("label");row.className="prefToggle";row.innerHTML='<span>Hikâyelere mesajla yanıt verilmesine izin ver</span><input type="checkbox">';
+  const replyCheck=row.querySelector("input");replyCheck.checked=profile?.allow_story_replies!==false;
+  replyCheck.onchange=async()=>{const {error}=await client.from("profiles").update({allow_story_replies:replyCheck.checked}).eq("id",user.id);if(error){safeErr(error);replyCheck.checked=!replyCheck.checked;return}if(profile)profile.allow_story_replies=replyCheck.checked;userPrefs.story_replies=replyCheck.checked;await saveUserPrefs();toast("Hikâye yanıt izni kaydedildi")};
+  body.appendChild(row);settingsInfo(d,"Hikâyeler 24 saat sonra otomatik olarak sona erer. Canlı yayın ve konum paylaşımı TIKORA'da henüz etkin değildir.");return
  }
  if(id==="tags"){
   settingsInfo(d,"Etiketleme ve bahsetme izinleri, TIKORA'da bu özellikler etkinleştirildiğinde uygulanacak hesap tercihleridir.");
-  addSelect("allow_tags","Sana kimler etiket ekleyebilir",[["everyone","Herkes"],["following","Takip ettiklerin"],["nobody","Hiç kimse"]]);
-  addSelect("allow_mentions","Senden kimler bahsedebilir",[["everyone","Herkes"],["following","Takip ettiklerin"],["nobody","Hiç kimse"]]);return
+  addPublicSelect("allow_tags","allow_tags","Sana kimler etiket ekleyebilir",[["everyone","Herkes"],["following","Takip ettiklerin"],["nobody","Hiç kimse"]]);
+  addPublicSelect("allow_mentions","allow_mentions","Senden kimler bahsedebilir",[["everyone","Herkes"],["following","Takip ettiklerin"],["nobody","Hiç kimse"]]);return
  }
  if(id==="comments"){
   settingsToggle(d,"comment_filter","Gizli sözcük filtresini yorumlarda uygula");
