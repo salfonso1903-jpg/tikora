@@ -793,3 +793,77 @@ body.tikora-dark-mode .shareSheet h2,body.tikora-dark-mode .shareSheetAction,
 body.tikora-dark-mode .shareSheetAction b,body.tikora-dark-mode .shareSheetIcon{color:#f3f4f6!important}
 body.tikora-dark-mode .shareSheetAction,body.tikora-dark-mode .shareSheetIcon{background:#171a20!important;border-color:#303640!important}
 body.tikora-dark-mode .shareSheetCancel{background:#292f39!important;color:#f3f4f6!important}
+
+
+/* TIKORA original dark-first palette: electric purple + blue accents */
+:root{
+ --tikora-bg:#0A0A0C;--tikora-surface:#16161A;--tikora-surface-2:#22222B;
+ --tikora-primary:#8B5CF6;--tikora-blue:#3B82F6;--tikora-tertiary:#2D2640;
+ --tikora-lavender:#C4B5FD;--tikora-text:#F4F4F6;--tikora-muted:#9CA3AF;
+ --tikora-border:#272730;--tikora-divider:#1E1E26;
+}
+body{background:var(--tikora-bg)!important;color:var(--tikora-text)!important}
+header,nav,.instagramNav{background:var(--tikora-surface)!important;color:var(--tikora-text)!important;border-color:var(--tikora-border)!important}
+header .brandWord,header b{color:var(--tikora-lavender)!important}
+header .topIcon,header button,nav button,.instagramNav button{color:var(--tikora-text)!important}
+button,.settingsSave,.authModeSwitch .authModeActive{background:var(--tikora-primary)!important;color:#fff!important}
+button.secondary,.settingsSecondary{background:var(--tikora-surface-2)!important;color:var(--tikora-text)!important}
+.screen,.screen#home,.screen#reels,.screen#explore,.screen#messages,.screen#profile,
+#notifications,#settings,.instagramProfile{background:var(--tikora-bg)!important;color:var(--tikora-text)!important}
+.stories{background:var(--tikora-bg)!important;border-color:var(--tikora-divider)!important}
+.story span,.storyItem,.feedHead,.empty,small{color:var(--tikora-muted)!important}
+.story div,.avatar,.dmAvatar,.commentAvatar{background:var(--tikora-tertiary)!important;color:var(--tikora-lavender)!important;border-color:var(--tikora-primary)!important}
+.post,.card:not(.auth),.profileCard,.notificationItem,.friendRequestsEntry,.userResult,
+.dmThread,.postMoreMenu,.feedModeMenu,.feedModeMenu button{
+ background:var(--tikora-surface)!important;color:var(--tikora-text)!important;border-color:var(--tikora-border)!important
+}
+.postTop,.postText,.postStats,.postActions,.postStats button,.postStats b,
+.profileCard h2,.profileCard p,.profileCounts b,.profileBio,.profileBio p,
+.profileStats b,.profileStats span,.profileTopIdentity b,.commentRow b,.commentRow p,.likerRow b{
+ color:var(--tikora-text)!important
+}
+.post{border-bottom:1px solid var(--tikora-divider)!important}
+.postMedia{background:#000!important}
+.postActions button,.postStats button{color:var(--tikora-text)!important}
+.postActions button:first-child.liked:before{color:#EF4444!important}
+.profileCounts,.profileTabs,.profileTabs button,.profileHandlePills span{border-color:var(--tikora-border)!important}
+.profileCounts span,.dmThreadText small,.dmThread time,.dmMessageRow time{color:var(--tikora-muted)!important}
+.profileTabs,.profileTabs button,.profileHandlePills span{background:var(--tikora-bg)!important;color:var(--tikora-text)!important}
+.profileTabs button.active{border-bottom-color:var(--tikora-primary)!important;color:var(--tikora-lavender)!important}
+#accountTools.card,#accountTools button,.settingsRow,.settingsLogout,.settingsGroup,
+.settingsDetailHead,.settingsDetailBody,.settingsInfo,.prefToggle,.peopleSetting,
+.settingsTop,.settingsSearch,.settingsDetailDialog,.settingsInput{
+ background:var(--tikora-surface)!important;color:var(--tikora-text)!important;border-color:var(--tikora-border)!important
+}
+#accountTools h3,.settingsTop h2,.settingsDetailHead,.settingsDetailHead b,.settingsRowText b,
+.settingsChevron,#settings h2,#settingsStatus,.accountCenterSection h3{color:var(--tikora-text)!important}
+.settingsGroup{border-bottom-color:var(--tikora-bg)!important}
+.settingsSearch,input,textarea,select,.settingsTextarea,.settingsNumber,.settingsSelect,
+.accountCenterField input,.accountSwitchDialog input{
+ background:var(--tikora-surface-2)!important;color:var(--tikora-text)!important;border-color:var(--tikora-border)!important
+}
+input::placeholder,textarea::placeholder{color:var(--tikora-muted)!important}
+dialog,.commentsDialog,.likersDialog,.settingsDetailDialog,.profileMenuDialog,.shareSheetDialog{
+ background:var(--tikora-surface)!important;color:var(--tikora-text)!important;border-color:var(--tikora-border)!important
+}
+dialog input,dialog textarea,.commentsDialog textarea,.shareSheetAction,.shareSheetCancel{
+ background:var(--tikora-surface-2)!important;color:var(--tikora-text)!important;border-color:var(--tikora-border)!important
+}
+.commentSheet h2,.likersDialog h2,.shareSheet h2,.shareSheetAction b,.shareSheetIcon{color:var(--tikora-text)!important}
+.commentComposer{border-color:var(--tikora-border)!important}
+.commentClose{color:var(--tikora-muted)!important}
+.bubble.mine,.dmMessageRow .mine{background:var(--tikora-primary)!important;color:#fff!important}
+.bubble.theirs,.dmMessageRow .theirs{background:var(--tikora-surface-2)!important;color:var(--tikora-text)!important}
+.dmChatHistory,.chatComposer,.chatHead{background:var(--tikora-bg)!important;color:var(--tikora-text)!important}
+.dmComposer{background:var(--tikora-surface)!important;border-color:var(--tikora-border)!important}
+#toast{background:var(--tikora-surface-2)!important;color:var(--tikora-text)!important;border:1px solid var(--tikora-border)!important}
+.verifiedBadge{background:var(--tikora-blue)!important;color:#fff!important}
+#resetPassword{color:var(--tikora-lavender)!important}
+body.signed-out,body.signed-out #auth:not([hidden]){background:var(--tikora-bg)!important;color:var(--tikora-text)!important}
+body.signed-out #auth h1,body.signed-out #auth .authLabel{color:var(--tikora-text)!important}
+body.signed-out #auth p,body.signed-out #auth small,body.signed-out #authMsg{color:var(--tikora-muted)!important}
+body.signed-out #auth input{background:var(--tikora-surface)!important;color:var(--tikora-text)!important;border-color:var(--tikora-border)!important}
+body.signed-out #auth .authModeSwitch .secondary,
+body.signed-out #auth #resetPassword{background:var(--tikora-surface-2)!important;color:var(--tikora-text)!important}
+body.signed-out #auth .authModeSwitch .authModeActive,
+body.signed-out #auth #signIn,body.signed-out #auth #signUp{background:var(--tikora-primary)!important;color:#fff!important}
