@@ -600,7 +600,7 @@ async function openSettingsItem(id){
   if(request.data?.status==="pending"){settingsInfo(d,"Doğrulama talebin incelemede. Sonuç hesabına işlendiğinde mavi tik otomatik görünür.");return}
   if(request.data?.status==="approved"){settingsInfo(d,"Talebin onaylanmış. Profil bilgini yenileyip tekrar kontrol et.");return}
   settingsInfo(d,"Doğrulama talebi gönder. TIKORA ekibi hesabını inceleyip karar verir. Mavi tik yalnızca yetkili onayıyla verilir.");
-  const field=(label,placeholder,value,type="text")=>{const wrap=document.createElement("label");wrap.className="accountCenterField";const title=document.createElement("span");title.textContent=label;const input=document.createElement(type==="textarea"?"textarea":"input");input.className="settingsTextarea";input.placeholder=placeholder;input.value=value||"";wrap.append(title,input);body.appendChild(wrap);return input};
+  const field=(label,placeholder,value,type="text")=>{const wrap=document.createElement("label");wrap.className="accountCenterField";const title=document.createElement("span");title.textContent=label;const input=document.createElement(type==="textarea"?"textarea":"input");input.className=type==="textarea"?"settingsTextarea":"settingsInput";input.placeholder=placeholder;input.value=value||"";wrap.append(title,input);body.appendChild(wrap);return input};
   const fullName=field("Ad soyad","Kimlikteki ad soyad",profile?.display_name||"");
   const profileUrl=field("Profil bağlantısı (isteğe bağlı)","https://...",location.origin+"/#profile");
   const reason=field("Doğrulama nedeni","Hesabının neden doğrulanması gerektiğini açıkla", "","textarea");
