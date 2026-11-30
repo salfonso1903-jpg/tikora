@@ -765,3 +765,4 @@ body.tikora-dark-mode .founderBadge{background:#3a2c12;color:#ffdf91;border-colo
 .alfonsoFounderBadge svg{width:13px;height:13px;fill:#9b6814;stroke:#6e4709;stroke-width:1;stroke-linejoin:round}
 body.tikora-dark-mode .alfonsoFounderBadge{background:linear-gradient(135deg,#6d4c13,#d7a83f 55%,#755117);color:#fff1c4;border-color:#e0b64f}
 body.tikora-dark-mode .alfonsoFounderBadge svg{fill:#ffe39a;stroke:#5a3908}
+\n\n/* TIKORA neon brand mark: additive-only branding; existing app layout and handlers remain unchanged */\n.tikoraBrandLogo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:44px;height:44px;object-fit:contain;z-index:1;pointer-events:none}\nheader{position:sticky!important}\n
