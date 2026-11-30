@@ -12,7 +12,11 @@
 
 <header>
 <button id="addBtn" type="button" aria-label="Yeni gönderi" class="topIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
-<b class="brandWord">TIKORA</b>
+<button id="feedMenuToggle" type="button" class="brandWord" aria-label="Akış seçenekleri" aria-haspopup="true" aria-expanded="false">TIKORA <span class="brandChevron">⌄</span></button>
+<div id="feedModeMenu" class="feedModeMenu" hidden role="menu">
+<button type="button" data-feed-mode="following" role="menuitem"><span class="feedMenuIcon">♧</span>Takip ettiklerin</button>
+<button type="button" data-feed-mode="favorites" role="menuitem"><span class="feedMenuIcon">☆</span>Favoriler</button>
+</div>
 <button id="notificationsBtn" type="button" aria-label="Bildirimler" class="topIcon heartIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.7c0 5.2-8.8 11-8.8 11S3.2 13.9 3.2 8.7A4.7 4.7 0 0 1 12 6.2a4.7 4.7 0 0 1 8.8 2.5Z"/></svg><span id="notificationCount"></span></button>
 <button id="profileMenuBtn" type="button" aria-label="Profil menüsü" class="topIcon profileMenuBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
 </header>
@@ -56,7 +60,7 @@
 
 <section id="home" class="screen">
 <div class="feedHead">
-<b>Senin için</b>
+<b id="feedModeTitle">Senin için</b>
 <span>Takip akışı</span>
 </div>
 <div id="feed"></div>
