@@ -554,3 +554,9 @@ body.screen-home>header #profileTopIdentity b{
 }
 body.screen-home>header #profileTopIdentity svg{width:12px!important;height:12px!important;flex:0 0 12px!important}
 body.screen-home>header #profileTopIdentity .profileTopChevron{font-size:13px!important;color:#555!important}
+
+
+/* Home screen: hide notification badge, identity status dot and follow-feed label only */
+body.screen-home>header #notificationCount{display:none!important}
+body.screen-home>header #profileTopIdentity i{display:none!important}
+body.screen-home #home .feedHead>span{display:none!important}
