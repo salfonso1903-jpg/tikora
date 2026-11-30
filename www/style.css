@@ -834,3 +834,21 @@ body.signed-out #auth .authModeSwitch button,body.signed-out #auth .authActions 
 .post.is-saved{border-color:#c99b39!important;box-shadow:0 0 0 1px #c99b3940,0 0 22px #c99b3925!important}
 .post.is-saved .postMedia{filter:saturate(1.38) hue-rotate(12deg) contrast(1.04);transition:filter .22s ease}
 @media(max-width:390px){.postActions{gap:5px}.postActions button{font-size:12px!important;padding:6px 8px!important}}
+
+
+/* Profile readability and softer colors — scoped to profile screen only */
+body.screen-profile #profile{background:#0b0812!important;color:#f3eff8!important}
+body.screen-profile #myProfile,body.screen-profile .instagramProfile{background:#15111f!important;color:#f3eff8!important;border-color:#30263b!important}
+body.screen-profile .profileSummary{background:transparent!important}
+body.screen-profile .profileStats{gap:8px!important}
+body.screen-profile .profileStatButton,body.screen-profile .profileStats>div{background:#282131!important;background-image:none!important;color:#f1eaf7!important;border:1px solid #40344d!important;border-radius:12px!important;box-shadow:0 2px 8px #0003!important;padding:9px 4px!important}
+body.screen-profile .profileStatButton b,body.screen-profile .profileStats b{color:#fff!important;font-weight:700!important}
+body.screen-profile .profileStatButton span,body.screen-profile .profileStats span{color:#d1c5dc!important}
+body.screen-profile .profileBio,body.screen-profile .profileBio>b,body.screen-profile .profileBio p{color:#f5f0fa!important;text-shadow:none!important;opacity:1!important}
+body.screen-profile .profileBio p{background:transparent!important;font-size:15px!important;line-height:1.55!important}
+body.screen-profile .profileHandlePills span{background:#211a2c!important;color:#eee5f7!important;border-color:#493b57!important}
+body.screen-profile .profileActionButtons button{background:#30263b!important;background-image:none!important;color:#f5effa!important;border:1px solid #51425f!important;box-shadow:0 3px 10px #0003!important}
+body.screen-profile .profileActionButtons button:active{background:#40334d!important}
+body.screen-profile .profileTabs,body.screen-profile .profileTabs button{background:#100c18!important;color:#cfc3da!important;border-color:#30263b!important}
+body.screen-profile .profileTabs button.active{color:#fff!important;border-bottom-color:#b77acb!important}
+body.screen-profile .profileAvatar{box-shadow:0 0 0 2px #9d62b5,0 0 9px #9d62b544!important}
