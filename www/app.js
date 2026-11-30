@@ -368,7 +368,70 @@ function settingsToggle(d,key,label){const r=document.createElement("label");r.c
 async function managePeople(key,title){const f=await client.from("follows").select("following_id").eq("follower_id",user.id);if(f.error){safeErr(f.error);return}const ids=(f.data||[]).map(x=>x.following_id);let people=[];if(ids.length){const p=await client.from("profiles").select("id,username").in("id",ids);if(p.error){safeErr(p.error);return}people=p.data||[]}const d=settingsDialog(title),body=d.querySelector(".settingsDetailBody");settingsInfo(d,"Takip ettiğin hesaplardan seçim yap. Değişiklikler hesabına kaydedilir.");people.forEach(p=>{const r=document.createElement("label");r.className="peopleSetting";r.innerHTML='<span>@'+esc(p.username)+'</span><input type="checkbox" '+((userPrefs[key]||[]).map(String).includes(String(p.id))?"checked":"")+'>';r.querySelector("input").onchange=async e=>{const s=new Set((userPrefs[key]||[]).map(String));e.target.checked?s.add(String(p.id)):s.delete(String(p.id));userPrefs[key]=Array.from(s);await saveUserPrefs()};body.appendChild(r)});if(!people.length)settingsInfo(d,"Henüz takip ettiğin hesap yok.")}
 async function archivePost(id){userPrefs.archive_ids=Array.from(new Set(userPrefs.archive_ids.map(String).concat(String(id))));if(await saveUserPrefs()){toast("Gönderi arşivlendi");await loadFeed(true);loadProfile()}}
 async function showArchivedPosts(){const ids=userPrefs.archive_ids.map(String);if(!ids.length){toast("Arşivinde henüz gönderi yok");return}const r=await client.from("posts").select("id,user_id,caption,media_url,media_type,created_at,profiles(username,avatar_url)").in("id",ids);if(r.error){safeErr(r.error);return}const box=$("myProfile");box.innerHTML='<h2>Arşiv</h2><button id="archiveBack">Profile dön</button>'+(r.data||[]).map(p=>'<article class="post">'+postCard(p)+'<button data-unarchive="'+p.id+'">Arşivden çıkar</button></article>').join("");$("archiveBack").onclick=()=>showScreen("profile");box.querySelectorAll("[data-unarchive]").forEach(b=>b.onclick=async()=>{userPrefs.archive_ids=userPrefs.archive_ids.filter(x=>String(x)!==String(b.dataset.unarchive));if(await saveUserPrefs())showArchivedPosts()});bindPostActions()}
-async function openSettingsItem(id){if(id==="saved"){showScreen("profile",{skipProfile:true});await loadProfile();await showSavedPosts();return}if(id==="archive"){showScreen("profile",{skipProfile:true});await loadProfile();await showArchivedPosts();return}if(id==="blocked"){$("blockedBtn").click();return}const map={favorites:["favorite_ids","Favoriler"],closeFriends:["close_friend_ids","Yakın Arkadaşlar"],muted:["muted_ids","Sessize alınan hesaplar"],restricted:["restricted_ids","Kısıtlananlar"]};if(map[id])return managePeople(map[id][0],map[id][1]);const item=SETTINGS_GROUPS.flatMap(g=>g.items).find(x=>x[0]===id);const d=settingsDialog(item?item[1]:"Ayarlar"),body=d.querySelector(".settingsDetailBody");
+
+async function openAccountCenter(){
+ const d=settingsDialog("Hesaplar Merkezi"),body=d.querySelector(".settingsDetailBody");
+ body.innerHTML='<section class="accountCenterSection"><h3>Hesap bilgileri</h3><div class="accountCenterValue"><small>Kullanıcı adı</small><b>@'+esc(profile?.username||user?.user_metadata?.username||"kullanıcı")+'</b></div><div class="accountCenterValue"><small>Kayıtlı e-posta</small><b>'+esc(user?.email||"E-posta bulunamadı")+'</b></div><div class="accountCenterValue"><small>Hesap kimliği</small><b class="accountUid">'+esc(user?.id||"")+'</b></div></section><section class="accountCenterSection"><h3>Kişisel bilgiler</h3><label class="accountCenterField"><span>Görünen ad</span><input id="accountDisplayName" maxlength="60" value="'+esc(profile?.display_name||"")+'" placeholder="Adın"></label><button class="settingsSave" id="saveAccountDisplayName">Bilgileri kaydet</button></section><section class="accountCenterSection"><h3>E-posta adresini değiştir</h3><label class="accountCenterField"><span>Yeni e-posta</span><input id="accountNewEmail" type="email" autocomplete="email" placeholder="yeni@ornek.com"></label><button class="settingsSave" id="saveAccountEmail">E-posta değişikliği iste</button><p class="accountCenterHint">Güvenlik için yeni e-posta adresine doğrulama bağlantısı gönderilir. Adres, doğrulama tamamlanınca değişir.</p></section><section class="accountCenterSection"><h3>Şifre ve güvenlik</h3><label class="accountCenterField"><span>Yeni şifre</span><input id="accountNewPassword" type="password" autocomplete="new-password" minlength="8" placeholder="En az 8 karakter"></label><label class="accountCenterField"><span>Yeni şifreyi tekrar yaz</span><input id="accountConfirmPassword" type="password" autocomplete="new-password" minlength="8" placeholder="Şifreyi tekrar gir"></label><button class="settingsSave" id="saveAccountPassword">Şifreyi güncelle</button><button class="settingsSecondary" id="sendAccountReset">E-postama şifre sıfırlama bağlantısı gönder</button><p class="accountCenterHint">Şifre değişikliği Supabase hesabında güvenli oturum üzerinden yapılır.</p></section><section class="accountCenterSection"><h3>Bağlı hesaplar</h3><div id="accountIdentityList"><p class="accountCenterHint">Bağlı hesaplar yükleniyor…</p></div><button class="settingsSecondary" id="linkGoogleAccount">Google hesabı bağla</button><p class="accountCenterHint">Google bağlantısı için Supabase panelinde Google sağlayıcısı ve manuel kimlik bağlama etkin olmalıdır.</p></section><p class="accountCenterStatus" id="accountCenterStatus" role="status"></p>';
+ const status=d.querySelector("#accountCenterStatus");
+ const say=(message,isError=false)=>{status.textContent=message;status.classList.toggle("isError",!!isError)};
+ d.querySelector("#saveAccountDisplayName").onclick=async()=>{
+  const display_name=d.querySelector("#accountDisplayName").value.trim();
+  const {error}=await client.from("profiles").update({display_name}).eq("id",user.id);
+  if(error){say(error.message,true);return}
+  if(profile)profile.display_name=display_name;
+  say("Görünen adın kaydedildi.");
+ };
+ d.querySelector("#saveAccountEmail").onclick=async()=>{
+  const email=d.querySelector("#accountNewEmail").value.trim();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){say("Geçerli bir e-posta adresi gir.",true);return}
+  if(email.toLowerCase()===(user.email||"").toLowerCase()){say("Bu zaten mevcut e-posta adresin.",true);return}
+  const b=d.querySelector("#saveAccountEmail");b.disabled=true;
+  try{const {error}=await client.auth.updateUser({email});if(error){say(error.message,true);return}say("Doğrulama bağlantısı gönderildi. Yeni adresini doğruladığında e-posta güncellenecek.");}
+  catch(e){say(e.message||"E-posta güncellenemedi.",true)}
+  finally{b.disabled=false}
+ };
+ d.querySelector("#saveAccountPassword").onclick=async()=>{
+  const password=d.querySelector("#accountNewPassword").value,confirmPassword=d.querySelector("#accountConfirmPassword").value;
+  if(password.length<8){say("Şifre en az 8 karakter olmalı.",true);return}
+  if(password!==confirmPassword){say("Şifreler birbiriyle eşleşmiyor.",true);return}
+  const b=d.querySelector("#saveAccountPassword");b.disabled=true;
+  try{const {error}=await client.auth.updateUser({password});if(error){say(error.message,true);return}d.querySelector("#accountNewPassword").value="";d.querySelector("#accountConfirmPassword").value="";say("Şifren başarıyla güncellendi.");}
+  catch(e){say(e.message||"Şifre güncellenemedi.",true)}
+  finally{b.disabled=false}
+ };
+ d.querySelector("#sendAccountReset").onclick=async()=>{
+  const email=user?.email;if(!email){say("Hesabında kayıtlı e-posta bulunamadı.",true);return}
+  const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:location.origin});
+  if(error)say(error.message,true);else say("Şifre sıfırlama bağlantısı kayıtlı e-posta adresine gönderildi.");
+ };
+ const renderIdentities=async()=>{
+  const box=d.querySelector("#accountIdentityList");
+  const {data,error}=await client.auth.getUserIdentities();
+  if(error){box.innerHTML='<p class="accountCenterHint">Bağlı hesaplar alınamadı: '+esc(error.message)+'</p>';return}
+  const identities=data?.identities||[];
+  box.innerHTML=identities.length?identities.map((identity,index)=>'<div class="accountIdentityRow"><span><b>'+esc(identity.provider||"Giriş sağlayıcısı")+'</b><small>'+esc(identity.identity_data?.email||identity.identity_data?.name||identity.identity_data?.preferred_username||"Bağlı kimlik")+'</small></span><button type="button" data-unlink-identity="'+index+'" '+(identities.length<2?'disabled title="Hesabında en az bir giriş yöntemi kalmalı"':'')+'>Bağlantıyı kaldır</button></div>').join(""):'<p class="accountCenterHint">Bağlı harici hesap bulunamadı. TIKORA e-posta ve şifre ile giriş yapıyor.</p>';
+  box.querySelectorAll("[data-unlink-identity]").forEach(button=>button.onclick=async()=>{
+   const identity=identities[Number(button.dataset.unlinkIdentity)];
+   if(!identity||identities.length<2)return;
+   if(!confirm((identity.provider||"Bu")+" hesabının TIKORA bağlantısını kaldırmak istiyor musun? Bu yöntemle giriş yapamazsın."))return;
+   button.disabled=true;
+   const {error}=await client.auth.unlinkIdentity(identity);
+   if(error){say(error.message,true);button.disabled=false;return}
+   say("Hesap bağlantısı kaldırıldı.");await renderIdentities();
+  });
+ };
+ await renderIdentities();
+ d.querySelector("#linkGoogleAccount").onclick=async()=>{
+  const b=d.querySelector("#linkGoogleAccount");b.disabled=true;
+  try{
+   const {data,error}=await client.auth.linkIdentity({provider:"google",options:{redirectTo:location.origin}});
+   if(error){say(error.message,true);return}
+   if(data?.url)location.assign(data.url);else say("Google bağlantısı başlatılamadı. Supabase OAuth ayarlarını kontrol et.",true);
+  }catch(e){say(e.message||"Google hesabı bağlanamadı. Supabase sağlayıcı ve yönlendirme ayarlarını kontrol et.",true)}
+  finally{b.disabled=false}
+ };
+}
+async function openSettingsItem(id){if(id==="accounts"){await openAccountCenter();return}if(id==="saved"){showScreen("profile",{skipProfile:true});await loadProfile();await showSavedPosts();return}if(id==="archive"){showScreen("profile",{skipProfile:true});await loadProfile();await showArchivedPosts();return}if(id==="blocked"){$("blockedBtn").click();return}const map={favorites:["favorite_ids","Favoriler"],closeFriends:["close_friend_ids","Yakın Arkadaşlar"],muted:["muted_ids","Sessize alınan hesaplar"],restricted:["restricted_ids","Kısıtlananlar"]};if(map[id])return managePeople(map[id][0],map[id][1]);const item=SETTINGS_GROUPS.flatMap(g=>g.items).find(x=>x[0]===id);const d=settingsDialog(item?item[1]:"Ayarlar"),body=d.querySelector(".settingsDetailBody");
 if(id==="privacy"){body.innerHTML='<label class="prefToggle"><span>Gizli hesap</span><input id="detPrivate" type="checkbox"></label><label class="prefToggle"><span>Mesaj almaya izin ver</span><input id="detMessages" type="checkbox"></label><button class="settingsSave" id="savePrivacy">Kaydet</button>';$("detPrivate").checked=$("privateAccount").checked;$("detMessages").checked=$("allowMessages").checked;$("savePrivacy").onclick=async()=>{$("privateAccount").checked=$("detPrivate").checked;$("allowMessages").checked=$("detMessages").checked;await $("saveSettings").click();d.close()};return}
 if(id==="notifications"){settingsToggle(d,"quiet_notifications","Sessiz bildirimler");settingsToggle(d,"notifications_enabled","Bildirimleri etkinleştir");const b=document.createElement("button");b.className="settingsSave";b.textContent="Bildirim kutusunu aç";b.onclick=()=>{d.close();showScreen("notifications")};body.appendChild(b);return}
 if(id==="likes"){settingsToggle(d,"hide_like_counts","Beğeni ve paylaşım sayılarını gizle");return}
