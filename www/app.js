@@ -165,7 +165,7 @@ async function afterAuth(){
 }
 function verifiedBadge(on){return on?'<span class="verifiedBadge" role="img" aria-label="Doğrulanmış hesap" title="Doğrulanmış hesap">✓</span>':""}
 function media(p){if(!p.media_url)return "";return p.media_type==="video"?`<video class="postMedia" controls playsinline preload="${userPrefs.data_saver?"none":"metadata"}" src="${esc(p.media_url)}" data-dblike="${p.id}"></video>`:`<img class="postMedia" loading="lazy" src="${esc(p.media_url)}" data-dblike="${p.id}">`}
-function postCard(p){const avatar=p.profiles?.avatar_url?'<img class="avatarImg" src="'+esc(p.profiles.avatar_url)+'">':'<div class="avatar">'+esc((p.profiles?.username||"?")[0].toUpperCase())+'</div>';const own=user&&p.user_id===user.id;return `<article class="post"><div class="postTop">${avatar}<b class="userLink" data-user="${p.user_id}">@${esc(p.profiles?.username||"kullanici")}</b>${verifiedBadge(p.profiles?.is_verified)}</div>${own?`<details class="postMore"><summary aria-label="Gönderi seçenekleri" title="Diğer seçenekler">⋮</summary><div class="postMoreMenu"><button type="button" data-edit-post="${p.id}">Düzenle</button><button type="button" data-archive-post="${p.id}">Arşivle</button><button type="button" data-delete-post="${p.id}">Sil</button></div></details>`:""}${media(p)}<div class="postText">${esc(p.caption||"")}</div><div class="postStats"><button data-likers="${p.id}"><b data-like-count="${p.id}">0</b> beğenme</button><button data-comments="${p.id}"><b data-comment-count="${p.id}">0</b> yorum</button></div><div class="postActions"><button data-like="${p.id}" aria-pressed="false">♡ Beğen</button><button data-comments="${p.id}">Yorumlar</button><button data-share="${p.id}">↗ Paylaş</button><button data-save="${p.id}">☆ Kaydet</button>${!own?'<button data-report-post="'+p.id+'">Şikâyet et</button>':""}</div></article>`}
+function postCard(p){const avatar=p.profiles?.avatar_url?'<img class="avatarImg" src="'+esc(p.profiles.avatar_url)+'">':'<div class="avatar">'+esc((p.profiles?.username||"?")[0].toUpperCase())+'</div>';const own=user&&p.user_id===user.id;return `<article class="post"><div class="postTop">${avatar}<b class="userLink" data-user="${p.user_id}">@${esc(p.profiles?.username||"kullanici")}</b>${verifiedBadge(p.profiles?.is_verified)}</div>${own?`<details class="postMore"><summary aria-label="Gönderi seçenekleri" title="Diğer seçenekler">⋮</summary><div class="postMoreMenu"><button type="button" data-edit-post="${p.id}">Düzenle</button><button type="button" data-archive-post="${p.id}">Arşivle</button><button type="button" data-delete-post="${p.id}">Sil</button></div></details>`:""}${media(p)}<div class="postText">${esc(p.caption||"")}</div><div class="postStats"><button data-likers="${p.id}"><b data-like-count="${p.id}">0</b> beğenme</button><button data-comments="${p.id}"><b data-comment-count="${p.id}">0</b> yorum</button></div><div class="postActions"><button data-like="${p.id}" aria-pressed="false">♡ Beğen</button><button class="postCommentButton" type="button" data-comments="${p.id}" aria-label="Yorum yap" title="Yorum yap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H7l-3 2v-5.1A7.5 7.5 0 1 1 20 11.5Z"/></svg></button><button data-share="${p.id}">↗ Paylaş</button><button data-save="${p.id}">☆ Kaydet</button>${!own?'<button data-report-post="'+p.id+'">Şikâyet et</button>':""}</div></article>`}
 async function loadFeed(force=false){
  if(loadState.feedPromise)return loadState.feedPromise;
  loadState.feedPromise=(async()=>{
@@ -228,7 +228,44 @@ async function showComments(id){
  d.addEventListener("close",()=>d.remove());
 }
 async function showLikers(id){const {data,error}=await client.from("likes").select("user_id,profiles(username,avatar_url,is_verified)").eq("post_id",id);if(error){safeErr(error);return}const d=document.createElement("dialog");d.className="likersDialog";d.innerHTML=`<h2>Beğenenler</h2><div>${(data||[]).map(x=>`<p class="likerRow"><span class="commentAvatar">${esc((x.profiles?.username||"?")[0].toUpperCase())}</span><b>@${esc(x.profiles?.username||"kullanici")}</b></p>`).join("")||"<p class='empty'>Henüz beğeni yok.</p>"}</div><button id="closeLikers">Kapat</button>`;document.body.appendChild(d);d.showModal();d.querySelector("#closeLikers").onclick=()=>d.close();d.addEventListener("close",()=>d.remove())}
-async function sharePost(id){if(userPrefs.allow_external_share===false){toast("Dış uygulamalara paylaşım ayarını kapattın");return}let p=posts.find(x=>String(x.id)===String(id));let text=`${p?.caption||"TIKORA gönderisi"} ${p?.media_url||""}`;try{if(navigator.share)await navigator.share({title:"TIKORA",text});else{await navigator.clipboard.writeText(text);toast("Bağlantı kopyalandı")}}catch(e){if(e.name!=="AbortError")toast("Paylaşım desteklenmiyor")}}
+async function sharePost(id){
+ if(userPrefs.allow_external_share===false){toast("Dış uygulamalara paylaşım ayarını kapattın");return}
+ let p=posts.find(x=>String(x.id)===String(id));
+ if(!p){const result=await client.from("posts").select("id,user_id,caption,media_url,media_type").eq("id",id).maybeSingle();if(result.error){safeErr(result.error);return}p=result.data}
+ if(!p){toast("Gönderi bulunamadı");return}
+ const getShareUrl=()=>{
+  if(p.media_url)return p.media_url;
+  const configured=String(cfg.publicAppUrl||"").trim();
+  if(configured){const base=configured.replace(/\/$/,"");return base+"/?post="+encodeURIComponent(id)}
+  const host=window.location.hostname;
+  if(host&&host!=="localhost"&&host!=="127.0.0.1")return window.location.origin+window.location.pathname+"?post="+encodeURIComponent(id);
+  return "";
+ };
+ const url=getShareUrl();
+ const d=document.createElement("dialog");d.className="shareSheetDialog";
+ d.innerHTML=`<div class="shareSheet"><div class="sheetHandle"></div><h2>Paylaş</h2><button type="button" class="shareSheetAction" id="copyPostLink"><span class="shareSheetIcon">↗</span><span><b>Bağlantıyı kopyala</b><small>Gönderi bağlantısını panoya kopyala</small></span></button><button type="button" class="shareSheetAction" id="sharePostExternal"><span class="shareSheetIcon">➤</span><span><b>Şununla paylaş…</b><small>Diğer uygulamalara gönder</small></span></button><button type="button" class="shareSheetCancel" id="closeShareSheet">İptal</button></div>`;
+ document.body.appendChild(d);d.showModal();
+ const close=()=>d.close();
+ d.querySelector("#closeShareSheet").onclick=close;
+ d.addEventListener("click",event=>{if(event.target===d)close()});
+ d.querySelector("#copyPostLink").onclick=async()=>{
+  if(!url){toast("Bu gönderi için paylaşılabilir bağlantı henüz tanımlı değil");return}
+  try{
+   if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(url);
+   else{const field=document.createElement("textarea");field.value=url;field.style.position="fixed";field.style.opacity="0";document.body.appendChild(field);field.select();const copied=document.execCommand("copy");field.remove();if(!copied)throw new Error("Panoya kopyalanamadı")}
+   close();toast("Bağlantı kopyalandı");
+  }catch(e){toast("Bağlantı kopyalanamadı")}
+ };
+ d.querySelector("#sharePostExternal").onclick=async()=>{
+  if(!url){toast("Bu gönderi için paylaşılabilir bağlantı henüz tanımlı değil");return}
+  try{
+   if(!navigator.share){toast("Bu cihazda uygulamalarla paylaşım desteklenmiyor");return}
+   await navigator.share({title:"TIKORA gönderisi",text:p.caption||"TIKORA'da bu gönderiye göz at",url});
+   close();
+  }catch(e){if(e.name!=="AbortError")toast("Paylaşım tamamlanamadı")}
+ };
+ d.addEventListener("close",()=>d.remove());
+}
 async function publish(){const file=$("media").files[0],caption=$("caption").value.trim();if(userPrefs.daily_post_limit>0){const start=new Date();start.setHours(0,0,0,0);const count=await client.from("posts").select("id",{count:"exact",head:true}).eq("user_id",user.id).gte("created_at",start.toISOString());if(count.error){safeErr(count.error);return}if((count.count||0)>=userPrefs.daily_post_limit){toast("Günlük gönderi paylaşma sınırına ulaştın");return}}if(!file&&!caption){toast("Metin veya fotoğraf/video ekle.");return}let media_url=null,media_type=null;if(file){if(file.size>100*1024*1024){toast("Dosya en fazla 100 MB olabilir");return}const ext=(file.name.split(".").pop()||"bin").toLowerCase(),path=`${user.id}/${Date.now()}.${ext}`;const up=await client.storage.from("media").upload(path,file,{upsert:false});if(up.error){toast("Medya yüklenemedi: "+up.error.message);return}media_url=client.storage.from("media").getPublicUrl(path).data.publicUrl;media_type=file.type.startsWith("video")?"video":"image"}const ins=await client.from("posts").insert({user_id:user.id,caption,media_url,media_type});if(ins.error){safeErr(ins.error);return}$("postDialog").close();$("caption").value="";$("media").value="";toast("Gönderin paylaşıldı");loadFeed(true);loadVideos(true)}
 async function loadVideos(force=false){if(loadState.videoPromise)return loadState.videoPromise;loadState.videoPromise=(async()=>{let {data,error}=await client.from("posts").select("id,user_id,caption,media_url,media_type,created_at,profiles(username,avatar_url,is_verified)").eq("media_type","video").order("created_at",{ascending:false}).limit(50);if(error){$("videoFeed").innerHTML=`<p class="empty">${esc(error.message)}</p>`;return}$("videoFeed").innerHTML=(data||[]).filter(p=>!userPrefs.muted_ids.includes(String(p.user_id))&&!userPrefs.archive_ids.includes(String(p.id))).map(p=>`<article class="reel"><video controls playsinline loop preload="metadata" src="${esc(p.media_url)}"></video><p><b>@${esc(p.profiles?.username||"kullanici")}</b><br>${esc(p.caption||"")}<br><button data-like="${p.id}" aria-pressed="false">♡ Beğen</button> <button data-comments="${p.id}">Yorumlar</button></p></article>`).join("")||'<p class="empty">Henüz video yok. + tuşuyla video paylaş.</p>';bindPostActions();$("videoFeed").dataset.loaded="1";})().finally(()=>loadState.videoPromise=null);return loadState.videoPromise}
 let searchTimer;
