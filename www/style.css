@@ -662,3 +662,23 @@ body.screen-home>header #feedModeMenu button{
 body.screen-home>header #feedModeMenu button:active{background:#f5f5f5!important}
 .feedMenuIcon{width:28px;flex:0 0 28px;text-align:center;font-size:24px;line-height:1;color:#262626}
 body.screen-home .feedHead{display:none!important}
+
+
+/* Feed selector moved from the left brand position to the centered account name */
+body.screen-home>header{position:sticky!important;display:flex!important;align-items:center!important;justify-content:space-between!important}
+body.screen-home>header #feedMenuToggle.accountFeedToggle{
+ position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;
+ width:auto!important;max-width:54vw!important;min-height:42px!important;padding:4px 8px!important;
+ overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+ border:0!important;border-radius:8px!important;background:transparent!important;color:#161616!important;
+ font:600 19px/1.2 Arial,sans-serif!important;letter-spacing:0!important;box-shadow:none!important;
+}
+body.screen-home>header #feedMenuToggle .brandChevron{font-size:19px!important;color:#262626!important;line-height:1!important}
+body.screen-home>header #feedModeMenu{
+ position:absolute!important;left:50%!important;top:54px!important;transform:translateX(-50%)!important;
+ width:min(300px,calc(100vw - 32px))!important;
+}
+body.screen-home>header #addBtn{order:0!important;flex:0 0 42px!important}
+body.screen-home>header #notificationsBtn{order:2!important;flex:0 0 42px!important;margin-left:auto!important}
+body.screen-home>header #profileMenuBtn{order:3!important;flex:0 0 42px!important}
