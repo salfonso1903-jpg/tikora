@@ -760,3 +760,8 @@ body.tikora-dark-mode .settingsInput{background:#20252d!important;color:#f3f4f6!
 body.tikora-dark-mode .registerCampaign{background:#142638;color:#e8f2fa;border-color:#31516b}
 body.tikora-dark-mode .registerCampaign small{color:#b7c8d8}
 body.tikora-dark-mode .founderBadge{background:#3a2c12;color:#ffdf91;border-color:#755a24}
+
+.alfonsoFounderBadge{display:inline-flex;align-items:center;gap:4px;margin-left:5px;padding:3px 8px;border-radius:999px;background:linear-gradient(135deg,#fff4c7,#e8b84d 55%,#fff0b0);color:#563600;border:1px solid #c8942e;box-shadow:0 1px 5px #b7832833;font:800 10px/1.25 Arial,sans-serif;vertical-align:middle;white-space:nowrap}
+.alfonsoFounderBadge svg{width:13px;height:13px;fill:#9b6814;stroke:#6e4709;stroke-width:1;stroke-linejoin:round}
+body.tikora-dark-mode .alfonsoFounderBadge{background:linear-gradient(135deg,#6d4c13,#d7a83f 55%,#755117);color:#fff1c4;border-color:#e0b64f}
+body.tikora-dark-mode .alfonsoFounderBadge svg{fill:#ffe39a;stroke:#5a3908}
