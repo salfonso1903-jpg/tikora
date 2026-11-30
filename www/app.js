@@ -141,6 +141,7 @@ async function afterAuth(){
  profile={id:user.id,username:fallbackName,display_name:fallbackName};
  renderTopIdentity(fallbackName,false);
  const headerName=$("headerAccountName");if(headerName)headerName.textContent=fallbackName;
+ client.auth.getSession().then(({data})=>rememberDeviceAccount(data?.session)).catch(e=>console.warn("Hesap listesi güncellenemedi",e));
  // Reveal the authenticated app first; navigation setup must never block login.
  document.body.classList.remove("signed-out");
  $("auth").hidden=true;$("auth").style.display="none";
@@ -431,7 +432,49 @@ let tikoraUsageTimer=null;function startTikoraUsageTracking(){if(tikoraUsageTime
 async function loadUserPrefs(){const r=await client.from("user_settings").select("preferences,notifications_enabled").eq("user_id",user.id).maybeSingle();if(!r.error&&r.data){if(r.data.preferences)userPrefs=Object.assign(userPrefs,r.data.preferences);userPrefs.notifications_enabled=r.data.notifications_enabled!==false}applyUserPrefs()}
 async function saveUserPrefs(){const r=await client.from("user_settings").upsert({user_id:user.id,preferences:userPrefs,updated_at:new Date().toISOString()},{onConflict:"user_id"});if(r.error){safeErr(r.error);return false}applyUserPrefs();return true}
 function applyUserPrefs(){document.body.classList.toggle("tikora-large-text",!!userPrefs.large_text);document.body.classList.toggle("tikora-high-contrast",!!userPrefs.high_contrast);document.body.classList.toggle("tikora-reduce-motion",!!userPrefs.reduce_motion);document.body.classList.toggle("tikora-hide-counts",!!userPrefs.hide_like_counts)}
-function renderSettingsHub(filter){filter=filter||"";const hub=$("settingsHub");if(!hub)return;const q=filter.trim().toLocaleLowerCase("tr");let out='<div class="settingsTop"><button id="settingsHubBack">‹</button><h2>Ayarlar ve hareketler</h2></div><input id="settingsSearch" class="settingsSearch" placeholder="Ara" value="'+esc(filter)+'">';SETTINGS_GROUPS.forEach(g=>{const rows=g.items.filter(x=>!q||x[1].toLocaleLowerCase("tr").includes(q));if(!rows.length)return;out+='<section class="settingsGroup"><h3>'+esc(g.title)+'</h3>';rows.forEach(x=>{out+='<button class="settingsRow" data-setting="'+x[0]+'"><span class="settingsGlyph">⚙</span><span class="settingsRowText"><b>'+esc(x[1])+'</b></span><span class="settingsChevron">›</span></button>'});out+='</section>'});out+='<button class="settingsLogout" id="settingsLogout">Çıkış yap</button>';hub.innerHTML=out;$("settingsHubBack").onclick=()=>showScreen("profile");$("settingsSearch").oninput=e=>{const v=e.target.value;renderSettingsHub(v);$("settingsSearch").focus()};hub.querySelectorAll("[data-setting]").forEach(b=>b.onclick=()=>openSettingsItem(b.dataset.setting));$("settingsLogout").onclick=()=>$("logout")&&$("logout").click()}
+const TIKORA_DEVICE_ACCOUNTS_KEY="tikora_device_accounts_v1";
+function readDeviceAccounts(){try{return JSON.parse(localStorage.getItem(TIKORA_DEVICE_ACCOUNTS_KEY)||"[]")}catch(e){return[]}}
+async function rememberDeviceAccount(session){
+ if(!session?.access_token||!session?.refresh_token||!session?.user?.id)return;
+ const rows=readDeviceAccounts().filter(x=>x.user_id!==session.user.id);
+ rows.unshift({user_id:session.user.id,email:session.user.email||session.user.phone||session.user.user_metadata?.username||"TIKORA hesabı",access_token:session.access_token,refresh_token:session.refresh_token,updated_at:Date.now()});
+ try{localStorage.setItem(TIKORA_DEVICE_ACCOUNTS_KEY,JSON.stringify(rows.slice(0,5)))}catch(e){console.warn("Hesap cihaz listesine kaydedilemedi",e)}
+}
+async function openAccountSwitcher(){
+ const d=document.createElement("dialog");d.className="settingsDetailDialog accountSwitchDialog";
+ const draw=()=>{
+  const rows=readDeviceAccounts();
+  d.innerHTML='<div class="settingsDetailHead"><button type="button" data-close>‹</button><b>Hesap değiştir</b></div><div class="settingsDetailBody"><p class="settingsInfo">Bu cihazda kayıtlı TIKORA hesapları</p><div class="deviceAccountList">'+(rows.map(x=>'<button type="button" class="deviceAccountRow" data-switch-account="'+esc(x.user_id)+'"><span class="deviceAccountAvatar">'+esc((x.email||"T").charAt(0).toUpperCase())+'</span><span>'+esc(x.email||"TIKORA hesabı")+'</span>'+(x.user_id===user?.id?'<b>Şu an açık</b>':'<span>›</span>')+'</button>').join("")||'<p class="settingsInfo">Henüz başka hesap eklenmemiş.</p>')+'</div><button type="button" class="accountAddButton" id="addDeviceAccount">＋ Hesap ekle</button><div id="accountSwitchStatus" class="settingsInfo"></div></div>';
+  d.querySelector("[data-close]").onclick=()=>d.close();
+  d.querySelectorAll("[data-switch-account]").forEach(b=>b.onclick=async()=>{
+   const row=readDeviceAccounts().find(x=>x.user_id===b.dataset.switchAccount);if(!row)return;
+   const status=d.querySelector("#accountSwitchStatus");status.textContent="Hesap değiştiriliyor…";
+   try{
+    const {data,error}=await client.auth.setSession({access_token:row.access_token,refresh_token:row.refresh_token});
+    if(error)throw error;
+    if(!data?.session)throw new Error("Oturum yenilenemedi. Bu hesabı yeniden eklemen gerekiyor.");
+    user=data.session.user;await rememberDeviceAccount(data.session);d.close();await afterAuth();toast("Hesap değiştirildi");
+   }catch(e){status.textContent=e.message||"Hesap değiştirilemedi."}
+  });
+  d.querySelector("#addDeviceAccount").onclick=()=>{
+   d.querySelector(".settingsDetailBody").innerHTML='<p class="settingsInfo">Yeni hesabınla giriş yap. Şifren bu uygulamada kaydedilmez.</p><label class="accountFieldLabel">E-posta</label><input id="deviceAccountEmail" type="email" autocomplete="username" placeholder="E-posta adresi"><label class="accountFieldLabel">Şifre</label><input id="deviceAccountPassword" type="password" autocomplete="current-password" placeholder="Şifren"><button type="button" class="accountAddButton" id="confirmDeviceAccount">Giriş yap ve hesabı ekle</button><button type="button" class="accountBackButton" id="backDeviceAccounts">Geri</button><div id="accountSwitchStatus" class="settingsInfo"></div>';
+   d.querySelector("#backDeviceAccounts").onclick=draw;
+   d.querySelector("#confirmDeviceAccount").onclick=async()=>{
+    const email=d.querySelector("#deviceAccountEmail").value.trim(),password=d.querySelector("#deviceAccountPassword").value,status=d.querySelector("#accountSwitchStatus"),btn=d.querySelector("#confirmDeviceAccount");
+    if(!email||!password){status.textContent="E-posta ve şifreyi gir.";return}
+    btn.disabled=true;status.textContent="Hesap ekleniyor…";
+    try{
+     const current=await client.auth.getSession();if(current.data?.session)await rememberDeviceAccount(current.data.session);
+     const {data,error}=await client.auth.signInWithPassword({email,password});if(error)throw error;
+     if(!data?.session)throw new Error("Giriş tamamlanamadı.");
+     user=data.user;await rememberDeviceAccount(data.session);d.close();await afterAuth();toast("Hesap eklendi ve açıldı");
+    }catch(e){status.textContent=e.message||"Hesap eklenemedi.";btn.disabled=false}
+   };
+  };
+ };
+ document.body.appendChild(d);draw();d.showModal();d.addEventListener("click",e=>{if(e.target===d)d.close()});d.addEventListener("close",()=>d.remove());
+}
+function renderSettingsHub(filter){filter=filter||"";const hub=$("settingsHub");if(!hub)return;const q=filter.trim().toLocaleLowerCase("tr");let out='<div class="settingsTop"><button id="settingsHubBack">‹</button><h2>Ayarlar ve hareketler</h2></div><input id="settingsSearch" class="settingsSearch" placeholder="Ara" value="'+esc(filter)+'">';SETTINGS_GROUPS.forEach(g=>{const rows=g.items.filter(x=>!q||x[1].toLocaleLowerCase("tr").includes(q));if(!rows.length)return;out+='<section class="settingsGroup"><h3>'+esc(g.title)+'</h3>';rows.forEach(x=>{out+='<button class="settingsRow" data-setting="'+x[0]+'"><span class="settingsGlyph">⚙</span><span class="settingsRowText"><b>'+esc(x[1])+'</b></span><span class="settingsChevron">›</span></button>'});out+='</section>'});out+='<button class="settingsAccountSwitch" id="settingsAccountSwitch" type="button">Hesap değiştir</button><button class="settingsLogout" id="settingsLogout">Çıkış yap</button>';hub.innerHTML=out;$("settingsHubBack").onclick=()=>showScreen("profile");$("settingsSearch").oninput=e=>{const v=e.target.value;renderSettingsHub(v);$("settingsSearch").focus()};hub.querySelectorAll("[data-setting]").forEach(b=>b.onclick=()=>openSettingsItem(b.dataset.setting));$("settingsAccountSwitch").onclick=openAccountSwitcher;$("settingsLogout").onclick=()=>$("logout")&&$("logout").click()}
 function settingsDialog(title){const d=document.createElement("dialog");d.className="settingsDetailDialog";d.innerHTML='<div class="settingsDetailHead"><button type="button" data-close>‹</button><b>'+esc(title)+'</b></div><div class="settingsDetailBody"></div>';document.body.appendChild(d);d.showModal();d.querySelector("[data-close]").onclick=()=>d.close();d.addEventListener("click",e=>{if(e.target===d)d.close()});d.addEventListener("close",()=>d.remove());return d}
 function settingsInfo(d,t){const p=document.createElement("p");p.className="settingsInfo";p.textContent=t;d.querySelector(".settingsDetailBody").appendChild(p)}
 function settingsToggle(d,key,label){const r=document.createElement("label");r.className="prefToggle";r.innerHTML='<span>'+esc(label)+'</span><input type="checkbox" '+(userPrefs[key]?"checked":"")+'>';r.querySelector("input").onchange=async e=>{userPrefs[key]=e.target.checked;if(key==="notifications_enabled"){const q=await client.from("user_settings").upsert({user_id:user.id,notifications_enabled:e.target.checked},{onConflict:"user_id"});if(q.error)safeErr(q.error)}await saveUserPrefs()};d.querySelector(".settingsDetailBody").appendChild(r)}
