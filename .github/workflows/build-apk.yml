@@ -42,6 +42,21 @@ jobs:
           npm install
           npx esbuild www/app.js --bundle --format=esm --outfile=www/app.bundle.js
           npx cap add android
+          python3 - <<'PY'
+          from pathlib import Path
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          xml = manifest.read_text()
+          marker = "    <application"
+          permissions = """    <uses-permission android:name="android.permission.CAMERA" />
+              <uses-permission android:name="android.permission.RECORD_AUDIO" />
+              <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+          """
+          if "android.permission.CAMERA" not in xml:
+              if marker not in xml:
+                  raise SystemExit("AndroidManifest.xml application tag not found")
+              xml = xml.replace(marker, permissions + marker, 1)
+              manifest.write_text(xml)
+          PY
           npx cap sync android
           cd android
           chmod +x gradlew
