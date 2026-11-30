@@ -354,7 +354,7 @@ $("friendRequestsFromHeart").onclick=showFriendRequests;
 $("profileMenuBtn").onclick=()=>{const d=document.createElement("dialog");d.className="profileMenuDialog";d.innerHTML='<div class="profileMenuHead"><b>Menü</b><button type="button" id="closeProfileMenu">×</button></div><button data-menu-action="saved">▣　Kaydedilenler <span>›</span></button><button data-menu-action="archive">◷　Arşiv <span>›</span></button><button data-menu-action="settings">☷　Ayarlar ve hareketler <span>›</span></button><button data-menu-action="blocked">⊘　Engellenenler <span>›</span></button><button data-menu-action="logout">↪　Çıkış yap <span>›</span></button>';document.body.appendChild(d);d.showModal();d.querySelector("#closeProfileMenu").onclick=()=>d.close();d.addEventListener("click",e=>{if(e.target===d)d.close()});d.querySelectorAll("[data-menu-action]").forEach(b=>b.onclick=()=>{const x=b.dataset.menuAction;d.close();if(x==="saved")showSavedPosts();else if(x==="archive")showArchivedPosts();else if(x==="settings")showScreen("settings");else if(x==="blocked")$("blockedBtn").click();else $("logout")&&$("logout").click()});d.addEventListener("close",()=>d.remove())};
 $("savedBtn").onclick=showSavedPosts;$("friendRequestsBtn").onclick=showFriendRequests;$("settingsBtn").onclick=()=>showScreen("settings");if($("settingsBack"))$("settingsBack").onclick=()=>showScreen("profile");
 $("saveSettings").onclick=async()=>{const patch={user_id:user.id,private_account:$("privateAccount").checked,allow_messages:$("allowMessages").checked,notifications_enabled:$("notificationsEnabled").checked,updated_at:new Date().toISOString()};const {error}=await client.from("user_settings").upsert(patch,{onConflict:"user_id"});if(error){$("settingsStatus").textContent=error.message;return}const r=await client.from("profiles").update({is_private:patch.private_account}).eq("id",user.id);$("settingsStatus").textContent=r.error?r.error.message:"Ayarlar kaydedildi.";if(profile)profile.is_private=patch.private_account};
-$("blockedBtn").onclick=async()=>{const {data,error}=await client.from("blocks").select("blocked_id,profiles!blocks_blocked_id_fkey(username)").eq("blocker_id",user.id);if(error){safeErr(error);return}const d=document.createElement("dialog");d.innerHTML='<h3>Engellenen hesaplar</h3>'+((data||[]).map(x=>'<p>@'+esc(x.profiles?.username||"kullanıcı")+' <button data-unblock="'+x.blocked_id+'">Engeli kaldır</button></p>').join("")||"<p>Engellenen hesap yok.</p>")+'<button id="closeBlocked">Kapat</button>';document.body.appendChild(d);d.showModal();d.querySelector("#closeBlocked").onclick=()=>d.close();d.querySelectorAll("[data-unblock]").forEach(b=>b.onclick=async()=>{const {error}=await client.from("blocks").delete().eq("blocker_id",user.id).eq("blocked_id",b.dataset.unblock);if(error)safeErr(error);else{toast("Engel kaldırıldı");b.parentElement.remove()}});d.addEventListener("close",()=>d.remove())};
+$("blockedBtn").onclick=()=>openBlockedAccounts();
 
 const SETTINGS_GROUPS=[{title:"Hesabın",items:[["accounts","Hesaplar Merkezi"],["privacy","Hesap gizliliği"],["status","Hesap Durumu"],["accountTools","Hesap türü ve araçları"]]},{title:"Instagram'ı nasıl kullanıyorsun?",items:[["saved","Kaydedilenler"],["archive","Arşiv"],["activity","Hareketlerin"],["notifications","Bildirimler"],["time","Zaman yönetimi"],["favorites","Favoriler"]]},{title:"İçeriklerini kimler görebilir?",items:[["closeFriends","Yakın Arkadaşlar"],["blocked","Engellenenler"],["muted","Sessize alınan hesaplar"],["restricted","Kısıtlananlar"],["story","Hikâye, canlı yayın ve konum"]]},{title:"Başkalarının seninle etkileşimleri",items:[["messages","Mesajlar ve hikâye yanıtları"],["tags","Etiketler ve bahsetmeler"],["comments","Yorumlar"],["sharing","Paylaşım"],["limits","Etkileşimleri sınırla"],["hiddenWords","Gizlenen Sözcükler"],["invite","Arkadaşları takip et ve davet et"],["friendsActivity","Arkadaşlar akışındaki hareketler"],["crossShare","Çapraz paylaşım"]]},{title:"Neler görüyorsun?",items:[["content","İçerik tercihleri"],["likes","Beğenme ve paylaşım sayıları"]]},{title:"Uygulaman ve medya",items:[["permissions","Cihaz izinleri"],["downloads","Arşivleme ve indirme"],["accessibility","Erişilebilirlik"],["language","Dil ve çeviriler"],["data","Veri kullanımı ve medya kalitesi"],["sitePermissions","Uygulama internet sitesi izinleri"]]},{title:"Daha fazla bilgi ve destek",items:[["family","Aile Merkezi"],["subscriptions","Abonelikler"],["orders","Siparişler ve ödemeler"],["help","Yardım"],["metaAi","Meta AI destek asistanı"],["privacyCenter","Gizlilik Merkezi"],["about","Hakkında"]]}];
 let tikoraUsageTimer=null;function startTikoraUsageTracking(){if(tikoraUsageTimer)clearInterval(tikoraUsageTimer);let last=Date.now();tikoraUsageTimer=setInterval(()=>{if(!user)return;const now=Date.now();if(document.visibilityState==="visible"){const delta=Math.max(0,Math.round((now-last)/1000)),key="tikora_usage_"+user.id+"_"+new Date().toISOString().slice(0,10);const total=(Number(localStorage.getItem(key))||0)+delta;localStorage.setItem(key,String(total));if(userPrefs.daily_limit_minutes&&total>=userPrefs.daily_limit_minutes*60&&!window.tikoraLimitWarned){window.tikoraLimitWarned=true;toast("Günlük TIKORA kullanım sınırına ulaştın")}}last=now},60000)}
@@ -431,21 +431,179 @@ async function openAccountCenter(){
   finally{b.disabled=false}
  };
 }
-async function openSettingsItem(id){if(id==="accounts"){await openAccountCenter();return}if(id==="saved"){showScreen("profile",{skipProfile:true});await loadProfile();await showSavedPosts();return}if(id==="archive"){showScreen("profile",{skipProfile:true});await loadProfile();await showArchivedPosts();return}if(id==="blocked"){$("blockedBtn").click();return}const map={favorites:["favorite_ids","Favoriler"],closeFriends:["close_friend_ids","Yakın Arkadaşlar"],muted:["muted_ids","Sessize alınan hesaplar"],restricted:["restricted_ids","Kısıtlananlar"]};if(map[id])return managePeople(map[id][0],map[id][1]);const item=SETTINGS_GROUPS.flatMap(g=>g.items).find(x=>x[0]===id);const d=settingsDialog(item?item[1]:"Ayarlar"),body=d.querySelector(".settingsDetailBody");
-if(id==="privacy"){body.innerHTML='<label class="prefToggle"><span>Gizli hesap</span><input id="detPrivate" type="checkbox"></label><label class="prefToggle"><span>Mesaj almaya izin ver</span><input id="detMessages" type="checkbox"></label><button class="settingsSave" id="savePrivacy">Kaydet</button>';$("detPrivate").checked=$("privateAccount").checked;$("detMessages").checked=$("allowMessages").checked;$("savePrivacy").onclick=async()=>{$("privateAccount").checked=$("detPrivate").checked;$("allowMessages").checked=$("detMessages").checked;await $("saveSettings").click();d.close()};return}
-if(id==="notifications"){settingsToggle(d,"quiet_notifications","Sessiz bildirimler");settingsToggle(d,"notifications_enabled","Bildirimleri etkinleştir");const b=document.createElement("button");b.className="settingsSave";b.textContent="Bildirim kutusunu aç";b.onclick=()=>{d.close();showScreen("notifications")};body.appendChild(b);return}
-if(id==="likes"){settingsToggle(d,"hide_like_counts","Beğeni ve paylaşım sayılarını gizle");return}
-if(id==="accessibility"){settingsToggle(d,"large_text","Büyük yazı");settingsToggle(d,"high_contrast","Yüksek kontrast");settingsToggle(d,"reduce_motion","Hareketleri azalt");return}
-if(id==="data"){settingsToggle(d,"data_saver","Veri tasarrufu");settingsToggle(d,"auto_save_media","Paylaşılan medyayı otomatik kaydet");return}
-if(id==="messages"||id==="story"){settingsToggle(d,"story_replies","Hikâye yanıtlarına izin ver");settingsInfo(d,"Mesaj izinleri Hesap gizliliği bölümündedir. Canlı yayın ve konum paylaşımı henüz yok.");return}
-if(id==="activity"){const r=await Promise.all([client.from("posts").select("id",{count:"exact",head:true}).eq("user_id",user.id),client.from("likes").select("id",{count:"exact",head:true}).eq("user_id",user.id),client.from("comments").select("id",{count:"exact",head:true}).eq("user_id",user.id)]);settingsInfo(d,"Gönderilerin: "+(r[0].count||0));settingsInfo(d,"Beğendiğin gönderiler: "+(r[1].count||0));settingsInfo(d,"Yaptığın yorumlar: "+(r[2].count||0));return}
-if(id==="time"){const key="tikora_usage_"+user.id+"_"+new Date().toISOString().slice(0,10);settingsInfo(d,"Bugünkü cihaz kullanımın: "+Math.floor((Number(localStorage.getItem(key))||0)/60)+" dakika.");const n=document.createElement("input");n.type="number";n.min="0";n.max="1440";n.value=userPrefs.daily_limit_minutes||0;n.className="settingsNumber";body.appendChild(n);const b=document.createElement("button");b.className="settingsSave";b.textContent="Günlük sınırı kaydet";b.onclick=async()=>{userPrefs.daily_limit_minutes=Math.max(0,Math.min(1440,Number(n.value)||0));if(await saveUserPrefs())toast("Günlük sınır kaydedildi")};body.appendChild(b);return}
-if(id==="permissions"){settingsInfo(d,"Cihaz izinleri, ilgili özelliği kullandığında istenir.");const b=document.createElement("button");b.className="settingsSave";b.textContent="Bildirim iznini iste";b.onclick=async()=>{if(!("Notification"in window))return toast("Bu cihaz bildirim iznini desteklemiyor");toast("Bildirim izni: "+await Notification.requestPermission())};body.appendChild(b);const cam=document.createElement("button");cam.className="settingsSave";cam.textContent="Kamera iznini kontrol et";cam.onclick=async()=>{try{const stream=await navigator.mediaDevices.getUserMedia({video:true});stream.getTracks().forEach(t=>t.stop());toast("Kamera izni verildi")}catch(e){toast("Kamera izni verilmedi veya kamera kullanılamıyor")}};body.appendChild(cam);return}
-if(id==="invite"){const b=document.createElement("button");b.className="settingsSave";b.textContent="TIKORA bağlantısını paylaş";b.onclick=async()=>{try{if(navigator.share)await navigator.share({title:"TIKORA",url:location.origin});else{await navigator.clipboard.writeText(location.origin);toast("Bağlantı kopyalandı")}}catch(e){}};body.appendChild(b);return}
-if(id==="downloads"){settingsInfo(d,"Profil ve gönderi verilerin JSON olarak indirilir. Medya dosyaları dahil değildir.");const b=document.createElement("button");b.className="settingsSave";b.textContent="Verilerimi indir";b.onclick=async()=>{const r=await client.from("posts").select("id,caption,media_type,media_url,created_at").eq("user_id",user.id);const blob=new Blob([JSON.stringify({profile:profile,posts:r.data||[],preferences:userPrefs},null,2)],{type:"application/json"});const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="tikora-verilerim.json";a.click();URL.revokeObjectURL(url)};body.appendChild(b);return}
-if(id==="help"){const t=document.createElement("textarea");t.className="settingsTextarea";t.placeholder="Sorununu veya önerini yaz";body.appendChild(t);const b=document.createElement("button");b.className="settingsSave";b.textContent="Destek talebi gönder";b.onclick=async()=>{if(!t.value.trim())return toast("Mesajını yaz");const r=await client.from("reports").insert({reporter_id:user.id,reason:"Destek talebi",details:t.value.trim()});if(r.error)safeErr(r.error);else{toast("Destek talebin alındı");d.close()}};body.appendChild(b);return}
-const notes={friendsActivity:"Arkadaşlarının beğeni ve yorum hareketleri için ayrı bir etkinlik akışı henüz bulunmuyor.",crossShare:"Çapraz paylaşım şu anda yalnızca TIKORA gönderi paylaşım araçlarıyla sınırlı.",sitePermissions:"TIKORA kamera ve bildirim izinlerini cihazın kendi izin pencereleriyle yönetir.",accounts:"TIKORA Meta Hesaplar Merkezi'ne bağlı değildir. Hesap güvenliğini TIKORA ayarlarından yönetebilirsin.",status:"TIKORA hesabın etkin. Profil: @"+(profile?.username||"kullanıcı"),accountTools:"Profesyonel hesap istatistikleri henüz desteklenmiyor.",metaAi:"Meta AI ayrı bir Meta hizmetidir; TIKORA içinde çalışmaz.",family:"Aile gözetimi henüz TIKORA'da bulunmuyor.",subscriptions:"TIKORA abonelik sistemi henüz etkin değil.",orders:"TIKORA'da sipariş ve ödeme sistemi yok.",about:"TIKORA sosyal paylaşım uygulaması · Sürüm 1.0.0",privacyCenter:"TIKORA gizlilik tercihlerini bu uygulamada yönetebilirsin.",language:"Uygulamanın mevcut dili Türkçedir.",permissions:"Kamera ve medya izinleri ilgili özellik kullanıldığında istenir.",content:"Favori hesaplar akışta önceliklidir. Sessize alınan hesaplar akıştan gizlenir.",tags:"Etiketleme ve bahsetme filtreleri henüz gönderi ve profil akışına bağlanmadı.",comments:"Yorum filtresi tercihleri kaydedilir; gelişmiş yorum moderasyonu henüz yok.",sharing:"Paylaşım araçları gönderilerdeki Paylaş düğmesindedir.",limits:"Etkileşim sınırları henüz uygulanmıyor.",hiddenWords:"Gizlenen sözcükler tercihi kaydedilir ancak yorum listesine henüz uygulanmıyor.",invite:"TIKORA bağlantısını paylaşmak için uygulama bağlantısını kullanabilirsin."};settingsInfo(d,notes[id]||"Bu özellik TIKORA'da henüz desteklenmiyor; çalışıyormuş gibi gösterilmiyor.")}
-
+async function openBlockedAccounts(){
+ const {data:blocks,error}=await client.from("blocks").select("blocked_id").eq("blocker_id",user.id);
+ if(error){safeErr(error);return}
+ const ids=(blocks||[]).map(x=>x.blocked_id).filter(Boolean);
+ let people=[];
+ if(ids.length){const r=await client.from("profiles").select("id,username,avatar_url").in("id",ids);if(r.error){safeErr(r.error);return}people=r.data||[]}
+ const d=document.createElement("dialog");d.className="settingsDetailDialog";
+ d.innerHTML='<div class="settingsDetailHead"><button type="button" data-close>‹</button><b>Engellenen hesaplar</b></div><div class="settingsDetailBody">'+(people.map(p=>'<div class="accountIdentityRow"><span><b>@'+esc(p.username||"kullanıcı")+'</b></span><button type="button" data-unblock="'+p.id+'">Engeli kaldır</button></div>').join("")||'<p class="settingsInfo">Engellediğin hesap bulunmuyor.</p>')+'</div>';
+ document.body.appendChild(d);d.showModal();d.querySelector("[data-close]").onclick=()=>d.close();
+ d.querySelectorAll("[data-unblock]").forEach(b=>b.onclick=async()=>{if(!confirm("Bu hesabın engelini kaldırmak istiyor musun?"))return;b.disabled=true;const {error}=await client.from("blocks").delete().eq("blocker_id",user.id).eq("blocked_id",b.dataset.unblock);if(error){safeErr(error);b.disabled=false;return}toast("Engel kaldırıldı");b.closest(".accountIdentityRow").remove();if(!d.querySelector("[data-unblock]"))d.querySelector(".settingsDetailBody").innerHTML='<p class="settingsInfo">Engellenen hesap bulunmuyor.</p>'});
+ d.addEventListener("close",()=>d.remove());
+}
+async function openSettingsItem(id){
+ if(id==="accounts"){await openAccountCenter();return}
+ if(id==="saved"){showScreen("profile",{skipProfile:true});await loadProfile();await showSavedPosts();return}
+ if(id==="archive"){showScreen("profile",{skipProfile:true});await loadProfile();await showArchivedPosts();return}
+ if(id==="blocked"){await openBlockedAccounts();return}
+ const map={favorites:["favorite_ids","Favoriler"],closeFriends:["close_friend_ids","Yakın Arkadaşlar"],muted:["muted_ids","Sessize alınan hesaplar"],restricted:["restricted_ids","Kısıtlananlar"]};
+ if(map[id])return managePeople(map[id][0],map[id][1]);
+ const item=SETTINGS_GROUPS.flatMap(g=>g.items).find(x=>x[0]===id);
+ const d=settingsDialog(item?item[1]:"Ayarlar"),body=d.querySelector(".settingsDetailBody");
+ const addButton=(label,fn,cls="settingsSave")=>{const b=document.createElement("button");b.type="button";b.className=cls;b.textContent=label;b.onclick=fn;body.appendChild(b);return b};
+ const addSelect=(key,label,options)=>{const wrap=document.createElement("label");wrap.className="accountCenterField";const title=document.createElement("span");title.textContent=label;const select=document.createElement("select");select.className="settingsSelect";select.innerHTML=options.map(o=>'<option value="'+esc(o[0])+'">'+esc(o[1])+'</option>').join("");select.value=userPrefs[key]||options[0][0];select.onchange=async()=>{userPrefs[key]=select.value;await saveUserPrefs()};wrap.append(title,select);body.appendChild(wrap);return select};
+ const addText=(key,label,placeholder,multiline=false)=>{const wrap=document.createElement("label");wrap.className="accountCenterField";const title=document.createElement("span");title.textContent=label;const field=document.createElement(multiline?"textarea":"input");field.className="settingsTextarea";field.value=userPrefs[key]||"";field.placeholder=placeholder;wrap.append(title,field);body.appendChild(wrap);addButton("Kaydet",async()=>{userPrefs[key]=field.value.trim();if(await saveUserPrefs())toast("Ayar kaydedildi")});return field};
+ const saveColumn=async(patch)=>{const {error}=await client.from("user_settings").upsert({user_id:user.id,...patch,updated_at:new Date().toISOString()},{onConflict:"user_id"});if(error){safeErr(error);return false}return true};
+ if(id==="privacy"){
+  body.innerHTML='<label class="prefToggle"><span>Gizli hesap</span><input id="detPrivate" type="checkbox"></label><label class="prefToggle"><span>Mesaj almaya izin ver</span><input id="detMessages" type="checkbox"></label><button class="settingsSave" id="savePrivacy">Kaydet</button>';
+  $("detPrivate").checked=$("privateAccount").checked;$("detMessages").checked=$("allowMessages").checked;
+  $("savePrivacy").onclick=async()=>{$("privateAccount").checked=$("detPrivate").checked;$("allowMessages").checked=$("detMessages").checked;await $("saveSettings").click();d.close()};return
+ }
+ if(id==="status"){
+  settingsInfo(d,"Hesabın etkin. Bu ekranda TIKORA hesabının mevcut durumunu görebilirsin.");
+  settingsInfo(d,"Kullanıcı adı: @"+(profile?.username||"kullanıcı"));
+  settingsInfo(d,"E-posta doğrulaması: "+(user?.email_confirmed_at?"Doğrulanmış":"Henüz doğrulanmamış"));
+  settingsInfo(d,"Hesap gizliliği: "+(profile?.is_private?"Gizli":"Herkese açık"));
+  addButton("Hesap güvenliğini aç",()=>{d.close();openSettingsItem("accounts")});return
+ }
+ if(id==="accountTools"){
+  settingsInfo(d,"Hesap türünü seç. Bu tercih TIKORA profilinde kullanılır; profesyonel istatistikler mevcut veriler üzerinden gösterilir.");
+  addSelect("account_type","Hesap türü",[["personal","Kişisel"],["creator","İçerik üreticisi"],["business","İşletme"]]);
+  const [p,l,c]=await Promise.all([client.from("posts").select("id",{count:"exact",head:true}).eq("user_id",user.id),client.from("likes").select("id",{count:"exact",head:true}).eq("user_id",user.id),client.from("comments").select("id",{count:"exact",head:true}).eq("user_id",user.id)]);
+  settingsInfo(d,"Gönderi sayısı: "+(p.count||0));settingsInfo(d,"Yaptığın beğeni: "+(l.count||0));settingsInfo(d,"Yorum sayısı: "+(c.count||0));return
+ }
+ if(id==="notifications"){
+  settingsToggle(d,"quiet_notifications","Uygulama içi bildirim seslerini/sunumunu sessize al");
+  settingsToggle(d,"notifications_enabled","Bildirim rozetlerini ve uygulama içi uyarıları göster");
+  addButton("Bildirim kutusunu aç",()=>{d.close();showScreen("notifications")});
+  addButton("Cihaz bildirim iznini yönet",async()=>{if(!("Notification"in window)){toast("Bu cihazda web bildirim izni kullanılamıyor");return}const p=await Notification.requestPermission();toast("Cihaz bildirim izni: "+p)},"settingsSecondary");return
+ }
+ if(id==="messages"){
+  settingsInfo(d,"Bu tercih, TIKORA hesabında mesaj almayı açıp kapatır.");
+  const wrap=document.createElement("label");wrap.className="prefToggle";wrap.innerHTML='<span>Mesaj almaya izin ver</span><input type="checkbox">';const check=wrap.querySelector("input");check.checked=$("allowMessages").checked;check.onchange=async()=>{const ok=await saveColumn({allow_messages:check.checked});if(ok){$("allowMessages").checked=check.checked;userPrefs.allow_messages=check.checked;await saveUserPrefs();toast(check.checked?"Mesaj alma açıldı":"Mesaj alma kapatıldı") }else check.checked=!check.checked};body.appendChild(wrap);
+  settingsToggle(d,"story_replies","Hikâye yanıtlarına izin ver");return
+ }
+ if(id==="story"){
+  settingsToggle(d,"story_replies","Hikâyelere mesajla yanıt verilmesine izin ver");
+  settingsToggle(d,"story_sharing","Hikâyelerimin paylaşılmasına izin ver");
+  settingsInfo(d,"Hikâyeler 24 saat sonra otomatik olarak sona erer. Canlı yayın ve konum paylaşımı TIKORA'da henüz etkin değildir.");return
+ }
+ if(id==="tags"){
+  settingsInfo(d,"Etiketleme ve bahsetme izinleri, TIKORA'da bu özellikler etkinleştirildiğinde uygulanacak hesap tercihleridir.");
+  addSelect("allow_tags","Sana kimler etiket ekleyebilir",[["everyone","Herkes"],["following","Takip ettiklerin"],["nobody","Hiç kimse"]]);
+  addSelect("allow_mentions","Senden kimler bahsedebilir",[["everyone","Herkes"],["following","Takip ettiklerin"],["nobody","Hiç kimse"]]);return
+ }
+ if(id==="comments"){
+  settingsToggle(d,"comment_filter","Gizli sözcük filtresini yorumlarda uygula");
+  addText("hidden_words","Gizlemek istediğin sözcükler","Virgülle ayırarak yaz",true);
+  settingsInfo(d,"Filtre açıkken yazdığın sözcükleri içeren yorumlar senin yorum görünümünde gizlenir.");return
+ }
+ if(id==="sharing"){
+  settingsToggle(d,"allow_external_share","Gönderilerimi cihazımdaki diğer uygulamalarla paylaşmaya izin ver");
+  settingsInfo(d,"Bu ayar kapalıyken TIKORA gönderilerinin paylaşım bağlantısı dışarı açılmaz.");return
+ }
+ if(id==="limits"){
+  settingsInfo(d,"Günlük kullanım süresi sınırı Zaman yönetimi bölümünden ayarlanır.");
+  const n=document.createElement("input");n.type="number";n.min="0";n.max="100";n.value=userPrefs.daily_post_limit||0;n.className="settingsNumber";body.appendChild(n);
+  settingsInfo(d,"Günlük gönderi sınırı. 0 değeri sınır olmadığı anlamına gelir.");
+  addButton("Gönderi sınırını kaydet",async()=>{userPrefs.daily_post_limit=Math.max(0,Math.min(100,Number(n.value)||0));if(await saveUserPrefs())toast("Günlük gönderi sınırı kaydedildi")});return
+ }
+ if(id==="hiddenWords"){
+  addText("hidden_words","Gizli sözcükler","Virgülle ayırarak yaz",true);
+  settingsInfo(d,"Bu sözcükleri içeren yorumlar filtre açıkken yorum listende gösterilmez.");return
+ }
+ if(id==="content"){
+  settingsToggle(d,"following_only","Yalnızca takip ettiğim hesapların gönderilerini göster");
+  settingsToggle(d,"hide_suggested_posts","Takip etmediğim hesapların önerilen gönderilerini gizle");
+  settingsInfo(d,"Bu tercihler ana sayfa akışını etkiler.");return
+ }
+ if(id==="likes"){settingsToggle(d,"hide_like_counts","Beğeni ve paylaşım sayılarını gizle");return}
+ if(id==="accessibility"){
+  settingsToggle(d,"large_text","Büyük yazı");settingsToggle(d,"high_contrast","Yüksek kontrast");settingsToggle(d,"reduce_motion","Hareketleri azalt");return
+ }
+ if(id==="data"){
+  settingsToggle(d,"data_saver","Veri tasarrufu (videoları daha az ön yükle)");
+  settingsInfo(d,"Veri tasarrufu açıkken videolar otomatik ön yüklenmez. Fotoğraflar dokunulduğunda yüklenir.");return
+ }
+ if(id==="time"){
+  const key="tikora_usage_"+user.id+"_"+new Date().toISOString().slice(0,10);
+  settingsInfo(d,"Bugünkü TIKORA kullanımın: "+Math.floor((Number(localStorage.getItem(key))||0)/60)+" dakika.");
+  const n=document.createElement("input");n.type="number";n.min="0";n.max="1440";n.value=userPrefs.daily_limit_minutes||0;n.className="settingsNumber";body.appendChild(n);
+  addButton("Günlük sınırı kaydet",async()=>{userPrefs.daily_limit_minutes=Math.max(0,Math.min(1440,Number(n.value)||0));if(await saveUserPrefs())toast("Günlük sınır kaydedildi")});return
+ }
+ if(id==="permissions"){
+  settingsInfo(d,"İzinler, ilgili özelliği kullandığında cihazından istenir.");
+  addButton("Bildirim iznini iste",async()=>{if(!("Notification"in window))return toast("Bildirim izni bu cihazda desteklenmiyor");toast("Bildirim izni: "+await Notification.requestPermission())});
+  addButton("Kamera iznini kontrol et",async()=>{try{const stream=await navigator.mediaDevices.getUserMedia({video:true});stream.getTracks().forEach(t=>t.stop());toast("Kamera izni verildi")}catch(e){toast("Kamera izni verilmedi veya kamera kullanılamıyor")}},"settingsSecondary");
+  addButton("Mikrofon iznini kontrol et",async()=>{try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});stream.getTracks().forEach(t=>t.stop());toast("Mikrofon izni verildi")}catch(e){toast("Mikrofon izni verilmedi veya mikrofon kullanılamıyor")}},"settingsSecondary");return
+ }
+ if(id==="sitePermissions"){
+  settingsInfo(d,"Tarayıcı/Android tarafından verilen site izinlerinin durumu:");
+  if(!navigator.permissions?.query){settingsInfo(d,"Bu cihaz izin durumlarını sorgulamayı desteklemiyor.");return}
+  for(const name of ["camera","microphone","geolocation","notifications"]){try{const p=await navigator.permissions.query({name});settingsInfo(d,name+": "+p.state)}catch(e){settingsInfo(d,name+": Bu cihazda sorgulanamıyor")}}return
+ }
+ if(id==="language"){
+  settingsInfo(d,"TIKORA'nın bu sürümünde arayüz dili Türkçedir. Çeviri dosyaları hazır olmadığı için başka dil seçeneği sunulmuyor.");
+  addButton("Türkçe kullan",async()=>{userPrefs.language="tr";if(await saveUserPrefs())toast("Dil Türkçe olarak kaydedildi")});return
+ }
+ if(id==="family"){
+  settingsInfo(d,"Aile ve güvenlik araçları: hesabını gizli yapabilir, mesaj almayı kapatabilir ve istenmeyen hesapları engelleyebilirsin.");
+  addButton("Hesap gizliliğini düzenle",()=>{d.close();openSettingsItem("privacy")});
+  addButton("Engellenen hesapları yönet",()=>{d.close();openBlockedAccounts()},"settingsSecondary");return
+ }
+ if(id==="subscriptions"){
+  settingsInfo(d,"Mevcut hesap planın: Ücretsiz TIKORA hesabı.");
+  settingsInfo(d,"Uygulama içi abonelik ve ödeme sistemi henüz etkin değil. Bu nedenle burada ücret alınmaz.");return
+ }
+ if(id==="orders"){
+  settingsInfo(d,"TIKORA'da şu anda sipariş veya uygulama içi satın alma özelliği bulunmuyor.");
+  settingsInfo(d,"Satın alma sistemi etkin olmadığından gösterilecek bir sipariş geçmişi yok.");return
+ }
+ if(id==="activity"){
+  const r=await Promise.all([client.from("posts").select("id",{count:"exact",head:true}).eq("user_id",user.id),client.from("likes").select("id",{count:"exact",head:true}).eq("user_id",user.id),client.from("comments").select("id",{count:"exact",head:true}).eq("user_id",user.id)]);
+  settingsInfo(d,"Gönderilerin: "+(r[0].count||0));settingsInfo(d,"Beğendiğin gönderiler: "+(r[1].count||0));settingsInfo(d,"Yaptığın yorumlar: "+(r[2].count||0));return
+ }
+ if(id==="friendsActivity"){
+  const {data,error}=await client.from("follows").select("following_id").eq("follower_id",user.id);
+  if(error){settingsInfo(d,error.message);return}
+  settingsInfo(d,"Takip ettiğin hesap sayısı: "+(data||[]).length);
+  settingsInfo(d,"Arkadaşların için ayrı bir hareket akışı henüz bulunmuyor. Beğeni ve yorum geçmişini Hareketlerin bölümünden görebilirsin.");return
+ }
+ if(id==="crossShare"){settingsToggle(d,"allow_external_share","TIKORA gönderilerini dış uygulamalarla paylaşmaya izin ver");settingsInfo(d,"Paylaşım, cihazının desteklediği paylaşım menüsü üzerinden yapılır.");return}
+ if(id==="invite"){
+  addButton("TIKORA bağlantısını paylaş",async()=>{try{if(navigator.share)await navigator.share({title:"TIKORA",url:location.origin});else{await navigator.clipboard.writeText(location.origin);toast("Bağlantı kopyalandı")}}catch(e){if(e.name!=="AbortError")toast("Bağlantı paylaşılamadı")}});
+  addButton("Bağlantıyı kopyala",async()=>{try{await navigator.clipboard.writeText(location.origin);toast("Bağlantı kopyalandı")}catch(e){toast("Bağlantı kopyalanamadı")}},"settingsSecondary");return
+ }
+ if(id==="downloads"||id==="privacyCenter"){
+  settingsInfo(d,"TIKORA hesabındaki verilerinin JSON yedeğini cihazına indirebilirsin. Bu işlem sunucudaki verileri silmez.");
+  addButton("Verilerimi indir",async()=>{
+   const [pr,po,co,li,sa,st,bl,fo,ur]=await Promise.all([
+    client.from("profiles").select("*").eq("id",user.id).maybeSingle(),
+    client.from("posts").select("*").eq("user_id",user.id),
+    client.from("comments").select("*").eq("user_id",user.id),
+    client.from("likes").select("*").eq("user_id",user.id),
+    client.from("saved_posts").select("*").eq("user_id",user.id),
+    client.from("stories").select("*").eq("user_id",user.id),
+    client.from("blocks").select("blocked_id").eq("blocker_id",user.id),
+    client.from("follows").select("following_id").eq("follower_id",user.id),
+    client.from("user_settings").select("preferences,notifications_enabled,private_account,allow_messages,language").eq("user_id",user.id).maybeSingle()
+   ]);
+   const failed=[pr,po,co,li,sa,st,bl,fo,ur].find(x=>x.error);if(failed){safeErr(failed.error);return}
+   const blob=new Blob([JSON.stringify({exported_at:new Date().toISOString(),profile:pr.data,posts:po.data,comments:co.data,likes:li.data,saved_posts:sa.data,stories:st.data,blocked_accounts:bl.data,following:fo.data,settings:ur.data},null,2)],{type:"application/json"});
+   const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="tikora-verilerim.json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);toast("Veri yedeğin indirildi");
+  });return
+ }
+ if(id==="help"||id==="metaAi"){
+  settingsInfo(d,id==="metaAi"?"TIKORA içinde Meta AI hizmeti bulunmuyor. TIKORA destek ekibine sorun veya öneri gönderebilirsin.":"Sorununu veya önerini TIKORA destek ekibine ilet.");
+  const t=document.createElement("textarea");t.className="settingsTextarea";t.placeholder="Sorununu veya önerini yaz";body.appendChild(t);
+  addButton("Destek talebi gönder",async()=>{if(!t.value.trim())return toast("Mesajını yaz");const r=await client.from("reports").insert({reporter_id:user.id,reason:"Destek talebi",details:t.value.trim()});if(r.error)safeErr(r.error);else{toast("Destek talebin alındı");d.close()}});
+  return
+ }
+ if(id==="about"){settingsInfo(d,"TIKORA sosyal paylaşım uygulaması.");settingsInfo(d,"Sürüm: 1.0.0");settingsInfo(d,"Hesap: @"+(profile?.username||"kullanıcı"));return}
+ settingsInfo(d,"Bu ayar için TIKORA'da henüz bağlı bir özellik bulunmuyor. Kullanılmayan harici servisleri çalışıyormuş gibi göstermiyoruz.");
+}
 async function loadNotifications(){
  const box=$("notificationList"); if(!box)return;
  const {data,error}=await client.from("notifications").select("id,type,actor_id,reference_id,is_read,created_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(60);
