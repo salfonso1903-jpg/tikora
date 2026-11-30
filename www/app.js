@@ -351,9 +351,13 @@ async function loadStories(){
 async function addStory(){const f=document.createElement("input");f.type="file";f.accept="image/*,video/*";f.onchange=async()=>{let file=f.files[0];if(!file)return;let path=\`stories/\${user.id}/\${Date.now()}.\${file.name.split(".").pop()}\`;let up=await client.storage.from("media").upload(path,file);if(up.error){safeErr(up.error);return}let url=client.storage.from("media").getPublicUrl(path).data.publicUrl;let r=await client.from("stories").insert({user_id:user.id,media_url:url,media_type:file.type.startsWith("video")?"video":"image",expires_at:new Date(Date.now()+86400000).toISOString()});if(r.error)safeErr(r.error);else{toast("Hikâye paylaşıldı");loadStories()}};f.click()}
 async function canMessagePeer(peer){
  if(!peer||!user)return false;
- const {data,error}=await client.rpc("tikora_can_send_message",{p_receiver:peer});
- if(error){console.warn("Mesaj izin kontrolü başarısız",error.message);toast("Mesaj gönderme izni kontrol edilemedi");return false}
- if(data!==true){toast("Bu hesaba mesaj gönderemezsin. Mesaj izni kapalı veya hesaplardan biri diğerini engellemiş.");return false}
+ const [profileResult,blockResult]=await Promise.all([
+  client.from("profiles").select("allow_messages").eq("id",peer).maybeSingle(),
+  client.from("blocks").select("id").eq("blocker_id",user.id).eq("blocked_id",peer).maybeSingle()
+ ]);
+ if(profileResult.error){safeErr(profileResult.error);return false}
+ if(blockResult.error){safeErr(blockResult.error);return false}
+ if(profileResult.data?.allow_messages===false||blockResult.data){toast("Bu hesaba mesaj gönderemezsin. Mesaj izni kapalı veya hesabı engellemişsin.");return false}
  return true;
 }
 async function viewStory(id){
