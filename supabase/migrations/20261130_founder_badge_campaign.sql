@@ -81,10 +81,12 @@ begin
     raise exception 'Pending verification request not found';
   end if;
 
-  select min(candidate) into v_slot
-  from generate_series(1,100) as candidate
+  lock table public.profiles in share row exclusive mode;
+
+  select min(gs.slot) into v_slot
+  from generate_series(1,100) as gs(slot)
   where not exists (
-    select 1 from public.profiles p where p.founder_slot = candidate
+    select 1 from public.profiles p where p.founder_slot = gs.slot
   );
 
   if v_slot is null then
