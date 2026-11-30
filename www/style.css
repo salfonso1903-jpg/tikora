@@ -765,4 +765,60 @@ body.tikora-dark-mode .founderBadge{background:#3a2c12;color:#ffdf91;border-colo
 .alfonsoFounderBadge svg{width:13px;height:13px;fill:#9b6814;stroke:#6e4709;stroke-width:1;stroke-linejoin:round}
 body.tikora-dark-mode .alfonsoFounderBadge{background:linear-gradient(135deg,#6d4c13,#d7a83f 55%,#755117);color:#fff1c4;border-color:#e0b64f}
 body.tikora-dark-mode .alfonsoFounderBadge svg{fill:#ffe39a;stroke:#5a3908}
-\n\n/* TIKORA neon brand mark: additive-only branding; existing app layout and handlers remain unchanged */\n.tikoraBrandLogo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:44px;height:44px;object-fit:contain;z-index:1;pointer-events:none}\nheader{position:sticky!important}\n
+
+
+/* TIKORA neon brand mark: additive-only branding; existing app layout and handlers remain unchanged */
+.tikoraBrandLogo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:44px;height:44px;object-fit:contain;z-index:1;pointer-events:none}
+header{position:sticky!important}
+
+
+/* TIKORA Neon Night visual refresh — presentation-only overrides; keep existing app logic intact */
+:root{color-scheme:dark}
+body:not(.signed-out){background:#080611!important;color:#f8f5ff!important}
+body:not(.signed-out) header,body:not(.signed-out) #nav{background:rgba(13,9,25,.97)!important;color:#fff!important;border-color:#302044!important;box-shadow:0 5px 24px #0007!important}
+body:not(.signed-out) header .topIcon,body:not(.signed-out) header .profileTopIdentity,body:not(.signed-out) header .profileTopIdentity b{color:#fff!important}
+body:not(.signed-out) header .topIcon svg,body:not(.signed-out) .instagramNav button svg{stroke:#f8f5ff!important}
+body:not(.signed-out) .tikoraBrandLogo{left:62px!important;width:38px!important;height:38px!important;filter:drop-shadow(0 0 7px #d946ef99)!important}
+body:not(.signed-out) .stories{background:#0d0919!important;border-color:#302044!important}
+body:not(.signed-out) .story div{background:#1a1028!important;border:2px solid #d946ef!important;box-shadow:0 0 12px #d946ef55!important;color:#fff!important}
+body:not(.signed-out) .story span,body:not(.signed-out) .storyItem{color:#eee6ff!important}
+body:not(.signed-out) .screen,body:not(.signed-out) #home,body:not(.signed-out) #reels,body:not(.signed-out) #explore,body:not(.signed-out) #messages,body:not(.signed-out) #profile,body:not(.signed-out) #notifications,body:not(.signed-out) #settings{background:#080611!important;color:#f8f5ff!important}
+body:not(.signed-out) .post,body:not(.signed-out) .card:not(.auth),body:not(.signed-out) .userResult,body:not(.signed-out) .inboxItem{background:#120d20!important;color:#f8f5ff!important;border:1px solid #302044!important;border-radius:16px!important;box-shadow:0 8px 24px #0004!important;margin:10px 12px!important;overflow:hidden}
+body:not(.signed-out) .postTop,body:not(.signed-out) .postText,body:not(.signed-out) .postStats,body:not(.signed-out) .postActions{color:#f8f5ff!important}
+body:not(.signed-out) .postText,body:not(.signed-out) .postStats{color:#eee6ff!important}
+body:not(.signed-out) .postActions button,body:not(.signed-out) .postStats button,body:not(.signed-out) .postStats b{color:#f8f5ff!important}
+body:not(.signed-out) .postActions button:first-child:before{color:#f8f5ff}
+body:not(.signed-out) .postActions button:first-child.liked:before{color:#ff4d9d}
+body:not(.signed-out) button:not(.topIcon):not(.instagramNav button):not(.postActions button):not(.profileTabs button):not(.settingsRow){background:linear-gradient(110deg,#d946ef,#8b5cf6 58%,#06b6d4)!important;color:#fff!important;border:0!important;box-shadow:0 4px 16px #a855f755!important}
+body:not(.signed-out) .secondary,body:not(.signed-out) .postActions button,body:not(.signed-out) .instagramNav button,body:not(.signed-out) .profileTabs button,body:not(.signed-out) .settingsRow{box-shadow:none!important}
+body:not(.signed-out) .instagramNav{background:#0d0919!important;border-color:#302044!important}
+body:not(.signed-out) .instagramNav button.active{color:#e879f9!important}
+body:not(.signed-out) input,body:not(.signed-out) textarea,body:not(.signed-out) select,body:not(.signed-out) .settingsSearch,body:not(.signed-out) .settingsInput{background:#171126!important;color:#fff!important;border:1px solid #49315f!important;border-radius:12px!important}
+body:not(.signed-out) input::placeholder,body:not(.signed-out) textarea::placeholder{color:#a99ab9!important}
+body:not(.signed-out) #notifications h2,body:not(.signed-out) #settings h2,body:not(.signed-out) .settingsTop h2,body:not(.signed-out) .settingsDetailHead,body:not(.signed-out) .profileBio,body:not(.signed-out) .profileBio p,body:not(.signed-out) .profileStats b,body:not(.signed-out) .profileStats span,body:not(.signed-out) .profileHandlePills span{color:#f8f5ff!important}
+body:not(.signed-out) .profileHandlePills span{border-color:#49315f!important;background:#171126!important}
+body:not(.signed-out) .profileTabs,body:not(.signed-out) .profileTabs button,body:not(.signed-out) .profilePostGrid{background:#080611!important;border-color:#302044!important}
+body:not(.signed-out) .profileTabs button.active{color:#fff!important;border-bottom-color:#e879f9!important}
+body:not(.signed-out) .profileActionButtons button{background:#211532!important;color:#fff!important;border:1px solid #49315f!important}
+body:not(.signed-out) .profileAvatar{box-shadow:0 0 0 3px #d946ef,0 0 18px #d946ef66!important}
+body:not(.signed-out) .notificationItem,body:not(.signed-out) .friendRequestsEntry,body:not(.signed-out) .settingsRow,body:not(.signed-out) .settingsLogout,body:not(.signed-out) .profileMenuDialog,body:not(.signed-out) .settingsDetailDialog,body:not(.signed-out) dialog,body:not(.signed-out) .commentsDialog,body:not(.signed-out) .likersDialog{background:#120d20!important;color:#f8f5ff!important;border-color:#302044!important}
+body:not(.signed-out) .settingsGroup{border-color:#211532!important}
+body:not(.signed-out) .settingsGroup h3,body:not(.signed-out) .settingsInfo,body:not(.signed-out) .settingsChevron,body:not(.signed-out) .notificationItem small{color:#b9a9ca!important}
+body:not(.signed-out) .bubble.theirs{background:#211532!important;color:#fff!important}
+body:not(.signed-out) .dmComposer,body:not(.signed-out) .chatComposer{background:#080611!important;border-color:#49315f!important}
+body:not(.signed-out) .registerCampaign{background:#211532!important;color:#fff!important;border-color:#d946ef!important;box-shadow:0 0 18px #d946ef22!important}
+body:not(.signed-out) .registerCampaign strong{color:#f0abfc!important}
+body:not(.signed-out) .registerCampaign small{color:#cbbbd9!important}
+body:not(.signed-out) .founderBadge{box-shadow:0 0 10px #f5c45155!important}
+body:not(.signed-out) .verifiedBadge{box-shadow:0 0 9px #38bdf8aa!important}
+body:not(.signed-out) .feedModeMenu,body:not(.signed-out) .feedModeMenu button{background:#171126!important;color:#fff!important;border-color:#49315f!important}
+body.signed-out{background:radial-gradient(ellipse at 50% 0%,#28103b 0%,#10091d 42%,#080611 100%)!important;color:#fff!important}
+body.signed-out #auth:not([hidden]){margin:clamp(22px,7vh,72px) auto 24px!important;padding:30px 24px!important;background:linear-gradient(155deg,#171027,#0e0a18)!important;color:#fff!important;border:1px solid #56316f!important;border-radius:24px!important;box-shadow:0 18px 60px #0008,0 0 28px #d946ef22!important}
+body.signed-out #auth h1{color:#fff!important;font-size:30px!important}
+body.signed-out #auth p,body.signed-out #auth small,body.signed-out #authMsg{color:#c5b5d6!important}
+body.signed-out #auth .authLabel{color:#f1e8fb!important}
+body.signed-out #auth input{background:#0d0918!important;color:#fff!important;border:1px solid #49315f!important;border-radius:12px!important}
+body.signed-out #auth .authModeSwitch .authModeActive,body.signed-out #auth #signIn,body.signed-out #auth #signUp{background:linear-gradient(110deg,#d946ef,#8b5cf6 58%,#06b6d4)!important;color:#fff!important}
+body.signed-out #auth .authModeSwitch .secondary,body.signed-out #auth #resetPassword{background:#211532!important;color:#eee6ff!important}
+body.signed-out #auth .authModeSwitch button,body.signed-out #auth .authActions button{border-radius:12px!important}
+@media(max-width:520px){body.signed-out #auth:not([hidden]){margin:24px 14px!important}}
