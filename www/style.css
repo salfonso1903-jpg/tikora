@@ -938,3 +938,22 @@ body.tikora-dark-mode .postActions .postCommentButton{
  fill:currentColor!important;
  stroke:none!important;
 }
+
+
+/* Fix: comment action must show only the round three-dot speech bubble, never a heart */
+.postActions button:nth-child(2).postCommentButton:before{
+ content:none!important;
+ display:none!important;
+}
+.postActions .postCommentButton{
+ color:#d58bf0!important;
+ font-size:0!important;
+}
+.postActions .postCommentButton svg{
+ display:block!important;
+ width:25px!important;
+ height:25px!important;
+}
+body.tikora-dark-mode .postActions .postCommentButton{
+ color:#d58bf0!important;
+}
