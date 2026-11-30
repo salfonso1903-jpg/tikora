@@ -957,3 +957,19 @@ body.tikora-dark-mode .postActions .postCommentButton{
 body.tikora-dark-mode .postActions .postCommentButton{
  color:#d58bf0!important;
 }
+
+
+/* Saved-post toggle states: white when not saved, yellow when saved */
+.postActions button[data-save]:not(.saved),
+body.tikora-dark-mode .postActions button[data-save]:not(.saved){
+ color:#fff!important;
+ -webkit-text-fill-color:#fff!important;
+}
+.postActions button[data-save].saved,
+body.tikora-dark-mode .postActions button[data-save].saved{
+ color:#facc15!important;
+ -webkit-text-fill-color:#facc15!important;
+}
+.postActions button[data-save]:before{
+ color:inherit!important;
+}
