@@ -747,3 +747,49 @@ body.tikora-dark-mode .verifiedBadge{background:#1686e8!important;color:#fff!imp
 
 .settingsInput{display:block;width:100%;min-height:44px;margin:10px 0;padding:12px;border:1px solid #ddd;border-radius:10px;background:#fafafa;color:#222;font-size:16px}
 body.tikora-dark-mode .settingsInput{background:#20252d!important;color:#f3f4f6!important;border-color:#3a424e!important}
+
+
+/* Instagram-style comment icon and post sharing bottom sheet */
+.postActions .postCommentButton{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ width:34px!important;height:34px!important;min-width:34px!important;padding:4px!important;
+ border:0!important;background:transparent!important;color:#262626!important;
+}
+.postActions .postCommentButton svg{
+ display:block!important;width:25px!important;height:25px!important;fill:none!important;
+ stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important;
+}
+body.tikora-dark-mode .postActions .postCommentButton{color:#f3f4f6!important}
+.shareSheetDialog{
+ width:min(100%,620px)!important;height:auto!important;max-height:70vh!important;
+ margin:auto auto 0!important;position:fixed!important;left:50%!important;bottom:0!important;
+ transform:translateX(-50%)!important;padding:0!important;border:0!important;
+ border-radius:22px 22px 0 0!important;background:#fff!important;color:#262626!important;
+ overflow:hidden!important;box-shadow:0 -8px 32px #0002!important;
+}
+.shareSheetDialog::backdrop{background:#0008!important}
+.shareSheet{display:flex;flex-direction:column;padding:12px 18px calc(18px + env(safe-area-inset-bottom))}
+.shareSheet .sheetHandle{background:#c7c7c7!important;margin:0 auto 14px!important}
+.shareSheet h2{margin:0 0 14px!important;text-align:center!important;font-size:17px!important;font-weight:700!important;color:#262626!important}
+.shareSheetAction{
+ display:flex!important;align-items:center!important;gap:14px!important;width:100%!important;
+ min-height:64px!important;padding:10px 4px!important;border:0!important;border-bottom:1px solid #eee!important;
+ background:#fff!important;color:#262626!important;text-align:left!important;
+}
+.shareSheetAction:active{background:#f7f7f7!important}
+.shareSheetAction>span:last-child{display:flex;flex-direction:column;gap:4px}
+.shareSheetAction b{font-size:15px!important;font-weight:600!important;color:#262626!important}
+.shareSheetAction small{font-size:12px!important;color:#777!important}
+.shareSheetIcon{
+ display:grid!important;place-items:center!important;width:42px!important;height:42px!important;flex:0 0 42px!important;
+ border:1px solid #ddd!important;border-radius:50%!important;font-size:22px!important;color:#262626!important;
+}
+.shareSheetCancel{
+ width:100%!important;min-height:48px!important;margin-top:12px!important;border:0!important;
+ border-radius:10px!important;background:#f2f2f2!important;color:#262626!important;font-size:15px!important;font-weight:600!important;
+}
+body.tikora-dark-mode .shareSheetDialog{background:#171a20!important;color:#f3f4f6!important}
+body.tikora-dark-mode .shareSheet h2,body.tikora-dark-mode .shareSheetAction,
+body.tikora-dark-mode .shareSheetAction b,body.tikora-dark-mode .shareSheetIcon{color:#f3f4f6!important}
+body.tikora-dark-mode .shareSheetAction,body.tikora-dark-mode .shareSheetIcon{background:#171a20!important;border-color:#303640!important}
+body.tikora-dark-mode .shareSheetCancel{background:#292f39!important;color:#f3f4f6!important}
