@@ -892,3 +892,19 @@ body.signed-out #auth #signIn,body.signed-out #auth #signUp{background:var(--tik
 .instagramProfile .profileTabs button{background:transparent!important;color:#aeb4c2!important;border:0!important}
 .instagramProfile .profileTabs button.active{color:#c4b5fd!important;border-bottom:2px solid #8b5cf6!important}
 .profilePostGrid{background:#0a0a0c!important}
+
+
+/* Saved posts stay visibly yellow after a successful save; comment icon is distinct from like */
+.postActions button[data-save].saved,
+body.tikora-dark-mode .postActions button[data-save].saved{
+ color:#facc15!important;
+ font-weight:800!important;
+}
+.postActions .postCommentButton svg .commentDots{
+ fill:currentColor!important;
+ stroke:none!important;
+}
+.postActions .postCommentButton svg{
+ stroke-linecap:round!important;
+ stroke-linejoin:round!important;
+}
