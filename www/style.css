@@ -706,3 +706,44 @@ body.screen-home>header #feedModeMenu{top:58px!important;left:50%!important;tran
  border-radius:50%;background:#38bdf8;color:#07324a;font-weight:700}
 .accountFieldLabel{display:block;margin:12px 16px 5px;font-size:14px;color:#555}
 .accountSwitchDialog input{display:block;width:calc(100% - 32px);margin:0 16px 10px;padding:13px;border:1px solid #ddd;border-radius:10px;font-size:16px;background:#fff;color:#222}
+
+
+/* TIKORA dark appearance: opt-in theme, leaving the existing light design unchanged */
+body.tikora-dark-mode{background:#101216!important;color:#f3f4f6!important}
+body.tikora-dark-mode header,body.tikora-dark-mode #nav{background:#171a20!important;color:#f3f4f6!important;border-color:#2b3038!important}
+body.tikora-dark-mode header .topIcon,body.tikora-dark-mode header .profileTopIdentity,body.tikora-dark-mode header .profileTopIdentity b{color:#f3f4f6!important}
+body.tikora-dark-mode #home,body.tikora-dark-mode #reels,body.tikora-dark-mode #explore,body.tikora-dark-mode #messages,body.tikora-dark-mode #profile{background:#101216!important;color:#f3f4f6!important}
+body.tikora-dark-mode .post,body.tikora-dark-mode .card,body.tikora-dark-mode .dmThread,body.tikora-dark-mode .userResult{background:#1b1f26!important;color:#f3f4f6!important;border-color:#303640!important}
+body.tikora-dark-mode .postTop,body.tikora-dark-mode .postText,body.tikora-dark-mode .postStats,body.tikora-dark-mode .postActions{color:#f3f4f6!important}
+body.tikora-dark-mode .postActions button,body.tikora-dark-mode .postStats button,body.tikora-dark-mode .userLink{color:#f3f4f6!important}
+body.tikora-dark-mode .stories{background:#101216!important;border-color:#2b3038!important}
+body.tikora-dark-mode .story div{background:#242a33!important;color:#f3f4f6!important;border-color:#596273!important}
+body.tikora-dark-mode .story span,body.tikora-dark-mode .empty,body.tikora-dark-mode small{color:#b9c0ca!important}
+body.tikora-dark-mode #notifications,body.tikora-dark-mode #settings{background:#101216!important;color:#f3f4f6!important}
+body.tikora-dark-mode #notifications h2,body.tikora-dark-mode .settingsTop h2,body.tikora-dark-mode .settingsDetailHead,body.tikora-dark-mode .settingsGroup h3{color:#f3f4f6!important}
+body.tikora-dark-mode .notificationItem,body.tikora-dark-mode .friendRequestsEntry,body.tikora-dark-mode .settingsRow,body.tikora-dark-mode .settingsLogout{background:#171a20!important;color:#f3f4f6!important;border-color:#303640!important}
+body.tikora-dark-mode .notificationItem b,body.tikora-dark-mode .settingsRowText b,body.tikora-dark-mode .settingsChevron{color:#f3f4f6!important}
+body.tikora-dark-mode .settingsGroup{border-color:#252a32!important}
+body.tikora-dark-mode .settingsSearch,body.tikora-dark-mode input,body.tikora-dark-mode textarea,body.tikora-dark-mode select{background:#20252d!important;color:#f3f4f6!important;border-color:#3a424e!important}
+body.tikora-dark-mode .settingsDetailDialog,body.tikora-dark-mode dialog,body.tikora-dark-mode .profileMenuDialog{background:#171a20!important;color:#f3f4f6!important;border-color:#303640!important}
+body.tikora-dark-mode .settingsDetailHead,body.tikora-dark-mode .settingsInfo,body.tikora-dark-mode .prefToggle,body.tikora-dark-mode .peopleSetting{background:#171a20!important;color:#f3f4f6!important;border-color:#303640!important}
+body.tikora-dark-mode .settingsInfo,body.tikora-dark-mode .accountCenterSection h3{color:#c1c8d2!important}
+body.tikora-dark-mode .settingsDetailBody .settingsSelect,body.tikora-dark-mode .settingsDetailBody .settingsTextarea,body.tikora-dark-mode .accountCenterField input{background:#20252d!important;color:#f3f4f6!important;border-color:#3a424e!important}
+body.tikora-dark-mode .instagramProfile,body.tikora-dark-mode.screen-profile .instagramProfile{background:#101216!important;color:#f3f4f6!important}
+body.tikora-dark-mode .profileBio,body.tikora-dark-mode .profileBio p,body.tikora-dark-mode .profileStats b,body.tikora-dark-mode .profileStats span,body.tikora-dark-mode .profileHandlePills span,body.tikora-dark-mode .profileTopIdentity b{color:#f3f4f6!important}
+body.tikora-dark-mode .profileHandlePills span,body.tikora-dark-mode .profileTabs,body.tikora-dark-mode .profileTabs button{background:#101216!important;border-color:#303640!important;color:#d8dde5!important}
+body.tikora-dark-mode .profileTabs button.active{color:#fff!important;border-bottom-color:#fff!important}
+body.tikora-dark-mode .profileGridEmpty{background:#101216!important;color:#f3f4f6!important}
+body.tikora-dark-mode .dmChatHistory,body.tikora-dark-mode .chatComposer{background:#101216!important;color:#f3f4f6!important}
+body.tikora-dark-mode .bubble.theirs{background:#292f39!important;color:#f3f4f6!important}
+body.tikora-dark-mode .dmComposer textarea{background:#20252d!important;color:#f3f4f6!important;border-color:#3a424e!important}
+body.tikora-dark-mode .commentsDialog,body.tikora-dark-mode .likersDialog{background:#171a20!important;color:#f3f4f6!important}
+body.tikora-dark-mode .commentsDialog h2,body.tikora-dark-mode .commentRow b,body.tikora-dark-mode .commentRow p,body.tikora-dark-mode .likerRow b{color:#f3f4f6!important}
+body.tikora-dark-mode .postMoreMenu{background:#20252d!important;border-color:#3a424e!important}
+body.tikora-dark-mode .postMoreMenu button{background:#20252d!important;color:#f3f4f6!important}
+body.tikora-dark-mode .feedModeMenu,body.tikora-dark-mode .feedModeMenu button{background:#20252d!important;color:#f3f4f6!important;border-color:#3a424e!important}
+body.tikora-dark-mode .verifiedBadge{background:#1686e8!important;color:#fff!important}
+.verifiedBadge{display:inline-grid;place-items:center;width:15px;height:15px;margin-left:4px;border-radius:50%;background:#1686e8;color:#fff;font:700 10px/1 Arial,sans-serif;vertical-align:middle;flex:0 0 15px}
+
+.settingsInput{display:block;width:100%;min-height:44px;margin:10px 0;padding:12px;border:1px solid #ddd;border-radius:10px;background:#fafafa;color:#222;font-size:16px}
+body.tikora-dark-mode .settingsInput{background:#20252d!important;color:#f3f4f6!important;border-color:#3a424e!important}
