@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+<title id="title">Tıkora</title>
+<defs>
+ <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff5be7"/><stop offset=".48" stop-color="#7b35ff"/><stop offset="1" stop-color="#19cfff"/></linearGradient>
+ <linearGradient id="letter" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".55" stop-color="#e8eaff"/><stop offset="1" stop-color="#aab8ff"/></linearGradient>
+ <linearGradient id="orbit" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#16dfff"/><stop offset=".52" stop-color="#a52dff"/><stop offset="1" stop-color="#ff37c8"/></linearGradient>
+ <radialGradient id="bg"><stop stop-color="#171044"/><stop offset="1" stop-color="#030512"/></radialGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect x="10" y="10" width="492" height="492" rx="112" fill="url(#bg)" stroke="url(#edge)" stroke-width="12"/>
+<path d="M112 142 Q112 119 137 119 H394 Q411 119 399 139 L374 180 H274 L245 374 Q241 399 215 399 H157 Q137 399 142 376 L172 180 H132 Q112 180 112 160Z" fill="url(#letter)" stroke="#fff" stroke-opacity=".45" stroke-width="3"/>
+<path d="M77 296 C135 190 320 158 430 234 C474 265 431 344 350 373 C258 407 145 390 88 350" fill="none" stroke="url(#orbit)" stroke-width="17" stroke-linecap="round" filter="url(#glow)"/>
+<circle cx="281" cy="274" r="52" fill="#160d4d" fill-opacity=".92" stroke="url(#edge)" stroke-width="8" filter="url(#glow)"/>
+<circle cx="281" cy="274" r="27" fill="none" stroke="#fb4cdb" stroke-width="5"/>
+<path d="M280 247 L280 291 L316 269Z" fill="#fff"/>
+<path d="M326 306 L348 351 Q354 364 366 358 L375 353 Q384 347 378 335 L366 312 L384 320 Q396 325 401 313 Q405 302 394 295 L354 270 Q341 261 329 272 L316 285Z" fill="#fff" stroke="#b7c7ff" stroke-width="5" stroke-linejoin="round"/>
+<path d="M82 418 Q256 450 430 418" fill="none" stroke="url(#edge)" stroke-width="8" stroke-linecap="round"/>
+</svg>
