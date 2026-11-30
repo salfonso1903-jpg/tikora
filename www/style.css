@@ -560,3 +560,46 @@ body.screen-home>header #profileTopIdentity .profileTopChevron{font-size:13px!im
 body.screen-home>header #notificationCount{display:none!important}
 body.screen-home>header #profileTopIdentity i{display:none!important}
 body.screen-home #home .feedHead>span{display:none!important}
+
+
+/* Shared non-profile header: centered compact black username; notification heart only on Home */
+body:not(.screen-profile)>header{position:relative!important;display:flex!important;align-items:center!important}
+body:not(.screen-profile)>header #profileTopIdentity{
+  position:absolute!important;
+  left:50%!important;
+  top:50%!important;
+  transform:translate(-50%,-50%)!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:4px!important;
+  width:max-content!important;
+  max-width:calc(100% - 112px)!important;
+  min-width:0!important;
+  margin:0!important;
+  padding:0!important;
+  color:#111!important;
+  font-size:15px!important;
+  font-weight:600!important;
+  line-height:1.2!important;
+  white-space:nowrap!important;
+  overflow:hidden!important;
+}
+body:not(.screen-profile)>header #profileTopIdentity b{
+  display:block!important;
+  max-width:calc(100vw - 145px)!important;
+  min-width:0!important;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+  white-space:nowrap!important;
+  color:#111!important;
+  font-size:15px!important;
+  font-weight:600!important;
+  letter-spacing:0!important;
+  line-height:1.2!important;
+}
+body:not(.screen-profile)>header #profileTopIdentity svg{width:12px!important;height:12px!important;flex:0 0 12px!important;stroke:#111!important}
+body:not(.screen-profile)>header #profileTopIdentity .profileTopChevron{font-size:13px!important;color:#555!important}
+body:not(.screen-profile)>header #profileTopIdentity i{display:none!important}
+body:not(.screen-home)>header #notificationsBtn{display:none!important;visibility:hidden!important;pointer-events:none!important}
+body.screen-home>header #notificationsBtn{display:flex!important;visibility:visible!important;pointer-events:auto!important}
