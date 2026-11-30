@@ -127,11 +127,19 @@ async function signInWithIdentifier(){
  }
  finally{button.disabled=false;button.textContent="Giriş yap"}
 }
+function renderTopIdentity(username,isPrivate=false){
+ const add=$("addBtn");if(!add)return;
+ let identity=$("profileTopIdentity");
+ if(!identity){identity=document.createElement("div");identity.id="profileTopIdentity";identity.className="profileTopIdentity";add.insertAdjacentElement("afterend",identity);}
+ identity.innerHTML=(isPrivate?'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>':"")+'<b>'+esc(username||"kullanici")+'</b><span class="profileTopChevron">⌄</span><i></i>';
+ identity.setAttribute("role","button");identity.setAttribute("tabindex","0");identity.setAttribute("aria-label","Akış seçenekleri");identity.setAttribute("aria-haspopup","true");identity.setAttribute("aria-expanded","false");
+}
 async function afterAuth(){
  if(!user)return;
  const signedInUser=user;
  const fallbackName=user.user_metadata?.username||(user.email||user.phone||"tikora").split("@")[0];
  profile={id:user.id,username:fallbackName,display_name:fallbackName};
+ renderTopIdentity(fallbackName,false);
  const headerName=$("headerAccountName");if(headerName)headerName.textContent=fallbackName;
  // Reveal the authenticated app first; navigation setup must never block login.
  document.body.classList.remove("signed-out");
@@ -149,7 +157,7 @@ async function afterAuth(){
  try{startNotificationRealtime()}catch(e){console.warn("Bildirim bağlantısı başlatılamadı",e)}
  client.from("profiles").select("*").eq("id",signedInUser.id).maybeSingle().then(async({data,error})=>{
   if(user?.id!==signedInUser.id||error)return;
-  if(data){profile=data;const headerName=$("headerAccountName");if(headerName)headerName.textContent=data.username||fallbackName;return}
+  if(data){profile=data;renderTopIdentity(data.username||fallbackName,!!data.is_private);return}
   const created=await client.from("profiles").insert({id:signedInUser.id,username:fallbackName,display_name:fallbackName}).select().single();
   if(!created.error&&user?.id===signedInUser.id)profile=created.data;
  }).catch(e=>console.warn("Profil bilgisi yüklenemedi",e));
@@ -239,12 +247,7 @@ async function loadProfile(){
  const archiveIds=Array.isArray(userPrefs.archive_ids)?userPrefs.archive_ids.map(String):[];
  const visibleOwnRows=ownRows.filter(p=>p&&resolveProfileMediaUrl(p)&&!archiveIds.includes(String(p.id)));
  const avatarUrl=data.avatar_url||visibleOwnRows[0]?.media_url||null;
- const oldIdentity=$("profileTopIdentity");if(oldIdentity)oldIdentity.remove();
- const identity=document.createElement("div");
- identity.id="profileTopIdentity";identity.className="profileTopIdentity";
- identity.innerHTML=(data.is_private?'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>':"")+'<b>'+esc(username)+'</b><span class="profileTopChevron">⌄</span><i></i>';
- identity.setAttribute("role","button");identity.setAttribute("tabindex","0");identity.setAttribute("aria-label","Akış seçenekleri");identity.setAttribute("aria-haspopup","true");identity.setAttribute("aria-expanded","false");
- $("addBtn").insertAdjacentElement("afterend",identity);
+ renderTopIdentity(username,!!data.is_private);
  const avatar=avatarUrl?'<img class="profileAvatar" src="'+esc(avatarUrl)+'" alt="Profil fotoğrafı">':'<div class="profileAvatar profileAvatarFallback">'+esc(username.charAt(0).toUpperCase())+'</div>';
  $("myProfile").innerHTML='<div class="instagramProfile"><div class="profileSummary"><div class="profileAvatarWrap">'+avatar+'</div><div class="profileStats"><button id="profilePostsStat" class="profileStatButton"><b>'+visibleOwnRows.length+'</b><span>gönderi</span></button><button id="profileFollowersStat" class="profileStatButton"><b>'+(followersR.count||0)+'</b><span>takipçi</span></button><button id="profileFollowingStat" class="profileStatButton"><b>'+(followingR.count||0)+'</b><span>takip</span></button></div></div><div class="profileBio"><b>'+esc(data.display_name||username)+'</b>'+(data.bio?'<p>'+esc(data.bio).replace(/\n/g,"<br>")+'</p>':"")+'</div><div class="profileHandlePills"><span>@ '+esc(username)+'</span></div><div class="profileActionButtons"><button id="editProfile">Profili düzenle</button><button id="shareProfile">Profili paylaş</button><button id="suggestPeople">♙+</button></div><div class="profileTabs"><button data-profile-tab="grid">▦</button><button data-profile-tab="reels">▷</button><button data-profile-tab="reposts">↻</button><button data-profile-tab="tagged">♙</button></div></div>';
  const profileGrid=document.createElement("div");
