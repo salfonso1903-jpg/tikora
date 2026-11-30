@@ -747,3 +747,16 @@ body.tikora-dark-mode .verifiedBadge{background:#1686e8!important;color:#fff!imp
 
 .settingsInput{display:block;width:100%;min-height:44px;margin:10px 0;padding:12px;border:1px solid #ddd;border-radius:10px;background:#fafafa;color:#222;font-size:16px}
 body.tikora-dark-mode .settingsInput{background:#20252d!important;color:#f3f4f6!important;border-color:#3a424e!important}
+
+
+/* Registration campaign and permanent founder marker */
+.registerCampaign{margin:14px 0 18px;padding:14px;border:1px solid #b9ddf5;border-radius:12px;background:#f2f9ff;color:#17324a;display:flex;flex-direction:column;gap:6px}
+.registerCampaign[hidden]{display:none!important}
+.registerCampaign strong{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#1769aa}
+.registerCampaign b{font-size:16px;line-height:1.35}
+.registerCampaign span{font-size:14px;font-weight:700}
+.registerCampaign small{font-size:11px;line-height:1.4;color:#5f6f7d}
+.founderBadge{display:inline-flex;align-items:center;gap:3px;margin-left:5px;padding:2px 6px;border-radius:999px;background:#fff4d6;color:#805400;border:1px solid #efd28a;font:700 10px/1.3 Arial,sans-serif;vertical-align:middle;white-space:nowrap}
+body.tikora-dark-mode .registerCampaign{background:#142638;color:#e8f2fa;border-color:#31516b}
+body.tikora-dark-mode .registerCampaign small{color:#b7c8d8}
+body.tikora-dark-mode .founderBadge{background:#3a2c12;color:#ffdf91;border-color:#755a24}
