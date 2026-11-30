@@ -852,3 +852,10 @@ body.screen-profile .profileActionButtons button:active{background:#40334d!impor
 body.screen-profile .profileTabs,body.screen-profile .profileTabs button{background:#100c18!important;color:#cfc3da!important;border-color:#30263b!important}
 body.screen-profile .profileTabs button.active{color:#fff!important;border-bottom-color:#b77acb!important}
 body.screen-profile .profileAvatar{box-shadow:0 0 0 2px #9d62b5,0 0 9px #9d62b544!important}
+
+
+/* Clear action glyphs: preserve heart like button, distinguish comment and copy-link */
+.postActions .commentAction,.postActions .copyLinkAction{width:48px!important;min-width:48px!important;height:48px!important;min-height:48px!important;padding:10px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}
+.postActions .commentAction svg,.postActions .copyLinkAction svg{display:block!important;width:27px!important;height:27px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.9!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+.postActions .commentAction{color:#ffd8ff!important}
+.postActions .copyLinkAction{color:#c9efff!important}
