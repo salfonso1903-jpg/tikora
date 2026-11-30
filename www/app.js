@@ -132,6 +132,7 @@ async function afterAuth(){
  const signedInUser=user;
  const fallbackName=user.user_metadata?.username||(user.email||user.phone||"tikora").split("@")[0];
  profile={id:user.id,username:fallbackName,display_name:fallbackName};
+ const headerName=$("headerAccountName");if(headerName)headerName.textContent=fallbackName;
  // Reveal the authenticated app first; navigation setup must never block login.
  document.body.classList.remove("signed-out");
  $("auth").hidden=true;$("auth").style.display="none";
@@ -148,7 +149,7 @@ async function afterAuth(){
  try{startNotificationRealtime()}catch(e){console.warn("Bildirim bağlantısı başlatılamadı",e)}
  client.from("profiles").select("*").eq("id",signedInUser.id).maybeSingle().then(async({data,error})=>{
   if(user?.id!==signedInUser.id||error)return;
-  if(data){profile=data;return}
+  if(data){profile=data;const headerName=$("headerAccountName");if(headerName)headerName.textContent=data.username||fallbackName;return}
   const created=await client.from("profiles").insert({id:signedInUser.id,username:fallbackName,display_name:fallbackName}).select().single();
   if(!created.error&&user?.id===signedInUser.id)profile=created.data;
  }).catch(e=>console.warn("Profil bilgisi yüklenemedi",e));
