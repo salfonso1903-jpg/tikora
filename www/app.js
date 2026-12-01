@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { App } from "@capacitor/app";
 import { Share } from "@capacitor/share";
 import { Clipboard } from "@capacitor/clipboard";
+import { initPlatformFeatures } from "./platform-features.js";
 const cfg=window.TIKORA_CONFIG||{};
 if(!cfg.supabaseUrl || !cfg.supabaseAnonKey) {
   document.addEventListener("DOMContentLoaded",()=>{const a=document.getElementById("authMsg");if(a)a.textContent="Supabase ayarı bulunamadı. www/config.js dosyasını kontrol edin.";});
@@ -174,6 +175,7 @@ async function afterAuth(){
  Promise.resolve().then(()=>loadStories()).catch(e=>console.warn("Hikâyeler yüklenemedi",e));
  Promise.resolve().then(()=>refreshNotificationCount()).catch(e=>console.warn("Bildirim sayısı yüklenemedi",e));
  try{startNotificationRealtime()}catch(e){console.warn("Bildirim bağlantısı başlatılamadı",e)}
+ try{initPlatformFeatures({client,user,profile,showScreen})}catch(e){console.warn("TİKORA Studio başlatılamadı",e)}
  client.from("profiles").select("*").eq("id",signedInUser.id).maybeSingle().then(async({data,error})=>{
   if(user?.id!==signedInUser.id||error)return;
   if(data){profile=data;renderTopIdentity(data.username||fallbackName,!!data.is_private);return}
