@@ -82,52 +82,42 @@ jobs:
 
           python3 - <<'PY'
           from pathlib import Path
-          manifest = Path("android/app/src/main/AndroidManifest.xml")
-          xml = manifest.read_text()
-          marker = "    <application"
-          permissions = """    <uses-permission android:name="android.permission.CAMERA" />
-              <uses-permission android:name="android.permission.RECORD_AUDIO" />
-              <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
-          """
-          if "android.permission.CAMERA" not in xml:
-              if marker not in xml:
-                  raise SystemExit("AndroidManifest.xml application tag not found")
-              xml = xml.replace(marker, permissions + marker, 1)
-
-          # Open TIKORA invite links directly in the installed Android app.
-          python3 - <<'PY'
-          from pathlib import Path
           import xml.etree.ElementTree as ET
 
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           tree = ET.parse(manifest)
           root = tree.getroot()
           android = "{http://schemas.android.com/apk/res/android}"
+
+          for permission in ("android.permission.CAMERA", "android.permission.RECORD_AUDIO", "android.permission.MODIFY_AUDIO_SETTINGS"):
+              if not any(node.get(android + "name") == permission for node in root.findall("uses-permission")):
+                  ET.SubElement(root, "uses-permission", {android + "name": permission})
+
           application = root.find("application")
           if application is None:
               raise SystemExit("Android application element not found")
 
-          launch_activity = None
+          launcher = None
           for activity in application.findall("activity"):
               for intent in activity.findall("intent-filter"):
                   actions = [node.get(android + "name") for node in intent.findall("action")]
                   categories = [node.get(android + "name") for node in intent.findall("category")]
                   if "android.intent.action.MAIN" in actions and "android.intent.category.LAUNCHER" in categories:
-                      launch_activity = activity
+                      launcher = activity
                       break
-              if launch_activity is not None:
+              if launcher is not None:
                   break
 
-          if launch_activity is None:
+          if launcher is None:
               raise SystemExit("Launcher activity not found; refusing to build without deep-link support")
 
-          already_registered = any(
+          registered = any(
               data.get(android + "scheme") == "tikora" and data.get(android + "host") == "invite"
-              for intent in launch_activity.findall("intent-filter")
+              for intent in launcher.findall("intent-filter")
               for data in intent.findall("data")
           )
-          if not already_registered:
-              intent = ET.SubElement(launch_activity, "intent-filter")
+          if not registered:
+              intent = ET.SubElement(launcher, "intent-filter")
               ET.SubElement(intent, "action", {android + "name": "android.intent.action.VIEW"})
               ET.SubElement(intent, "category", {android + "name": "android.intent.category.DEFAULT"})
               ET.SubElement(intent, "category", {android + "name": "android.intent.category.BROWSABLE"})
@@ -135,6 +125,7 @@ jobs:
 
           tree.write(manifest, encoding="utf-8", xml_declaration=True)
           PY
+
           npx cap sync android
           cd android
           chmod +x gradlew
