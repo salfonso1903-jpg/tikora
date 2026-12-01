@@ -1271,3 +1271,36 @@ body.screen-home>header #profileTopIdentity b{max-width:100%!important}
 .igMusicRow{min-height:78px}
 .igMusicRow{cursor:pointer;transition:background .15s ease;padding:12px 8px;border-radius:10px}.igMusicRow:active,.igMusicRow.isPreviewing{background:#ffffff12}.igMusicPreviewState{color:#c7c9ce!important;font-size:12px!important;font-weight:600}.igMusicRow.isPreviewing .igMusicPreviewState{color:#fff!important}
 @media(max-width:390px){.igTemplateOptions{gap:7px}.templateSwatch{height:62px}.igTemplateOptions button{font-size:12px!important}}
+
+
+/* Keep the centered account name readable on every dark app screen.
+   Profile keeps its existing screen-specific header treatment. */
+body:not(.screen-profile)>header #profileTopIdentity,
+body:not(.screen-profile)>header #profileTopIdentity b,
+body:not(.screen-profile)>header #profileTopIdentity .profileTopChevron{
+  color:#fff!important;
+  opacity:1!important;
+  visibility:visible!important;
+  text-shadow:0 1px 3px #0008!important;
+}
+body:not(.screen-profile)>header #profileTopIdentity{
+  z-index:20!important;
+  width:max-content!important;
+  max-width:calc(100% - 88px)!important;
+  overflow:visible!important;
+  white-space:nowrap!important;
+}
+body:not(.screen-profile)>header #profileTopIdentity b{
+  display:block!important;
+  min-width:0!important;
+  max-width:calc(100vw - 100px)!important;
+  overflow:visible!important;
+  text-overflow:clip!important;
+  white-space:nowrap!important;
+  font-size:15px!important;
+  line-height:1.25!important;
+  font-weight:700!important;
+}
+body:not(.screen-profile)>header #profileTopIdentity .profileTopChevron{
+  flex:0 0 auto!important;
+}
