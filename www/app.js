@@ -188,18 +188,20 @@ async function loadFeed(force=false){
  if(!force&&$("feed")?.dataset.loaded==="1"&&loadState.feedCacheKey===feedModeKey&&Date.now()-loadState.feedLoadedAt<20000)return;
  if(loadState.feedPromise)return loadState.feedPromise;
  loadState.feedPromise=(async()=>{
-  const {data,error}=await client.from("posts").select("id,user_id,caption,media_url,media_type,created_at,profiles(username,avatar_url,is_verified)").order("created_at",{ascending:false}).limit(100);
-  if(error){$("feed").innerHTML=`<p class="empty">Akış yüklenemedi: ${esc(error.message)}</p>`;return}
-  const blockedResult=await client.from("blocks").select("blocked_id").eq("blocker_id",user.id);
-  if(blockedResult.error){$("feed").innerHTML=`<p class="empty">Engelleme listesi yüklenemedi: ${esc(blockedResult.error.message)}</p>`;return}
-  const blockedIds=new Set((blockedResult.data||[]).map(x=>String(x.blocked_id)));
   const mode=window.tikoraFeedMode||"forYou";
-  let followedIds=null;
-  if(mode==="following"||userPrefs.following_only||userPrefs.hide_suggested_posts){
-   const fr=await client.from("follows").select("following_id").eq("follower_id",user.id);
-   if(fr.error){$("feed").innerHTML=`<p class="empty">Takip ettiklerin yüklenemedi: ${esc(fr.error.message)}</p>`;return}
-   followedIds=new Set((fr.data||[]).map(x=>String(x.following_id)));
-  }
+  const needsFollowing=mode==="following"||userPrefs.following_only||userPrefs.hide_suggested_posts;
+  const requests=[
+   client.from("posts").select("id,user_id,caption,media_url,media_type,created_at,profiles(username,avatar_url,is_verified)").order("created_at",{ascending:false}).limit(100),
+   client.from("blocks").select("blocked_id").eq("blocker_id",user.id),
+   needsFollowing?client.from("follows").select("following_id").eq("follower_id",user.id):Promise.resolve({data:[],error:null})
+  ];
+  const [postsResult,blockedResult,followResult]=await Promise.all(requests);
+  if(postsResult.error){$("feed").innerHTML=`<p class="empty">Akış yüklenemedi: ${esc(postsResult.error.message)}</p>`;return}
+  if(blockedResult.error){$("feed").innerHTML=`<p class="empty">Engelleme listesi yüklenemedi: ${esc(blockedResult.error.message)}</p>`;return}
+  if(followResult.error){$("feed").innerHTML=`<p class="empty">Takip ettiklerin yüklenemedi: ${esc(followResult.error.message)}</p>`;return}
+  const data=postsResult.data||[];
+  const blockedIds=new Set((blockedResult.data||[]).map(x=>String(x.blocked_id)));
+  const followedIds=needsFollowing?new Set((followResult.data||[]).map(x=>String(x.following_id))):null;
   const favoriteIds=new Set((userPrefs.favorite_ids||[]).map(String));
   posts=(data||[]).filter(p=>{
    const uid=String(p.user_id);
@@ -226,7 +228,8 @@ async function hydrateLikeStates(){const buttons=[...document.querySelectorAll("
 async function hydratePostStats(ids){const [lr,cr]=await Promise.all([client.from("likes").select("post_id").in("post_id",ids),client.from("comments").select("post_id").in("post_id",ids)]);if(lr.error||cr.error)return;const lc={},cc={};(lr.data||[]).forEach(x=>lc[x.post_id]=(lc[x.post_id]||0)+1);(cr.data||[]).forEach(x=>cc[x.post_id]=(cc[x.post_id]||0)+1);ids.forEach(id=>{const l=document.querySelector(`[data-like-count="${CSS.escape(String(id))}"]`),c=document.querySelector(`[data-comment-count="${CSS.escape(String(id))}"]`);if(l)l.textContent=lc[id]||0;if(c)c.textContent=cc[id]||0})}
 function bindPostActions(){document.querySelectorAll("[data-like]").forEach(b=>b.onclick=()=>toggleLike(b.dataset.like));document.querySelectorAll("[data-comments]").forEach(b=>b.onclick=()=>showComments(b.dataset.comments));document.querySelectorAll("[data-likers]").forEach(b=>b.onclick=()=>showLikers(b.dataset.likers));document.querySelectorAll("[data-share]").forEach(b=>b.onclick=()=>sharePost(b.dataset.share));
  document.querySelectorAll("[data-save]").forEach(b=>b.onclick=()=>savePost(b.dataset.save,b));document.querySelectorAll("[data-user]").forEach(b=>b.onclick=()=>openUser(b.dataset.user));document.querySelectorAll("[data-edit-post]").forEach(b=>b.onclick=()=>editPost(b.dataset.editPost));document.querySelectorAll("[data-archive-post]").forEach(b=>b.onclick=()=>archivePost(b.dataset.archivePost));document.querySelectorAll("[data-delete-post]").forEach(b=>b.onclick=()=>deletePost(b.dataset.deletePost));document.querySelectorAll("[data-report-post]").forEach(b=>b.onclick=()=>reportPost("post",b.dataset.reportPost));document.querySelectorAll("[data-dblike]").forEach(el=>{if(el.dataset.doubleBound)return;el.dataset.doubleBound="1";el.addEventListener("dblclick",e=>{if(e.target.closest("video")&&e.target.controls)return;e.preventDefault();doubleTapLike(el.dataset.dblike,el)});let lastTap=0;el.addEventListener("pointerup",e=>{if(e.pointerType!=="touch")return;const now=Date.now();if(now-lastTap<320){e.preventDefault();doubleTapLike(el.dataset.dblike,el);lastTap=0}else lastTap=now})})}
-async function doubleTapLike(id,mediaEl){if(!user)return;await toggleLike(id);const post=mediaEl.closest(".post,.reel");if(post){let heart=post.querySelector(".doubleLikeHeart");if(!heart){heart=document.createElement("div");heart.className="doubleLikeHeart";heart.textContent="♥";post.appendChild(heart)}heart.classList.remove("show");void heart.offsetWidth;heart.classList.add("show");setTimeout(()=>heart.classList.remove("show"),850)}}
+const doubleLikeGuard=new WeakMap();
+function doubleTapLike(id,mediaEl){if(!user||!mediaEl)return;const now=Date.now(),last=doubleLikeGuard.get(mediaEl)||0;if(now-last<500)return;doubleLikeGuard.set(mediaEl,now);const post=mediaEl.closest(".post,.reel");if(post){let heart=post.querySelector(".doubleLikeHeart");if(!heart){heart=document.createElement("div");heart.className="doubleLikeHeart";heart.textContent="♥";post.appendChild(heart)}heart.classList.remove("show");void heart.offsetWidth;heart.classList.add("show");setTimeout(()=>heart.classList.remove("show"),850)}void toggleLike(id)}
 async function editPost(id){const {data:p,error}=await client.from("posts").select("caption").eq("id",id).eq("user_id",user.id).maybeSingle();if(error||!p){safeErr(error||{message:"Gönderi bulunamadı"});return}const caption=prompt("Gönderi açıklamasını düzenle:",p.caption||"");if(caption===null)return;const r=await client.from("posts").update({caption}).eq("id",id).eq("user_id",user.id);if(r.error){safeErr(r.error);return}toast("Gönderi güncellendi");await loadFeed(true);if($("ownPosts"))loadProfile()}
 async function deletePost(id){if(!confirm("Bu gönderiyi kalıcı olarak silmek istiyor musun?"))return;const {error}=await client.from("posts").delete().eq("id",id).eq("user_id",user.id);if(error){safeErr(error);return}toast("Gönderi silindi");await loadFeed(true);if($("ownPosts"))loadProfile()}
 async function reportPost(kind,id){const reason=prompt("Şikâyet nedenini yaz:");if(!reason?.trim())return;const payload={reporter_id:user.id,reason:reason.trim()};if(kind==="user")payload.reported_user_id=id;else payload.post_id=id;const {error}=await client.from("reports").insert(payload);if(error){safeErr(error);return}toast("Şikâyetin alındı")}
