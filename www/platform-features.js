@@ -1,3 +1,5 @@
+import { initCommunityGroups } from "./community-groups.js";
+
 // TIKORA platform features - isolated, additive module.
 // This module intentionally does not alter existing post, profile, message, or media records.
 const STYLE_ID = "tikora-platform-feature-style";
@@ -15,6 +17,13 @@ function addStyles() {
   style.id = STYLE_ID;
   style.textContent = `
     #tikora-platform { padding: 16px; padding-bottom: 28px; color:#202124; }
+    .tkp-group-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 0; border-bottom:1px solid var(--border,#eee); }
+    .tkp-group-row:last-child { border-bottom:0; }
+    .tkp-group-copy { min-width:0; }
+    .tkp-group-copy p { margin:5px 0 0; }
+    .tkp-group-action { flex-shrink:0; }
+    .tkp-secondary { border:1px solid #d0d5dd; border-radius:10px; padding:8px 11px; background:#fff; color:#30343a; font-weight:700; }
+    #tkp-groups input,#tkp-groups textarea { display:block; width:100%; box-sizing:border-box; margin:6px 0 12px; padding:11px; border:1px solid #d0d5dd; border-radius:10px; background:#fff; color:#202124; font:inherit; }
     .tkp-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }
     .tkp-head h2 { margin:0; font-size:22px; color:#202124!important; }
     .tkp-muted { color:#62676f!important; font-size:13px; }
@@ -144,7 +153,7 @@ async function refresh() {
       renderStats(stats) +
       '<div class="tkp-card"><h3>Hashtag ve trendler</h3>' + renderTrends(trends) + '</div>' +
       '<div class="tkp-card"><h3>Diğer geliştirmeler</h3>' +
-      '<div class="tkp-status"><b>Topluluk ve gruplar</b><span>Güvenlik düzeltmesi bekliyor</span></div>' +
+      '<div class="tkp-status"><b>Topluluk ve gruplar</b><button class="tkp-action" type="button" data-open-groups>Toplulukları aç</button></div>' +
       '<div class="tkp-status"><b>Canlı yayın</b><span>Yayın sağlayıcısı gerekli</span></div>' +
       '<div class="tkp-status"><b>AI asistanı</b><span>Güvenli AI servis bağlantısı gerekli</span></div>' +
       '<div class="tkp-status"><b>TİKORA Market</b><span>Ürün kataloğu ve satıcı altyapısı gerekli</span></div>' +
@@ -162,6 +171,7 @@ async function refresh() {
 export function initPlatformFeatures(runtime) {
   if (!runtime?.client || !runtime?.user) return;
   activeRuntime = runtime;
+  initCommunityGroups(runtime);
   addStyles();
   if (!ensureScreen()) return;
   if (!initialized) {
