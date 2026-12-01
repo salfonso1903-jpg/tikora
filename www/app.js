@@ -182,7 +182,7 @@ function verifiedBadge(on){return on?'<span class="verifiedBadge" role="img" ari
 const TIKORA_FOUNDER_ID="20dc3e4d-4d5c-463b-95df-4d659bcda82e";
 function founderBadge(id){return String(id||"")===TIKORA_FOUNDER_ID?'<span class="founderBadge" role="img" aria-label="A harfli TIKORA kurucu tacı" title="TIKORA Kurucusu"><svg viewBox="0 0 20 20" width="23px" height="23px" xmlns="http://www.w3.org/2000/svg"><path d="M2 6.5 6 10l4-7 4 7 4-3.5-1.5 9h-13zM4 17h12" fill="#d6a63d" stroke="#805817" stroke-linejoin="round"/><text x="10" y="14.2" text-anchor="middle" font-family="Arial,sans-serif" font-size="7.5" font-weight="900" fill="#38240a" stroke="none">A</text></svg></span>':""}
 function media(p){if(!p.media_url)return "";return p.media_type==="video"?`<video class="postMedia" controls playsinline preload="none" src="${esc(p.media_url)}" data-dblike="${p.id}"></video>`:`<img class="postMedia" loading="lazy" src="${esc(p.media_url)}" data-dblike="${p.id}">`}
-function postCard(p){const avatar=p.profiles?.avatar_url?'<img class="avatarImg" src="'+esc(p.profiles.avatar_url)+'">':'<div class="avatar">'+esc((p.profiles?.username||"?")[0].toUpperCase())+'</div>';const own=user&&p.user_id===user.id;return `<article class="post"><div class="postTop">${avatar}<b class="userLink" data-user="${p.user_id}">@${esc(p.profiles?.username||"kullanici")}</b>${verifiedBadge(p.profiles?.is_verified)}${founderBadge(p.user_id)}</div>${own?`<details class="postMore"><summary aria-label="Gönderi seçenekleri" title="Diğer seçenekler">⋮</summary><div class="postMoreMenu"><button type="button" data-edit-post="${p.id}">Düzenle</button><button type="button" data-archive-post="${p.id}">Arşivle</button><button type="button" data-delete-post="${p.id}">Sil</button></div></details>`:""}${media(p)}<div class="postText">${esc(p.caption||"")}</div><div class="postStats"><button data-likers="${p.id}"><b data-like-count="${p.id}">0</b> beğenme</button><button data-comments="${p.id}"><b data-comment-count="${p.id}">0</b> yorum</button></div><div class="postActions"><button data-like="${p.id}" aria-pressed="false">♡ Beğen</button><button class="postCommentButton" type="button" data-comments="${p.id}" aria-label="Yorum yap" title="Yorum yap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 0 0-7.18 13.05L4 20.5l3.96-1.05A8.5 8.5 0 1 0 12 3.5Z"/><circle class="commentDots" cx="8.5" cy="12" r="1"/><circle class="commentDots" cx="12" cy="12" r="1"/><circle class="commentDots" cx="15.5" cy="12" r="1"/></svg></button><button data-share="${p.id}">↗ Paylaş</button><button data-save="${p.id}">☆ Kaydet</button>${!own?'<button data-report-post="'+p.id+'">Şikâyet et</button>':""}</div></article>`}
+function postCard(p){const avatar=p.profiles?.avatar_url?'<img class="avatarImg" src="'+esc(p.profiles.avatar_url)+'">':'<div class="avatar">'+esc((p.profiles?.username||"?")[0].toUpperCase())+'</div>';const own=user&&p.user_id===user.id;return `<article class="post"><div class="postTop">${avatar}<button type="button" class="userLink" data-user="${p.user_id}">@${esc(p.profiles?.username||"kullanici")}</button>${verifiedBadge(p.profiles?.is_verified)}${founderBadge(p.user_id)}</div>${own?`<details class="postMore"><summary aria-label="Gönderi seçenekleri" title="Diğer seçenekler">⋮</summary><div class="postMoreMenu"><button type="button" data-edit-post="${p.id}">Düzenle</button><button type="button" data-archive-post="${p.id}">Arşivle</button><button type="button" data-delete-post="${p.id}">Sil</button></div></details>`:""}${media(p)}<div class="postText">${esc(p.caption||"")}</div><div class="postStats"><button data-likers="${p.id}"><b data-like-count="${p.id}">0</b> beğenme</button><button data-comments="${p.id}"><b data-comment-count="${p.id}">0</b> yorum</button></div><div class="postActions"><button data-like="${p.id}" aria-pressed="false">♡ Beğen</button><button class="postCommentButton" type="button" data-comments="${p.id}" aria-label="Yorum yap" title="Yorum yap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 0 0-7.18 13.05L4 20.5l3.96-1.05A8.5 8.5 0 1 0 12 3.5Z"/><circle class="commentDots" cx="8.5" cy="12" r="1"/><circle class="commentDots" cx="12" cy="12" r="1"/><circle class="commentDots" cx="15.5" cy="12" r="1"/></svg></button><button data-share="${p.id}">↗ Paylaş</button><button data-save="${p.id}">☆ Kaydet</button>${!own?'<button data-report-post="'+p.id+'">Şikâyet et</button>':""}</div></article>`}
 async function loadFeed(force=false){
  const feedModeKey=String(user?.id||"")+":"+(window.tikoraFeedMode||"forYou")+":"+String(!!userPrefs.following_only)+":"+String(!!userPrefs.hide_suggested_posts);
  if(!force&&$("feed")?.dataset.loaded==="1"&&loadState.feedCacheKey===feedModeKey&&Date.now()-loadState.feedLoadedAt<20000)return;
@@ -300,8 +300,30 @@ async function toggleBlockUser(id,isBlocked){
  else{if(!confirm("Bu hesabı engellemek istiyor musun? Engellendiğinde sana mesaj gönderemez ve akışında görünmez."))return;const {error}=await client.from("blocks").insert({blocker_id:user.id,blocked_id:id});if(error){safeErr(error);return}if(activePeer===id){activePeer=null;if($("chatArea"))$("chatArea").innerHTML=""}toast("Hesap engellendi")}
  await openUser(id);
 }
-async function openUser(id){let {data:p,error}=await client.from("profiles").select("id,username,display_name,bio,is_verified").eq("id",id).maybeSingle();if(error||!p){safeErr(error||{message:"Profil bulunamadı"});return}const blockR=await client.from("blocks").select("id").eq("blocker_id",user.id).eq("blocked_id",id).maybeSingle();if(blockR.error){safeErr(blockR.error);return}let ps=[];if(!blockR.data){const postR=await client.from("posts").select("id,user_id,caption,media_url,media_type,created_at,profiles(username,avatar_url,is_verified)").eq("user_id",id).order("created_at",{ascending:false});if(postR.error){safeErr(postR.error);return}ps=postR.data||[]}const actions=blockR.data?'<button id="blockThis" class="secondary">Engeli kaldır</button>':'<button id="followThis">Takip et / bırak</button><button id="messageThis">Mesaj gönder</button><button id="blockThis" class="secondary">Hesabı engelle</button>';$("searchResults").innerHTML=`<div class="card"><h2>@${esc(p.username)} ${verifiedBadge(p.is_verified)}${founderBadge(p.id)}</h2><p>${esc(p.display_name||"")}</p><p>${esc(p.bio||"")}</p>${actions}<button id="reportThis">Kullanıcıyı şikâyet et</button></div>${ps.map(postCard).join("")}`;
- if($("followThis"))$("followThis").onclick=()=>toggleFollow(id);if($("messageThis"))$("messageThis").onclick=()=>openChat(id);$("blockThis").onclick=()=>toggleBlockUser(id,!!blockR.data);$("reportThis").onclick=()=>reportPost("user",id);bindPostActions()}
+async function openUser(id){
+ if(!id||!user)return;
+ showScreen("explore");
+ $("searchResults").innerHTML='<p class="empty">Profil açılıyor…</p>';
+ const {data:p,error}=await client.from("profiles").select("id,username,display_name,bio,avatar_url,is_verified,is_private").eq("id",id).maybeSingle();
+ if(error||!p){$("searchResults").innerHTML='<p class="empty">Profil bulunamadı.</p>';safeErr(error||{message:"Profil bulunamadı"});return}
+ const [blockR,postsR,followersR,followingR,followR]=await Promise.all([
+  client.from("blocks").select("id").eq("blocker_id",user.id).eq("blocked_id",id).maybeSingle(),
+  client.from("posts").select("id,user_id,caption,media_url,media_type,created_at,profiles(username,avatar_url,is_verified)").eq("user_id",id).order("created_at",{ascending:false}).limit(60),
+  client.from("follows").select("follower_id",{count:"exact",head:true}).eq("following_id",id),
+  client.from("follows").select("following_id",{count:"exact",head:true}).eq("follower_id",id),
+  client.from("follows").select("id").eq("follower_id",user.id).eq("following_id",id).maybeSingle()
+ ]);
+ if(blockR.error||postsR.error||followersR.error||followingR.error||followR.error){safeErr(blockR.error||postsR.error||followersR.error||followingR.error||followR.error);return}
+ if(blockR.data){$("searchResults").innerHTML='<div class="card"><h2>@'+esc(p.username)+'</h2><p>Bu hesabı engelledin.</p><button id="blockThis" class="secondary">Engeli kaldır</button></div>';$("blockThis").onclick=()=>toggleBlockUser(id,true);return}
+ const isFollowing=!!followR.data,isPrivate=!!p.is_private&&!isFollowing&&id!==user.id,rows=isPrivate?[]:(postsR.data||[]);
+ const avatar=p.avatar_url?'<img class="avatarImg" src="'+esc(p.avatar_url)+'" alt="">':'<span class="avatar">'+esc((p.username||"?")[0].toUpperCase())+'</span>';
+ const actions=id===user.id?'':'<button id="followThis">'+(isFollowing?"Takip ediliyor":"Takip et")+'</button><button id="messageThis" class="secondary">Mesaj gönder</button><button id="blockThis" class="secondary">Hesabı engelle</button>';
+ $("searchResults").innerHTML='<section class="otherProfile card"><div class="otherProfileHead">'+avatar+'<div><h2>@'+esc(p.username)+' '+verifiedBadge(p.is_verified)+founderBadge(p.id)+'</h2><b>'+esc(p.display_name||"")+'</b></div></div><p>'+esc(p.bio||"")+'</p><div class="otherProfileStats"><span><b>'+rows.length+'</b> gönderi</span><span><b>'+(followersR.count||0)+'</b> takipçi</span><span><b>'+(followingR.count||0)+'</b> takip</span></div><div class="otherProfileActions">'+actions+'</div>'+(isPrivate?'<p class="empty">Bu hesap gizli. Gönderilerini görmek için takip et.</p>':'')+'</section>'+rows.map(postCard).join("");
+ if($("followThis"))$("followThis").onclick=()=>toggleFollow(id);
+ if($("messageThis"))$("messageThis").onclick=()=>openChat(id);
+ if($("blockThis"))$("blockThis").onclick=()=>toggleBlockUser(id,false);
+ bindPostActions();
+}
 async function loadSettings(){const {data,error}=await client.from("user_settings").select("*").eq("user_id",user.id).maybeSingle();if(error){toast(error.message);return}userPrefs.dark_mode=data?.dark_mode===true;applyUserPrefs(); $("privateAccount").checked=!!(data?.private_account||profile?.is_private);$("allowMessages").checked=data?.allow_messages!==false;$("notificationsEnabled").checked=data?.notifications_enabled!==false;renderSettingsHub()}
 async function loadProfile(){
  const [profileR,followersR,followingR,mineR]=await Promise.all([
@@ -448,39 +470,85 @@ async function sendChatMedia(){const input=$("chatFile"),file=input?.files?.[0];
 async function recordVoiceMessage(){if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast("Bu cihazda ses kaydı desteklenmiyor");return}const btn=$("recordVoice");try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});const recorder=new MediaRecorder(stream);const chunks=[];recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};recorder.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());const blob=new Blob(chunks,{type:recorder.mimeType||"audio/webm"});await uploadChatMedia(new File([blob],`voice-${Date.now()}.webm`,{type:blob.type}),"audio");btn.textContent="🎙"};recorder.start();btn.textContent="■";btn.onclick=()=>recorder.stop();toast("Ses kaydediliyor. Bitirmek için ■ tuşuna bas.")}catch(e){toast("Mikrofon izni verilmedi veya kayıt başlatılamadı")}}
 async function sendChat(){const input=$("chatText"),body=input?.value.trim(),peer=activePeer;if(!body||!peer||!user)return;if(!(await canMessagePeer(peer)))return;const history=$("chatHistory"),btn=$("sendChat");if(!history||btn?.dataset.sending==="1")return;if(btn)btn.dataset.sending="1";const row=document.createElement("div");row.className="dmMessageRow outgoing";row.innerHTML=`<p class="bubble mine">${esc(body)}</p><time>Gönderiliyor…</time>`;history.appendChild(row);history.scrollTop=history.scrollHeight;input.value="";try{const {error}=await client.from("messages").insert({sender_id:user.id,receiver_id:peer,body});if(error)throw error;const time=row.querySelector("time");if(time)time.textContent=new Date().toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});client.from("notifications").insert({user_id:peer,actor_id:user.id,type:"message",reference_id:user.id}).then(x=>{if(x.error)console.warn("Mesaj bildirimi kaydedilemedi:",x.error.message)});refreshNotificationCount()}catch(e){row.remove();input.value=body;safeErr(e)}finally{if(btn)delete btn.dataset.sending}}
 async function loadStories(){
- const {data,error}=await client.from("stories").select("id,user_id,media_url,media_type,expires_at,created_at").gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(50);
+ const {data,error}=await client.from("stories").select("id,user_id,media_url,media_type,expires_at,created_at,text_overlay,music_url,music_name").gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(50);
  if(error){$("storyList").innerHTML="";console.warn("Hikâyeler yüklenemedi",error.message);return}
  const ids=[...new Set((data||[]).map(x=>x.user_id).filter(Boolean))];let people=[];
  if(ids.length){const p=await client.from("profiles").select("id,username,avatar_url").in("id",ids);if(p.error){safeErr(p.error);return}people=p.data||[]}
  const names=Object.fromEntries(people.map(p=>[p.id,p.username]));
- $("storyList").innerHTML=(data||[]).map(item=>'<button class="storyItem" data-story="'+item.id+'">'+(item.media_type==="video"?"▶":"●")+' @'+esc(names[item.user_id]||"kullanıcı")+'</button>').join("");
+ $("storyList").innerHTML=(data||[]).map(item=>'<button type="button" class="storyItem" data-story="'+item.id+'">'+(item.media_type==="video"?"▶":item.media_type==="text"?"Aa":"●")+' @'+esc(names[item.user_id]||"kullanıcı")+'</button>').join("");
  document.querySelectorAll("[data-story]").forEach(b=>b.onclick=()=>viewStory(b.dataset.story));
 }
-async function addStory(){const f=document.createElement("input");f.type="file";f.accept="image/*,video/*";f.onchange=async()=>{let file=f.files[0];if(!file)return;let path="stories/"+user.id+"/"+Date.now()+"."+(file.name.split(".").pop()||"bin");let up=await client.storage.from("media").upload(path,file);if(up.error){safeErr(up.error);return}let url=client.storage.from("media").getPublicUrl(path).data.publicUrl;let r=await client.from("stories").insert({user_id:user.id,media_url:url,media_type:file.type.startsWith("video")?"video":"image",expires_at:new Date(Date.now()+86400000).toISOString()});if(r.error)safeErr(r.error);else{toast("Hikâye paylaşıldı");loadStories()}};f.click()}
-async function canMessagePeer(peer){
- if(!peer||!user)return false;
- const [profileResult,blockResult]=await Promise.all([
-  client.from("profiles").select("allow_messages").eq("id",peer).maybeSingle(),
-  client.from("blocks").select("id").eq("blocker_id",user.id).eq("blocked_id",peer).maybeSingle()
- ]);
- if(profileResult.error){safeErr(profileResult.error);return false}
- if(blockResult.error){safeErr(blockResult.error);return false}
- if(profileResult.data?.allow_messages===false||blockResult.data){toast("Bu hesaba mesaj gönderemezsin. Mesaj izni kapalı veya hesabı engellemişsin.");return false}
- return true;
+async function addStory(){
+ const d=document.createElement("dialog");d.className="storyComposerDialog";
+ d.innerHTML='<form method="dialog" class="storyComposerForm"><div class="storyComposerHead"><button type="button" id="closeStoryComposer" aria-label="Kapat">‹</button><b>Yeni hikâye</b></div><div class="storyComposerBody"><label class="storyFileLabel">Fotoğraf veya video seç<input id="storyMediaInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm"></label><div id="storyPreview" class="storyPreview"><span>Fotoğraf, video veya yalnızca yazı paylaşabilirsin</span></div><label class="storyFieldLabel" for="storyTextInput">Hikâyene yazı ekle</label><textarea id="storyTextInput" maxlength="220" placeholder="Ne düşünüyorsun? (isteğe bağlı)"></textarea><div class="storyEditorTools"><label>Yazı rengi <input id="storyTextColor" type="color" value="#ffffff"></label><label class="storyFileLabel storyMusicLabel">♪ Müzik seç (isteğe bağlı)<input id="storyMusicInput" type="file" accept="audio/mpeg,audio/mp4,audio/aac,audio/wav,audio/x-wav,audio/ogg,audio/webm,audio/x-m4a"></label></div><div id="storyMusicPreview" class="storyMusicPreview"></div><p class="storyComposerHint">Telefonundan müzik dosyası seçip paylaşmadan önce dinleyebilirsin.</p><button type="button" id="publishStory" class="storyPublishButton">Hikâyeyi paylaş</button></div></form>';
+ document.body.appendChild(d);d.showModal();
+ const mediaInput=d.querySelector("#storyMediaInput"),musicInput=d.querySelector("#storyMusicInput"),textInput=d.querySelector("#storyTextInput"),colorInput=d.querySelector("#storyTextColor"),preview=d.querySelector("#storyPreview"),musicPreview=d.querySelector("#storyMusicPreview"),publish=d.querySelector("#publishStory");
+ let mediaPreviewUrl=null,musicPreviewUrl=null;
+ const renderPreview=()=>{
+  preview.innerHTML="";const file=mediaInput.files?.[0];
+  if(file){if(!mediaPreviewUrl)mediaPreviewUrl=URL.createObjectURL(file);const el=document.createElement(file.type.startsWith("video/")?"video":"img");el.src=mediaPreviewUrl;if(el.tagName==="VIDEO"){el.controls=true;el.playsInline=true;el.preload="metadata"}preview.appendChild(el)}
+  else preview.classList.add("storyPreviewTextOnly");
+  const value=textInput.value.trim();if(value){const overlay=document.createElement("div");overlay.className="storyPreviewOverlay";overlay.textContent=value;overlay.style.color=colorInput.value;preview.appendChild(overlay)}
+  if(!file&&!value){const empty=document.createElement("span");empty.textContent="Fotoğraf, video veya yalnızca yazı paylaşabilirsin";preview.appendChild(empty)}
+ };
+ mediaInput.onchange=()=>{if(mediaPreviewUrl){URL.revokeObjectURL(mediaPreviewUrl);mediaPreviewUrl=null}renderPreview()};
+ textInput.oninput=renderPreview;colorInput.oninput=renderPreview;
+ musicInput.onchange=()=>{if(musicPreviewUrl)URL.revokeObjectURL(musicPreviewUrl);musicPreviewUrl=null;musicPreview.innerHTML="";const file=musicInput.files?.[0];if(!file)return;if(!file.type.startsWith("audio/")){toast("Geçerli bir ses dosyası seç");musicInput.value="";return}musicPreviewUrl=URL.createObjectURL(file);const name=document.createElement("p");name.textContent="♪ "+file.name;const audio=document.createElement("audio");audio.controls=true;audio.src=musicPreviewUrl;musicPreview.append(name,audio)};
+ const close=()=>{if(mediaPreviewUrl)URL.revokeObjectURL(mediaPreviewUrl);if(musicPreviewUrl)URL.revokeObjectURL(musicPreviewUrl);d.remove()};
+ d.querySelector("#closeStoryComposer").onclick=()=>d.close();d.addEventListener("close",close);
+ publish.onclick=async()=>{
+  const mediaFile=mediaInput.files?.[0]||null,musicFile=musicInput.files?.[0]||null,overlay=textInput.value.trim(),color=colorInput.value;
+  if(!mediaFile&&!overlay){toast("Bir fotoğraf, video veya hikâye yazısı ekle");return}
+  if(mediaFile&&mediaFile.size>100*1024*1024){toast("Medya dosyası 100 MB sınırını aşıyor");return}
+  if(musicFile&&musicFile.size>20*1024*1024){toast("Müzik dosyası 20 MB sınırını aşıyor");return}
+  if(musicFile&&!musicFile.type.startsWith("audio/")){toast("Desteklenen bir ses dosyası seç");return}
+  publish.disabled=true;publish.textContent="Yükleniyor…";const stamp=Date.now();let mediaPath=null,musicPath=null,mediaUrl="",musicUrl="";
+  try{
+   if(mediaFile){const ext=(mediaFile.name.split(".").pop()||"bin").toLowerCase();mediaPath=user.id+"/stories/"+stamp+"-media."+ext;const up=await client.storage.from("media").upload(mediaPath,mediaFile,{contentType:mediaFile.type,upsert:false});if(up.error)throw up.error;mediaUrl=client.storage.from("media").getPublicUrl(mediaPath).data.publicUrl}
+   if(musicFile){const ext=(musicFile.name.split(".").pop()||"mp3").toLowerCase();musicPath=user.id+"/stories/"+stamp+"-music."+ext;const up=await client.storage.from("media").upload(musicPath,musicFile,{contentType:musicFile.type,upsert:false});if(up.error)throw up.error;musicUrl=client.storage.from("media").getPublicUrl(musicPath).data.publicUrl}
+   const payload={user_id:user.id,media_url:mediaUrl,media_type:mediaFile?(mediaFile.type.startsWith("video/")?"video":"image"):"text",expires_at:new Date(Date.now()+86400000).toISOString(),text_overlay:overlay||null,text_color:color,music_url:musicUrl||null,music_name:musicFile?.name||null};
+   const result=await client.from("stories").insert(payload);if(result.error)throw result.error;toast("Hikâyen paylaşıldı");d.close();loadStories();
+  }catch(e){if(mediaPath)await client.storage.from("media").remove([mediaPath]).catch(()=>{});if(musicPath)await client.storage.from("media").remove([musicPath]).catch(()=>{});safeErr(e);publish.disabled=false;publish.textContent="Tekrar dene"}
+ };
 }
 async function viewStory(id){
- const {data:s,error}=await client.from("stories").select("*").eq("id",id).single();
- if(error){safeErr(error);return}
- const {data:storyProfile,error:profileError}=await client.from("profiles").select("username,avatar_url,allow_story_replies").eq("id",s.user_id).maybeSingle();
- if(profileError){safeErr(profileError);return}
+ const {data:s,error}=await client.from("stories").select("*").eq("id",id).single();if(error){safeErr(error);return}
+ const {data:storyProfile,error:profileError}=await client.from("profiles").select("username,avatar_url,allow_story_replies").eq("id",s.user_id).maybeSingle();if(profileError){safeErr(profileError);return}
  await client.from("story_views").upsert({story_id:id,viewer_id:user.id},{onConflict:"story_id,viewer_id"});
  const canReply=s.user_id!==user.id&&storyProfile?.allow_story_replies!==false;
- const d=document.createElement("dialog");
- d.innerHTML='<form method="dialog"><h3>@'+esc(storyProfile?.username||"kullanıcı")+'</h3>'+(s.media_type==="video"?'<video controls autoplay playsinline src="'+esc(s.media_url)+'" style="width:100%"></video>':'<img src="'+esc(s.media_url)+'" style="width:100%">')+(canReply?'<input id="storyReply" placeholder="Hikâyeye yanıt ver..."><button type="button" id="sendStoryReply">Gönder</button>':'')+(s.user_id===user.id?'<button type="button" id="deleteStory">Hikâyeyi sil</button>':'')+'<button>Kapat</button></form>';
- document.body.appendChild(d);d.showModal();
+ const [likesResult,mineLikeResult,commentsResult]=await Promise.all([
+  client.from("story_likes").select("user_id").eq("story_id",id),
+  client.from("story_likes").select("id").eq("story_id",id).eq("user_id",user.id).maybeSingle(),
+  client.from("story_comments").select("id,user_id,body,created_at").eq("story_id",id).order("created_at",{ascending:true}).limit(100)
+ ]);
+ if(likesResult.error||mineLikeResult.error||commentsResult.error){safeErr(likesResult.error||mineLikeResult.error||commentsResult.error);return}
+ const commentRows=commentsResult.data||[],commentIds=[...new Set(commentRows.map(x=>x.user_id))];let commentPeople=[];
+ if(commentIds.length){const people=await client.from("profiles").select("id,username").in("id",commentIds);if(people.error){safeErr(people.error);return}commentPeople=people.data||[]}
+ const commentNames=Object.fromEntries(commentPeople.map(p=>[p.id,p.username])),liked=!!mineLikeResult.data,likeCount=(likesResult.data||[]).length;
+ const mediaMarkup=s.media_type==="video"&&s.media_url?'<video controls autoplay playsinline preload="metadata" src="'+esc(s.media_url)+'"></video>':s.media_type==="image"&&s.media_url?'<img src="'+esc(s.media_url)+'" alt="Hikâye">':'';
+ const overlayMarkup=s.text_overlay?'<div class="storyViewerOverlay" style="color:'+esc(s.text_color||"#ffffff")+'">'+esc(s.text_overlay).replace(/\n/g,"<br>")+'</div>':'';
+ const musicMarkup=s.music_url?'<div class="storyViewerMusic">♪ '+esc(s.music_name||"Hikâye müziği")+'<audio controls preload="none" src="'+esc(s.music_url)+'"></audio></div>':'';
+ const commentMarkup=commentRows.map(c=>'<div class="storyCommentRow"><b>@'+esc(commentNames[c.user_id]||"kullanıcı")+'</b><span>'+esc(c.body)+'</span></div>').join("")||'<p class="storyCommentsEmpty">Henüz yorum yok.</p>';
+ const d=document.createElement("dialog");d.className="storyViewerDialog";
+ d.innerHTML='<div class="storyViewerHead"><b>@'+esc(storyProfile?.username||"kullanıcı")+'</b><button type="button" id="closeStoryViewer">×</button></div><div class="storyViewerStage">'+mediaMarkup+overlayMarkup+'</div>'+musicMarkup+'<div class="storyViewerEngagement"><button type="button" id="storyLikeButton" aria-pressed="'+String(liked)+'">'+(liked?"♥ Beğenildi":"♡ Beğen")+'</button><span id="storyLikeCount">'+likeCount+' beğeni</span>'+(s.user_id===user.id?'<button type="button" id="deleteStory">Hikâyeyi sil</button>':'')+'</div><section class="storyViewerComments"><div id="storyCommentsList">'+commentMarkup+'</div><div class="storyCommentComposer"><input id="newStoryComment" maxlength="1000" placeholder="Yorum yaz…"><button type="button" id="sendStoryComment">Gönder</button></div>'+(canReply?'<div class="storyReplyComposer"><input id="storyReply" placeholder="Özel mesajla yanıt ver…"><button type="button" id="sendStoryReply">Mesaj</button></div>':'')+'</section>';
+ document.body.appendChild(d);d.showModal();d.querySelector("#closeStoryViewer").onclick=()=>d.close();
+ d.querySelector("#storyLikeButton").onclick=async()=>{
+  const button=d.querySelector("#storyLikeButton");button.disabled=true;const wasOn=button.getAttribute("aria-pressed")==="true";
+  const result=wasOn?await client.from("story_likes").delete().eq("story_id",id).eq("user_id",user.id):await client.from("story_likes").insert({story_id:id,user_id:user.id});
+  button.disabled=false;if(result.error){safeErr(result.error);return}
+  const next=!wasOn;button.setAttribute("aria-pressed",String(next));button.textContent=next?"♥ Beğenildi":"♡ Beğen";
+  d.querySelector("#storyLikeCount").textContent=Math.max(0,likeCount+(next?1:-1))+" beğeni";toast(next?"Hikâye beğenildi":"Beğeni kaldırıldı");
+ };
+ d.querySelector("#sendStoryComment").onclick=async()=>{
+  const input=d.querySelector("#newStoryComment"),body=input.value.trim();if(!body)return;const button=d.querySelector("#sendStoryComment");button.disabled=true;
+  const result=await client.from("story_comments").insert({story_id:id,user_id:user.id,body});button.disabled=false;if(result.error){safeErr(result.error);return}
+  const list=d.querySelector("#storyCommentsList"),empty=list.querySelector(".storyCommentsEmpty");if(empty)empty.remove();
+  const row=document.createElement("div");row.className="storyCommentRow";const author=document.createElement("b");author.textContent="@"+(profile?.username||"sen");const content=document.createElement("span");content.textContent=body;row.append(author,content);list.appendChild(row);input.value="";toast("Yorumun paylaşıldı");
+ };
  const reply=d.querySelector("#sendStoryReply");
- if(reply)reply.onclick=async()=>{const body=d.querySelector("#storyReply").value.trim();if(!body)return;if(!(await canMessagePeer(s.user_id)))return;const r=await client.from("messages").insert({sender_id:user.id,receiver_id:s.user_id,body:"Hikâyeye yanıt: "+body});if(r.error)safeErr(r.error);else{toast("Hikâye yanıtın gönderildi");d.close()}};
- const del=d.querySelector("#deleteStory");if(del)del.onclick=async()=>{if(!confirm("Hikâyeyi silmek istiyor musun?"))return;const r=await client.from("stories").delete().eq("id",id).eq("user_id",user.id);if(r.error)safeErr(r.error);else{toast("Hikâye silindi");d.close();loadStories()}};
+ if(reply)reply.onclick=async()=>{const body=d.querySelector("#storyReply").value.trim();if(!body)return;if(!(await canMessagePeer(s.user_id)))return;const r=await client.from("messages").insert({sender_id:user.id,receiver_id:s.user_id,body:"Hikâyeye yanıt: "+body});if(r.error)safeErr(r.error);else{toast("Hikâye yanıtın gönderildi");d.querySelector("#storyReply").value=""}};
+ const del=d.querySelector("#deleteStory");
+ if(del)del.onclick=async()=>{if(!confirm("Hikâyeyi silmek istiyor musun?"))return;const r=await client.from("stories").delete().eq("id",id).eq("user_id",user.id);if(r.error)safeErr(r.error);else{toast("Hikâye silindi");d.close();loadStories()}};
  d.addEventListener("close",()=>d.remove());
 }
 function setAuthMode(mode){const register=mode==="register";$("usernameField").hidden=!register;$("signIn").hidden=register;$("resetPassword").hidden=register;$("signUp").hidden=!register;$("emailOtpPanel").hidden=true;$("emailOtp").value="";$("authIdentifierLabel").textContent=register?"E-posta adresi":"Kullanıcı adı";$("email").type=register?"email":"text";$("email").placeholder=register?"ornek@mail.com":"Kullanıcı adını gir";$("email").autocomplete=register?"email":"username";$("showLogin").classList.toggle("authModeActive",!register);$("showRegister").classList.toggle("authModeActive",register);$("showLogin").classList.toggle("secondary",register);$("showRegister").classList.toggle("secondary",!register);$("password").autocomplete=register?"new-password":"current-password";$("authMsg").textContent=register?"E-posta, şifre ve kullanıcı adını gir. E-postana doğrulama kodu göndereceğiz.":"Kullanıcı adın ve şifrenle giriş yap."}
