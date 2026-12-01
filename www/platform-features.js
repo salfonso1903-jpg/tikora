@@ -24,6 +24,11 @@ function addStyles() {
     .tkp-group-action { flex-shrink:0; }
     .tkp-secondary { border:1px solid #d0d5dd; border-radius:10px; padding:8px 11px; background:#fff; color:#30343a; font-weight:700; }
     #tkp-groups input,#tkp-groups textarea { display:block; width:100%; box-sizing:border-box; margin:6px 0 12px; padding:11px; border:1px solid #d0d5dd; border-radius:10px; background:#fff; color:#202124; font:inherit; }
+    .tkp-group-message { padding:9px 0; border-bottom:1px solid var(--border,#eee); overflow-wrap:anywhere; }
+    .tkp-group-message p { margin:5px 0; }
+    #tkp-group-message-form { display:flex; gap:8px; align-items:center; }
+    #tkp-group-message-form input { flex:1; min-width:0; margin:8px 0 0; }
+    #tkp-group-message-form button { flex-shrink:0; }
     .tkp-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }
     .tkp-head h2 { margin:0; font-size:22px; color:#202124!important; }
     .tkp-muted { color:#62676f!important; font-size:13px; }
