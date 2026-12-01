@@ -40,16 +40,19 @@ function chatBodyHtml(body){const m=String(body||"").match(/^\[TIKORA_MEDIA:(ima
 function toast(s){$("toast").textContent=s;$("toast").style.display="block";setTimeout(()=>$("toast").style.display="none",3000)}
 const TIKORA_PUBLIC_URL="tikora://invite";
 async function copyTikoraInviteLink(){
- try{await Clipboard.write({string:TIKORA_PUBLIC_URL});toast("TIKORA bağlantısı kopyalandı");return true}
- catch(nativeError){
-  try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(TIKORA_PUBLIC_URL);toast("TIKORA bağlantısı kopyalandı");return true}}catch(webError){}
-  try{const field=document.createElement("textarea");field.value=TIKORA_PUBLIC_URL;field.setAttribute("readonly","");field.style.cssText="position:fixed;left:-9999px;top:0;opacity:0";document.body.appendChild(field);field.select();field.setSelectionRange(0,field.value.length);const copied=document.execCommand("copy");field.remove();if(copied){toast("TIKORA bağlantısı kopyalandı");return true}}catch(fallbackError){}
-  toast("Bağlantı kopyalanamadı. Tekrar dene.");return false
- }
+ const value=TIKORA_PUBLIC_URL;
+ try{await Clipboard.write({string:value});toast("TIKORA bağlantısı kopyalandı");return true}catch(nativeError){}
+ try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(value);toast("TIKORA bağlantısı kopyalandı");return true}}catch(webError){}
+ let field;
+ try{field=document.createElement("textarea");field.value=value;field.setAttribute("readonly","");field.setAttribute("aria-hidden","true");field.style.cssText="position:fixed;left:8px;top:8px;width:2px;height:2px;opacity:.01;z-index:2147483647;font-size:16px";document.body.appendChild(field);field.focus();field.select();field.setSelectionRange(0,value.length);if(document.execCommand("copy")){toast("TIKORA bağlantısı kopyalandı");return true}}catch(fallbackError){}
+ finally{if(field?.parentNode)field.parentNode.removeChild(field)}
+ toast("Bağlantı kopyalanamadı. Telefonun pano iznini kontrol et.");return false;
 }
 async function shareTikoraInviteLink(){
- try{await Share.share({title:"TIKORA",text:"TIKORA'ya katıl! Arkadaşlarınla paylaş.",url:TIKORA_PUBLIC_URL,dialogTitle:"TIKORA'yı paylaş"})}
- catch(shareError){if(shareError?.name==="AbortError"||/cancel/i.test(String(shareError?.message||"")))return;const copied=await copyTikoraInviteLink();if(copied)toast("Paylaşım açılamadı; bağlantı kopyalandı.")}
+ const data={title:"TIKORA",text:"TIKORA'ya katıl! Uygulamayı açmak için: "+TIKORA_PUBLIC_URL,url:TIKORA_PUBLIC_URL};
+ try{await Share.share({...data,dialogTitle:"TIKORA'yı paylaş"});return}catch(nativeError){if(nativeError?.name==="AbortError"||/cancel/i.test(String(nativeError?.message||""))){toast("Paylaşım iptal edildi");return}}
+ try{if(navigator.share){await navigator.share(data);return}}catch(webError){if(webError?.name==="AbortError"||/cancel/i.test(String(webError?.message||""))){toast("Paylaşım iptal edildi");return}}
+ const copied=await copyTikoraInviteLink();if(copied)toast("Paylaşım menüsü açılamadı; bağlantı panoya kopyalandı.");
 }
 function authView(on){document.body.classList.toggle("signed-out",!on);$("auth").hidden=on;$("app").hidden=!on;$("nav").hidden=!on;if(on)initTikoraBackNavigation()}
 function showScreen(name,opts={}){if(!opts.fromPop&&window.tikoraBackReady&&name!==window.tikoraCurrentScreen){history.pushState({tikoraScreen:name},"","#"+name)}window.tikoraCurrentScreen=name;document.querySelectorAll(".screen").forEach(x=>x.hidden=x.id!==name);document.body.classList.toggle("screen-home",name==="home");document.body.classList.toggle("screen-profile",name==="profile");document.querySelectorAll("nav button").forEach(b=>b.style.color="#262626");if(name==="home")loadFeed();if(name==="reels")loadVideos();if(name==="explore"){if($("search"))$("search").value="";if($("searchResults"))$("searchResults").innerHTML=""}if(name==="messages"&&!opts.skipInbox)loadInbox();if(name==="notifications")loadNotifications();if(name==="profile"&&!opts.skipProfile)loadProfile();if(name==="settings")loadSettings()}
@@ -952,13 +955,13 @@ async function openSettingsItem(id){
  }
  if(id==="crossShare"){settingsToggle(d,"allow_external_share","TIKORA gönderilerini dış uygulamalarla paylaşmaya izin ver");settingsInfo(d,"Paylaşım, cihazının desteklediği paylaşım menüsü üzerinden yapılır.");return}
  if(id==="invite"){
-  settingsInfo(d,"TIKORA'yı arkadaşlarınla paylaş. Bağlantıyı açan kişiler TIKORA'nın internet sayfasına ulaşabilir.");
+  settingsInfo(d,"TIKORA'yı arkadaşlarınla paylaş. Bağlantı, TIKORA yüklü Android telefonlarda uygulamayı açar.");
   const linkCard=document.createElement("div");linkCard.className="inviteLinkCard";
-  const linkLabel=document.createElement("b");linkLabel.textContent="TIKORA bağlantısı";
-  const link=document.createElement("a");link.className="invitePublicLink";link.href=TIKORA_PUBLIC_URL;link.target="_blank";link.rel="noopener noreferrer";link.textContent=TIKORA_PUBLIC_URL;
+  const linkLabel=document.createElement("b");linkLabel.textContent="TIKORA uygulama bağlantısı";
+  const link=document.createElement("span");link.className="invitePublicLink";link.textContent=TIKORA_PUBLIC_URL;
   linkCard.append(linkLabel,link);body.appendChild(linkCard);
-  addButton("TIKORA bağlantısını paylaş",shareTikoraInviteLink);
-  addButton("Bağlantıyı kopyala",copyTikoraInviteLink,"settingsSecondary");return
+  addButton("TIKORA bağlantısını paylaş",()=>shareTikoraInviteLink().catch(error=>toast("Paylaşım açılamadı: "+(error?.message||"Tekrar dene"))));
+  addButton("Bağlantıyı kopyala",()=>copyTikoraInviteLink().catch(error=>toast("Kopyalama başarısız: "+(error?.message||"Tekrar dene"))),"settingsSecondary");return
  }
  if(id==="downloads"||id==="privacyCenter"){
   settingsInfo(d,"TIKORA hesabındaki verilerinin JSON yedeğini cihazına indirebilirsin. Bu işlem sunucudaki verileri silmez.");
