@@ -38,7 +38,7 @@ window.tikoraFeedMode=window.tikoraFeedMode||"forYou";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function chatBodyHtml(body){const m=String(body||"").match(/^\[TIKORA_MEDIA:(image|video|audio)\](https?:\/\/\S+)$/);if(!m)return esc(body).replace(/\n/g,"<br>");const url=esc(m[2]);return m[1]==="image"?`<img class="dmMedia" src="${url}" alt="Paylaşılan fotoğraf">`:m[1]==="video"?`<video class="dmMedia" controls playsinline src="${url}"></video>`:`<audio controls src="${url}"></audio>`;}
 function toast(s){$("toast").textContent=s;$("toast").style.display="block";setTimeout(()=>$("toast").style.display="none",3000)}
-const TIKORA_PUBLIC_URL="https://tikora-upl0.netlify.app";
+const TIKORA_PUBLIC_URL="tikora://invite";
 async function copyTikoraInviteLink(){
  try{await Clipboard.write({string:TIKORA_PUBLIC_URL});toast("TIKORA bağlantısı kopyalandı");return true}
  catch(nativeError){
