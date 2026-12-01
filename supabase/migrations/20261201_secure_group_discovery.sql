@@ -19,7 +19,7 @@ create policy tikora_group_members_read_self
   using (user_id = auth.uid());
 create policy tikora_group_members_join_self
   on public.group_members for insert to authenticated
-  with check (user_id = auth.uid());
+  with check (user_id = auth.uid() and role = 'member');
 create policy tikora_group_members_leave_self
   on public.group_members for delete to authenticated
   using (user_id = auth.uid());
