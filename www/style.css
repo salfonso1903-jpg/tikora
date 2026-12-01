@@ -1036,3 +1036,21 @@ body.screen-profile>header #feedModeMenu .feedMenuIcon{
  font:400 24px/1 Arial,sans-serif!important;
  color:#262626!important;
 }
+
+
+/* TIKORA invite screen: show the real public URL and clear action context */
+.inviteLinkCard{
+ display:flex!important;flex-direction:column!important;gap:9px!important;
+ margin:14px 0 18px!important;padding:16px!important;
+ border:1px solid #34313f!important;border-radius:14px!important;
+ background:#211d2b!important;color:#f5f3fa!important;
+}
+.inviteLinkCard>b{font-size:14px!important;font-weight:700!important;color:#d9d2e8!important}
+.invitePublicLink{
+ display:block!important;max-width:100%!important;overflow-wrap:anywhere!important;
+ color:#b99aff!important;font-size:15px!important;line-height:1.45!important;
+ text-decoration:underline!important;
+}
+.settingsDetailBody .settingsInfo{line-height:1.55!important}
+.settingsDetailBody .settingsSave,
+.settingsDetailBody .settingsSecondary{min-height:52px!important;margin:10px 0!important}
