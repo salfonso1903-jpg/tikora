@@ -1218,3 +1218,21 @@ body.screen-profile>header #addBtn svg{stroke:#171717!important;stroke-width:2.4
 .instagramStoryPicker .igMusicInfo b{color:#fff!important}
 .instagramStoryPicker .igMusicRow{border-bottom:1px solid #ffffff14}
 .instagramStoryPicker .igMusicActions button{min-width:36px}
+
+
+/* Fix 1: keep the centered account username readable in dark mode. */
+body.tikora-dark-mode.screen-home>header #profileTopIdentity,
+body.tikora-dark-mode.screen-home>header #profileTopIdentity b,
+body.tikora-dark-mode.screen-home>header #profileTopIdentity .profileTopChevron{
+  color:#f5f5f7!important;
+  opacity:1!important;
+  visibility:visible!important;
+  text-shadow:none!important;
+}
+body.tikora-dark-mode.screen-home>header #profileTopIdentity{
+  z-index:6!important;
+  max-width:calc(100% - 112px)!important;
+}
+body.tikora-dark-mode.screen-home>header #profileTopIdentity b{
+  max-width:100%!important;
+}
