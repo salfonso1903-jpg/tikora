@@ -763,15 +763,14 @@ async function openSettingsItem(id){
  }
  if(id==="subscriptions"){
   settingsInfo(d,"Mevcut hesap planın: Ücretsiz TIKORA hesabı.");
-  settingsInfo(d,"Uygulama içi abonelik ve ödeme sistemi henüz etkin değil. if(id==="invite"){
-  settingsInfo(d,"TIKORA'yı arkadaşlarınla paylaş. Bağlantıyı açan kişiler TIKORA'nın internet sayfasına ulaşabilir.");
-  const linkCard=document.createElement("div");linkCard.className="inviteLinkCard";
-  const linkLabel=document.createElement("b");linkLabel.textContent="TIKORA bağlantısı";
-  const link=document.createElement("a");link.className="invitePublicLink";link.href=TIKORA_PUBLIC_URL;link.target="_blank";link.rel="noopener noreferrer";link.textContent=TIKORA_PUBLIC_URL;
-  linkCard.append(linkLabel,link);body.appendChild(linkCard);
-  addButton("TIKORA bağlantısını paylaş",shareTikoraInviteLink);
-  addButton("Bağlantıyı kopyala",copyTikoraInviteLink,"settingsSecondary");return
- }("id",{count:"exact",head:true}).eq("user_id",user.id)]);
+  settingsInfo(d,"Uygulama içi abonelik ve ödeme sistemi henüz etkin değil. Bu nedenle burada ücret alınmaz.");return
+ }
+ if(id==="orders"){
+  settingsInfo(d,"TIKORA'da şu anda sipariş veya uygulama içi satın alma özelliği bulunmuyor.");
+  settingsInfo(d,"Satın alma sistemi etkin olmadığından gösterilecek bir sipariş geçmişi yok.");return
+ }
+ if(id==="activity"){
+  const r=await Promise.all([client.from("posts").select("id",{count:"exact",head:true}).eq("user_id",user.id),client.from("likes").select("id",{count:"exact",head:true}).eq("user_id",user.id),client.from("comments").select("id",{count:"exact",head:true}).eq("user_id",user.id)]);
   settingsInfo(d,"Gönderilerin: "+(r[0].count||0));settingsInfo(d,"Beğendiğin gönderiler: "+(r[1].count||0));settingsInfo(d,"Yaptığın yorumlar: "+(r[2].count||0));return
  }
  if(id==="friendsActivity"){
@@ -782,8 +781,13 @@ async function openSettingsItem(id){
  }
  if(id==="crossShare"){settingsToggle(d,"allow_external_share","TIKORA gönderilerini dış uygulamalarla paylaşmaya izin ver");settingsInfo(d,"Paylaşım, cihazının desteklediği paylaşım menüsü üzerinden yapılır.");return}
  if(id==="invite"){
-  addButton("TIKORA bağlantısını paylaş",async()=>{try{if(navigator.share)await navigator.share({title:"TIKORA",url:location.origin});else{await navigator.clipboard.writeText(location.origin);toast("Bağlantı kopyalandı")}}catch(e){if(e.name!=="AbortError")toast("Bağlantı paylaşılamadı")}});
-  addButton("Bağlantıyı kopyala",async()=>{try{await navigator.clipboard.writeText(location.origin);toast("Bağlantı kopyalandı")}catch(e){toast("Bağlantı kopyalanamadı")}},"settingsSecondary");return
+  settingsInfo(d,"TIKORA'yı arkadaşlarınla paylaş. Bağlantıyı açan kişiler TIKORA'nın internet sayfasına ulaşabilir.");
+  const linkCard=document.createElement("div");linkCard.className="inviteLinkCard";
+  const linkLabel=document.createElement("b");linkLabel.textContent="TIKORA bağlantısı";
+  const link=document.createElement("a");link.className="invitePublicLink";link.href=TIKORA_PUBLIC_URL;link.target="_blank";link.rel="noopener noreferrer";link.textContent=TIKORA_PUBLIC_URL;
+  linkCard.append(linkLabel,link);body.appendChild(linkCard);
+  addButton("TIKORA bağlantısını paylaş",shareTikoraInviteLink);
+  addButton("Bağlantıyı kopyala",copyTikoraInviteLink,"settingsSecondary");return
  }
  if(id==="downloads"||id==="privacyCenter"){
   settingsInfo(d,"TIKORA hesabındaki verilerinin JSON yedeğini cihazına indirebilirsin. Bu işlem sunucudaki verileri silmez.");
