@@ -1162,3 +1162,49 @@ body.screen-profile>header #addBtn svg{stroke:#171717!important;stroke-width:2.4
 }
 
 .storyMusicCatalog{width:100%;background:#10271e;border:1px solid #365447;border-radius:14px;padding:12px;margin:10px 0}.storyMusicCatalog>b{display:block;margin-bottom:9px}.storyMusicSearch{display:flex;gap:8px;align-items:center}.storyMusicSearch input{flex:1;min-width:0;margin:0}.storyMusicSearch button{white-space:nowrap;padding:10px 13px;font-size:14px}.storyMusicResults{display:grid;gap:8px;margin-top:10px;max-height:230px;overflow:auto}.storyMusicResult{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;align-items:center;padding:9px;background:#1a3027;border-radius:10px}.storyMusicResult>b{min-width:0;overflow-wrap:anywhere;font-size:13px}.storyMusicResult>small{grid-column:1;overflow-wrap:anywhere}.storyMusicResult>button{grid-column:2;grid-row:1/3;padding:8px 11px;font-size:13px}.storyMusicPreview p{overflow-wrap:anywhere;font-size:13px}.storyMusicPreview audio{width:100%;max-width:100%}
+
+
+/* Story creation: Instagram-inspired full-screen media picker and music bottom sheet */
+.storyComposerDialog.instagramStoryPicker{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:#000!important;color:#fff!important;overflow:hidden!important}
+.instagramStoryPicker::backdrop{background:#000!important}
+.instagramStoryPicker .igStoryTop{height:calc(62px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 20px 0;display:grid;grid-template-columns:48px 1fr 48px;align-items:center;text-align:center;background:#000;color:#fff}
+.instagramStoryPicker .igStoryTop b{font-size:19px;font-weight:700}
+.instagramStoryPicker .igStoryTop button{background:transparent!important;color:#fff!important;font-size:34px!important;padding:0!important}
+.igStoryShortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:18px 9px 20px}
+.igStoryShortcuts button{height:116px;border-radius:19px;background:#191919!important;color:#fff!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;font-size:16px;font-weight:500}
+.igStoryShortcuts button span{font-size:33px}
+.igGalleryHead{height:66px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;background:#000}
+.igGalleryHead b{font-size:19px;font-weight:650}
+.igGalleryHead button{background:#202020!important;color:#fff!important;border-radius:30px!important;padding:10px 18px!important}
+.igGalleryNotice{padding:14px 22px;border-top:1px solid #333;color:#aaa;font-size:13px;line-height:1.4}
+.igGalleryGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;overflow:auto;max-height:calc(100dvh - 310px);background:#111}
+.igCameraTile,.igPickTile{min-height:180px;background:#191d1e!important;color:#fff!important;border-radius:0!important;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px}
+.igCameraTile{font-size:42px!important}
+.igPickTile span{font-size:34px}.igPickTile b{font-size:14px}.igPickTile small{font-size:11px;color:#aaa}
+.igSelectedMedia{position:relative;padding:0!important;min-width:0;min-height:150px;border-radius:0!important;background:#222!important;overflow:hidden}
+.igSelectedMedia img,.igSelectedMedia video{width:100%;height:100%;min-height:150px;max-height:220px;object-fit:cover}
+.igSelectedMedia>span{position:absolute;right:7px;top:7px;width:24px;height:24px;border-radius:50%;background:#168cff;color:white;z-index:1}
+.igStoryEditor{height:calc(100dvh - 62px - env(safe-area-inset-top));overflow:auto;padding:8px 16px calc(22px + env(safe-area-inset-bottom));background:#000}
+.igStoryEditorTop{display:flex;align-items:center;gap:16px;padding:8px 0}.igStoryEditorTop button{font-size:28px;background:transparent;color:#fff}
+.igStoryEditor .storyPreview{min-height:260px;max-height:54dvh;margin:8px 0;background:#151515;border-radius:12px}
+.igStoryEditor .storyPreview>img,.igStoryEditor .storyPreview>video{max-height:54dvh;object-fit:contain}
+.igStoryEditor textarea{width:100%;background:#222!important;color:#fff!important;border:1px solid #444!important;border-radius:10px!important}
+.igStoryEditor .storyEditorTools{justify-content:flex-start}
+.igChangeMusic{width:100%;margin:10px 0;background:#242424!important;color:#fff!important;border-radius:10px!important;padding:13px!important}
+.igStoryEditor .storyPublishButton{background:#168cff!important;color:white!important;border-radius:10px!important}
+.igMusicSheet{position:absolute;z-index:10;left:0;right:0;bottom:0;height:min(82dvh,780px);padding:9px 18px calc(14px + env(safe-area-inset-bottom));background:#222326;color:#fff;border-radius:30px 30px 0 0;box-shadow:0 -8px 35px #0008;display:flex;flex-direction:column}
+.igMusicSheet[hidden]{display:none!important}
+.igMusicHandle{width:60px;height:4px;border-radius:5px;background:#aaa;margin:0 auto 22px}
+.igMusicSearch{height:52px;flex:0 0 52px;display:flex;align-items:center;gap:12px;background:#34363a;border-radius:13px;padding:0 14px}
+.igMusicSearch span{font-size:28px;color:#bbb}.igMusicSearch input{flex:1;min-width:0;background:transparent!important;border:0!important;outline:0!important;color:#fff!important;font-size:17px!important;margin:0!important}
+.igMusicTabs{display:flex;gap:8px;overflow-x:auto;padding:18px 0 14px;flex:0 0 auto}
+.igMusicTabs button{white-space:nowrap;border-radius:10px!important;background:#292a2e!important;color:#fff!important;padding:11px 17px!important}
+.igMusicTabs button.active{background:#fff!important;color:#151515!important}
+.igMusicResults{overflow:auto;flex:1;min-height:0}
+.igMusicHint{padding:12px 4px;color:#aaa;font-size:14px}
+.igMusicRow{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0}
+.igMusicCover{width:58px;height:58px;border-radius:8px;background:linear-gradient(135deg,#34363a,#555);display:grid;place-items:center;font-size:25px}
+.igMusicInfo{display:flex;flex-direction:column;gap:5px;min-width:0}.igMusicInfo b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.igMusicInfo small{font-size:13px;color:#aaa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.igMusicActions{display:flex;gap:5px}.igMusicActions button{background:transparent!important;color:#fff!important;padding:8px!important;font-size:14px!important}
+.igMusicDone{width:100%;flex:0 0 auto;margin-top:10px;background:#fff!important;color:#111!important;border-radius:12px!important;padding:13px!important}
+@media(max-width:390px){.igStoryShortcuts{gap:8px}.igStoryShortcuts button{height:104px;font-size:14px}.igMusicRow{grid-template-columns:50px minmax(0,1fr) auto;gap:9px}.igMusicCover{width:50px;height:50px}}
