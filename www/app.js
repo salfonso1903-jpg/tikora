@@ -1,5 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { App } from "@capacitor/app";
+import { Share } from "@capacitor/share";
+import { Clipboard } from "@capacitor/clipboard";
 const cfg=window.TIKORA_CONFIG||{};
 if(!cfg.supabaseUrl || !cfg.supabaseAnonKey) {
   document.addEventListener("DOMContentLoaded",()=>{const a=document.getElementById("authMsg");if(a)a.textContent="Supabase ayarı bulunamadı. www/config.js dosyasını kontrol edin.";});
@@ -36,6 +38,19 @@ window.tikoraFeedMode=window.tikoraFeedMode||"forYou";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function chatBodyHtml(body){const m=String(body||"").match(/^\[TIKORA_MEDIA:(image|video|audio)\](https?:\/\/\S+)$/);if(!m)return esc(body).replace(/\n/g,"<br>");const url=esc(m[2]);return m[1]==="image"?`<img class="dmMedia" src="${url}" alt="Paylaşılan fotoğraf">`:m[1]==="video"?`<video class="dmMedia" controls playsinline src="${url}"></video>`:`<audio controls src="${url}"></audio>`;}
 function toast(s){$("toast").textContent=s;$("toast").style.display="block";setTimeout(()=>$("toast").style.display="none",3000)}
+const TIKORA_PUBLIC_URL="https://tikora-upl0.netlify.app";
+async function copyTikoraInviteLink(){
+ try{await Clipboard.write({string:TIKORA_PUBLIC_URL});toast("TIKORA bağlantısı kopyalandı");return true}
+ catch(nativeError){
+  try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(TIKORA_PUBLIC_URL);toast("TIKORA bağlantısı kopyalandı");return true}}catch(webError){}
+  try{const field=document.createElement("textarea");field.value=TIKORA_PUBLIC_URL;field.setAttribute("readonly","");field.style.cssText="position:fixed;left:-9999px;top:0;opacity:0";document.body.appendChild(field);field.select();field.setSelectionRange(0,field.value.length);const copied=document.execCommand("copy");field.remove();if(copied){toast("TIKORA bağlantısı kopyalandı");return true}}catch(fallbackError){}
+  toast("Bağlantı kopyalanamadı. Tekrar dene.");return false
+ }
+}
+async function shareTikoraInviteLink(){
+ try{await Share.share({title:"TIKORA",text:"TIKORA'ya katıl! Arkadaşlarınla paylaş.",url:TIKORA_PUBLIC_URL,dialogTitle:"TIKORA'yı paylaş"})}
+ catch(shareError){if(shareError?.name==="AbortError"||/cancel/i.test(String(shareError?.message||"")))return;const copied=await copyTikoraInviteLink();if(copied)toast("Paylaşım açılamadı; bağlantı kopyalandı.")}
+}
 function authView(on){document.body.classList.toggle("signed-out",!on);$("auth").hidden=on;$("app").hidden=!on;$("nav").hidden=!on;if(on)initTikoraBackNavigation()}
 function showScreen(name,opts={}){if(!opts.fromPop&&window.tikoraBackReady&&name!==window.tikoraCurrentScreen){history.pushState({tikoraScreen:name},"","#"+name)}window.tikoraCurrentScreen=name;document.querySelectorAll(".screen").forEach(x=>x.hidden=x.id!==name);document.body.classList.toggle("screen-home",name==="home");document.body.classList.toggle("screen-profile",name==="profile");document.querySelectorAll("nav button").forEach(b=>b.style.color="#262626");if(name==="home")loadFeed();if(name==="reels")loadVideos();if(name==="explore"){if($("search"))$("search").value="";if($("searchResults"))$("searchResults").innerHTML=""}if(name==="messages"&&!opts.skipInbox)loadInbox();if(name==="notifications")loadNotifications();if(name==="profile"&&!opts.skipProfile)loadProfile();if(name==="settings")loadSettings()}
 
@@ -748,14 +763,15 @@ async function openSettingsItem(id){
  }
  if(id==="subscriptions"){
   settingsInfo(d,"Mevcut hesap planın: Ücretsiz TIKORA hesabı.");
-  settingsInfo(d,"Uygulama içi abonelik ve ödeme sistemi henüz etkin değil. Bu nedenle burada ücret alınmaz.");return
- }
- if(id==="orders"){
-  settingsInfo(d,"TIKORA'da şu anda sipariş veya uygulama içi satın alma özelliği bulunmuyor.");
-  settingsInfo(d,"Satın alma sistemi etkin olmadığından gösterilecek bir sipariş geçmişi yok.");return
- }
- if(id==="activity"){
-  const r=await Promise.all([client.from("posts").select("id",{count:"exact",head:true}).eq("user_id",user.id),client.from("likes").select("id",{count:"exact",head:true}).eq("user_id",user.id),client.from("comments").select("id",{count:"exact",head:true}).eq("user_id",user.id)]);
+  settingsInfo(d,"Uygulama içi abonelik ve ödeme sistemi henüz etkin değil. if(id==="invite"){
+  settingsInfo(d,"TIKORA'yı arkadaşlarınla paylaş. Bağlantıyı açan kişiler TIKORA'nın internet sayfasına ulaşabilir.");
+  const linkCard=document.createElement("div");linkCard.className="inviteLinkCard";
+  const linkLabel=document.createElement("b");linkLabel.textContent="TIKORA bağlantısı";
+  const link=document.createElement("a");link.className="invitePublicLink";link.href=TIKORA_PUBLIC_URL;link.target="_blank";link.rel="noopener noreferrer";link.textContent=TIKORA_PUBLIC_URL;
+  linkCard.append(linkLabel,link);body.appendChild(linkCard);
+  addButton("TIKORA bağlantısını paylaş",shareTikoraInviteLink);
+  addButton("Bağlantıyı kopyala",copyTikoraInviteLink,"settingsSecondary");return
+ }("id",{count:"exact",head:true}).eq("user_id",user.id)]);
   settingsInfo(d,"Gönderilerin: "+(r[0].count||0));settingsInfo(d,"Beğendiğin gönderiler: "+(r[1].count||0));settingsInfo(d,"Yaptığın yorumlar: "+(r[2].count||0));return
  }
  if(id==="friendsActivity"){
