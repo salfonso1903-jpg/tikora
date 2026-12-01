@@ -520,14 +520,19 @@ async function addStory(){
    finally{musicBrowseBusy=false}
   };
   const searchCatalog=async()=>{
-  const q=musicSearch.value.trim();if(q.length<2){musicResults.innerHTML='<p class="igMusicHint">En az 2 harf yaz.</p>';return}
-  musicResults.innerHTML='<p class="igMusicHint">Müzikler aranıyor…</p>';
+  const q=musicSearch.value.trim();
+  if(q.length<2){musicResults.innerHTML='<p class="igMusicHint">Sanatçı veya şarkı adıyla aramak için en az 2 harf yaz.</p>';return}
+  const safeQ=q.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  musicResults.innerHTML='<p class="igMusicHint">“'+safeQ+'” aranıyor…</p>';
   try{
-   const params=new URLSearchParams({action:"query",generator:"search",gsrsearch:"filetype:audio "+q,gsrnamespace:"6",gsrlimit:"30",prop:"imageinfo",iiprop:"url|mime|mediatype|extmetadata",iiextmetadatalanguage:"en",iiextmetadatafilter:"LicenseShortName|Artist|LicenseUrl",format:"json",origin:"*"});
-   const response=await fetch("https://commons.wikimedia.org/w/api.php?"+params.toString());if(!response.ok)throw new Error("Müzik kataloğuna ulaşılamadı");
-   const json=await response.json(),pages=Object.values(json.query?.pages||{});
-   const tracks=pages.map(p=>{const info=p.imageinfo?.[0],meta=info?.extmetadata||{};return {title:(p.title||"").replace(/^File:/,""),url:info?.url,source:info?.descriptionurl,artist:(meta.Artist?.value||"Bilinmeyen sanatçı").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim(),license:(meta.LicenseShortName?.value||"").replace(/<[^>]*>/g," ").trim(),mime:info?.mime||"",mediaType:info?.mediatype||""}}).filter(t=>t.url&&t.mediaType==="AUDIO"&&/^audio\/(mpeg|ogg|wav|flac|mp4|aac)/i.test(t.mime)&&/(CC0|CC BY|Public domain)/i.test(t.license)&&!/(NC|ND)/i.test(t.license));
-   renderTracks(tracks);
+   const makeParams=term=>new URLSearchParams({action:"query",generator:"search",gsrsearch:term,gsrnamespace:"6",gsrlimit:"50",prop:"imageinfo",iiprop:"url|mime|mediatype|extmetadata",iiextmetadatalanguage:"en",iiextmetadatafilter:"LicenseShortName|Artist|LicenseUrl",format:"json",origin:"*"});
+   const requests=await Promise.all([q,q+" filetype:audio"].map(async term=>{const response=await fetch("https://commons.wikimedia.org/w/api.php?"+makeParams(term).toString());if(!response.ok)throw new Error("Müzik kataloğuna ulaşılamadı");return response.json()}));
+   const pages=new Map();requests.forEach(json=>Object.values(json.query?.pages||{}).forEach(p=>pages.set(p.pageid,p)));
+   const tracks=[...pages.values()].map(p=>{const info=p.imageinfo?.[0],meta=info?.extmetadata||{};return {title:(p.title||"").replace(/^File:/,""),url:info?.url,source:info?.descriptionurl,artist:(meta.Artist?.value||"Bilinmeyen sanatçı").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim(),license:(meta.LicenseShortName?.value||"").replace(/<[^>]*>/g," ").trim(),mime:info?.mime||"",mediaType:info?.mediatype||""}}).filter(t=>t.url&&t.mediaType==="AUDIO"&&/^audio\/(mpeg|ogg|wav|flac|mp4|aac)/i.test(t.mime)&&/(CC0|CC BY|Public domain)/i.test(t.license)&&!/(NC|ND)/i.test(t.license));
+   const normalized=q.toLocaleLowerCase("tr-TR").normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+   const matches=tracks.filter(t=>(t.title+" "+t.artist).toLocaleLowerCase("tr-TR").normalize("NFD").replace(/[\u0300-\u036f]/g,"").includes(normalized));
+   renderTracks(matches.length?matches:tracks);
+   if(!matches.length&&tracks.length){const note=document.createElement("p");note.className="igMusicHint";note.textContent="Aradığın ifade başlık veya sanatçı bilgisinde tam eşleşmedi; ilgili ses kayıtları gösteriliyor.";musicResults.prepend(note)}
   }catch(error){musicResults.textContent=error.message||"Müzik aranırken hata oluştu"}
  };
  const renderTracks=tracks=>{
@@ -535,7 +540,9 @@ async function addStory(){
   tracks.slice(0,20).forEach(track=>{const item=document.createElement("div");item.className="igMusicRow";const cover=document.createElement("div");cover.className="igMusicCover";cover.textContent="♫";const info=document.createElement("div");info.className="igMusicInfo";const title=document.createElement("b");title.textContent=track.title;const detail=document.createElement("small");detail.textContent=track.artist+" · "+track.license;info.append(title,detail);const actions=document.createElement("div");actions.className="igMusicActions";const save=document.createElement("button");save.type="button";save.textContent=savedTracks().some(x=>x.url===track.url)?"▣":"♧";save.title="Kaydet";save.onclick=()=>{const list=savedTracks();const exists=list.some(x=>x.url===track.url);const next=exists?list.filter(x=>x.url!==track.url):[track,...list];sessionStorage.setItem("tikoraSavedStoryTracks",JSON.stringify(next));save.textContent=exists?"♧":"▣"};const choose=document.createElement("button");choose.type="button";choose.textContent="Seç";choose.onclick=()=>{selectedCatalogTrack=track;musicInput.value="";if(musicPreviewUrl){URL.revokeObjectURL(musicPreviewUrl);musicPreviewUrl=null}renderMusicPreview();hideMusicSheet();showEditor()};actions.append(save,choose);item.append(cover,info,actions);musicResults.appendChild(item)});
  };
  d.querySelectorAll("[data-music-tab]").forEach(tab=>tab.onclick=()=>{d.querySelectorAll("[data-music-tab]").forEach(x=>x.classList.toggle("active",x===tab));currentMusicTab=tab.dataset.musicTab;if(currentMusicTab==="saved"){renderTracks(savedTracks())}else if(currentMusicTab==="trending"){musicSearch.value="";loadMusicBrowse()}else if(currentMusicTab==="original"){musicResults.innerHTML='<p class="igMusicHint">Orijinal ses eklemek için hikâyene video yükleyebilir veya cihazından ses dosyası seçebilirsin.</p><button type="button" id="chooseLocalAudio" class="igMusicDone">Cihazımdan ses seç</button>';d.querySelector("#chooseLocalAudio").onclick=()=>musicInput.click()}else{loadMusicBrowse()}});
- musicSearch.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();searchCatalog()}});
+ let musicSearchTimer=null;
+ musicSearch.addEventListener("input",()=>{clearTimeout(musicSearchTimer);const q=musicSearch.value.trim();if(q.length<2){if(!q)loadMusicBrowse();else musicResults.innerHTML='<p class="igMusicHint">En az 2 harf yaz.</p>';return}musicSearchTimer=setTimeout(searchCatalog,450)});
+ musicSearch.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();clearTimeout(musicSearchTimer);searchCatalog()}});
  const renderPreview=()=>{preview.innerHTML="";const file=mediaInput.files?.[0];if(file){const el=document.createElement(file.type.startsWith("video/")?"video":"img");el.src=mediaPreviewUrl||URL.createObjectURL(file);if(el.tagName==="VIDEO"){el.controls=true;el.playsInline=true;el.preload="metadata"}preview.appendChild(el)}else preview.classList.add("storyPreviewTextOnly");const value=textInput.value.trim();if(value){const overlay=document.createElement("div");overlay.className="storyPreviewOverlay";overlay.textContent=value;overlay.style.color=colorInput.value;preview.appendChild(overlay)}if(!file&&!value){const empty=document.createElement("span");empty.textContent="Bir fotoğraf veya video seç";preview.appendChild(empty)}};
  textInput.oninput=renderPreview;colorInput.oninput=renderPreview;
  musicInput.onchange=()=>{selectedCatalogTrack=null;if(musicPreviewUrl)URL.revokeObjectURL(musicPreviewUrl);musicPreviewUrl=null;if(musicInput.files?.[0]?.type.startsWith("audio/")){musicPreviewUrl=URL.createObjectURL(musicInput.files[0]);renderMusicPreview()}else{musicInput.value="";toast("Geçerli bir ses dosyası seç")}};
