@@ -1269,4 +1269,5 @@ body.screen-home>header #profileTopIdentity b{max-width:100%!important}
 .igMusicCover img{width:100%;height:100%;object-fit:cover;border-radius:8px}
 .igMusicInfo small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal}
 .igMusicRow{min-height:78px}
+.igMusicRow{cursor:pointer;transition:background .15s ease;padding:12px 8px;border-radius:10px}.igMusicRow:active,.igMusicRow.isPreviewing{background:#ffffff12}.igMusicPreviewState{color:#c7c9ce!important;font-size:12px!important;font-weight:600}.igMusicRow.isPreviewing .igMusicPreviewState{color:#fff!important}
 @media(max-width:390px){.igTemplateOptions{gap:7px}.templateSwatch{height:62px}.igTemplateOptions button{font-size:12px!important}}
