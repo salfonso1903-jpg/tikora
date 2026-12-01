@@ -93,7 +93,25 @@ jobs:
               if marker not in xml:
                   raise SystemExit("AndroidManifest.xml application tag not found")
               xml = xml.replace(marker, permissions + marker, 1)
-              manifest.write_text(xml)
+
+          # Open TIKORA invite links directly in the installed Android app.
+          activity_marker = '<activity android:name=".MainActivity"'
+          if 'android:scheme="tikora"' not in xml:
+              start = xml.find(activity_marker)
+              if start < 0:
+                  raise SystemExit("MainActivity declaration not found; refusing to build without deep-link support")
+              end = xml.find("</activity>", start)
+              if end < 0:
+                  raise SystemExit("MainActivity closing tag not found")
+              deep_link = """            <intent-filter>
+                          <action android:name="android.intent.action.VIEW" />
+                          <category android:name="android.intent.category.DEFAULT" />
+                          <category android:name="android.intent.category.BROWSABLE" />
+                          <data android:scheme="tikora" android:host="invite" />
+                      </intent-filter>
+          """
+              xml = xml[:end] + deep_link + xml[end:]
+          manifest.write_text(xml)
           PY
           npx cap sync android
           cd android
