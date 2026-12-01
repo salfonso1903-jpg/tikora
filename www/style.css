@@ -1054,3 +1054,109 @@ body.screen-profile>header #feedModeMenu .feedMenuIcon{
 .settingsDetailBody .settingsInfo{line-height:1.55!important}
 .settingsDetailBody .settingsSave,
 .settingsDetailBody .settingsSecondary{min-height:52px!important;margin:10px 0!important}
+
+
+/* Request 1: make the profile-header plus visible against the white header. */
+body.screen-profile>header #addBtn{color:#171717!important}
+body.screen-profile>header #addBtn svg{stroke:#171717!important;stroke-width:2.4!important;fill:none!important}
+
+/* Request 2: username in each post is a clear, accessible profile link. */
+.postTop .userLink{
+ display:inline-flex!important;align-items:center!important;
+ padding:0!important;margin:0!important;border:0!important;border-radius:0!important;
+ background:transparent!important;color:inherit!important;
+ font:inherit!important;font-weight:700!important;text-align:left!important;
+ box-shadow:none!important;cursor:pointer!important;min-width:0!important;
+}
+.postTop .userLink:active{opacity:.65!important}
+.otherProfileHead{display:flex;align-items:center;gap:14px}
+.otherProfileHead>div{min-width:0}
+.otherProfileHead h2{font-size:18px;margin:0 0 5px;overflow-wrap:anywhere}
+.otherProfileStats{display:flex;justify-content:space-around;gap:8px;padding:12px 0;border-top:1px solid #7773;border-bottom:1px solid #7773}
+.otherProfileStats span{display:flex;flex-direction:column;align-items:center;font-size:12px}
+.otherProfileStats b{font-size:17px}
+.otherProfileActions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.otherProfileActions button{flex:1 1 auto}
+
+/* Request 3: story composer, preview, music, reactions and comments. */
+.storyComposerDialog,.storyViewerDialog{
+ width:min(94vw,520px)!important;max-width:520px!important;
+ max-height:90dvh!important;margin:auto!important;padding:0!important;
+ overflow:auto!important;border:1px solid #50466a!important;border-radius:18px!important;
+ background:#17151d!important;color:#f7f4ff!important;
+}
+.storyComposerForm{margin:0!important;padding:0!important}
+.storyComposerHead,.storyViewerHead{
+ position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:12px;
+ padding:12px 16px;background:#17151d;border-bottom:1px solid #ffffff20;
+}
+.storyComposerHead b,.storyViewerHead b{flex:1;font-size:18px}
+.storyComposerHead button,.storyViewerHead button{
+ padding:4px 10px!important;background:transparent!important;color:#fff!important;
+ font-size:27px!important;box-shadow:none!important;
+}
+.storyComposerBody{padding:14px 16px calc(18px + env(safe-area-inset-bottom))}
+.storyFileLabel{
+ display:flex;flex-direction:column;gap:8px;padding:12px 14px;margin:8px 0;
+ border:1px solid #5b4b7c;border-radius:12px;background:#272033;color:#eee7ff;
+ font-weight:650;
+}
+.storyFileLabel input{margin:0!important;padding:8px!important;background:#1d1927!important;color:#eee!important;border:0!important}
+.storyPreview{
+ position:relative;display:flex;align-items:center;justify-content:center;
+ min-height:250px;max-height:48dvh;margin:12px 0;overflow:hidden;
+ border-radius:14px;background:#09080d;color:#aaa;
+}
+.storyPreview>img,.storyPreview>video{display:block;width:100%;max-height:48dvh;object-fit:contain}
+.storyPreviewTextOnly{background:linear-gradient(145deg,#38235c,#151d40)}
+.storyPreviewOverlay{
+ position:absolute;left:8%;right:8%;top:50%;transform:translateY(-50%);
+ text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;
+ font-size:clamp(20px,5vw,32px);font-weight:800;
+ text-shadow:0 2px 8px #000b;pointer-events:none;
+}
+.storyFieldLabel{display:block;margin:12px 0 5px;font-size:14px;font-weight:700}
+.storyComposerBody textarea{
+ width:100%;min-height:72px;max-height:130px;margin:0!important;
+ background:#24202e!important;color:#fff!important;border:1px solid #50466a!important;
+}
+.storyEditorTools{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px}
+.storyEditorTools>label:first-child{display:flex;align-items:center;gap:8px;color:#eee}
+.storyEditorTools input[type=color]{width:44px;height:38px;padding:2px;margin:0;border:0;background:transparent}
+.storyMusicLabel{flex:1 1 190px;margin:0}
+.storyMusicPreview{margin:8px 0;color:#ddd;font-size:13px}
+.storyMusicPreview p{overflow-wrap:anywhere}
+.storyMusicPreview audio,.storyViewerMusic audio{width:100%;height:38px}
+.storyComposerHint{color:#aaa;font-size:12px;line-height:1.4}
+.storyPublishButton{width:100%;margin-top:10px!important;background:linear-gradient(100deg,#8a4be8,#4056c9)!important;color:#fff!important;min-height:48px}
+.storyPublishButton:disabled{opacity:.6}
+.storyViewerDialog{width:min(94vw,480px)!important}
+.storyViewerStage{
+ position:relative;display:flex;align-items:center;justify-content:center;
+ min-height:240px;max-height:52dvh;overflow:hidden;background:#08070b;
+}
+.storyViewerStage>img,.storyViewerStage>video{display:block;width:100%;max-height:52dvh;object-fit:contain}
+.storyViewerOverlay{
+ position:absolute;left:8%;right:8%;top:50%;transform:translateY(-50%);
+ text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;
+ font-size:clamp(20px,5vw,32px);font-weight:800;text-shadow:0 2px 8px #000b;
+}
+.storyViewerMusic{padding:10px 14px;background:#211c2b;color:#e9ddff;font-size:13px}
+.storyViewerEngagement{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid #ffffff20}
+.storyViewerEngagement button{background:transparent!important;color:#fff!important;padding:6px 8px!important}
+.storyViewerEngagement button[aria-pressed="true"]{color:#ff5b83!important}
+.storyViewerEngagement span{flex:1;color:#c9c1d8;font-size:13px}
+.storyViewerComments{padding:10px 14px 14px}
+#storyCommentsList{max-height:180px;overflow:auto}
+.storyCommentRow{display:flex;gap:8px;padding:7px 0;font-size:13px;overflow-wrap:anywhere}
+.storyCommentRow b{color:#d8c4ff;white-space:nowrap}
+.storyCommentRow span{color:#f4f1fa}
+.storyCommentsEmpty{color:#aaa;font-size:13px}
+.storyCommentComposer,.storyReplyComposer{display:flex;gap:7px;align-items:center;margin-top:9px}
+.storyCommentComposer input,.storyReplyComposer input{
+ flex:1;min-width:0;margin:0!important;padding:10px!important;
+ background:#24202e!important;color:#fff!important;border:1px solid #50466a!important;
+}
+.storyCommentComposer button,.storyReplyComposer button{
+ flex:0 0 auto;padding:10px 12px!important;background:#6544b5!important;color:#fff!important;
+}
