@@ -1208,3 +1208,13 @@ body.screen-profile>header #addBtn svg{stroke:#171717!important;stroke-width:2.4
 .igMusicActions{display:flex;gap:5px}.igMusicActions button{background:transparent!important;color:#fff!important;padding:8px!important;font-size:14px!important}
 .igMusicDone{width:100%;flex:0 0 auto;margin-top:10px;background:#fff!important;color:#111!important;border-radius:12px!important;padding:13px!important}
 @media(max-width:390px){.igStoryShortcuts{gap:8px}.igStoryShortcuts button{height:104px;font-size:14px}.igMusicRow{grid-template-columns:50px minmax(0,1fr) auto;gap:9px}.igMusicCover{width:50px;height:50px}}
+
+/* Dark full-screen picker consistency and music catalogue list */
+.storyComposerDialog.instagramStoryPicker,.instagramStoryPicker .igStoryShortcuts,.instagramStoryPicker .igGalleryHead,.instagramStoryPicker .igGalleryNotice,.instagramStoryPicker .igGalleryGrid,.instagramStoryPicker .igStoryEditor{background-color:#000!important;color:#fff!important}
+.instagramStoryPicker .igGalleryNotice{color:#aaa!important}
+.instagramStoryPicker .igStoryShortcuts button,.instagramStoryPicker .igCameraTile,.instagramStoryPicker .igPickTile{background:#191919!important;color:#fff!important}
+.instagramStoryPicker .igMusicSheet{background:#222326!important;color:#fff!important}
+.instagramStoryPicker .igMusicResults{background:transparent!important;color:#fff!important}
+.instagramStoryPicker .igMusicInfo b{color:#fff!important}
+.instagramStoryPicker .igMusicRow{border-bottom:1px solid #ffffff14}
+.instagramStoryPicker .igMusicActions button{min-width:36px}
