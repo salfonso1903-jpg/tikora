@@ -1160,3 +1160,5 @@ body.screen-profile>header #addBtn svg{stroke:#171717!important;stroke-width:2.4
 .storyCommentComposer button,.storyReplyComposer button{
  flex:0 0 auto;padding:10px 12px!important;background:#6544b5!important;color:#fff!important;
 }
+
+.storyMusicCatalog{width:100%;background:#10271e;border:1px solid #365447;border-radius:14px;padding:12px;margin:10px 0}.storyMusicCatalog>b{display:block;margin-bottom:9px}.storyMusicSearch{display:flex;gap:8px;align-items:center}.storyMusicSearch input{flex:1;min-width:0;margin:0}.storyMusicSearch button{white-space:nowrap;padding:10px 13px;font-size:14px}.storyMusicResults{display:grid;gap:8px;margin-top:10px;max-height:230px;overflow:auto}.storyMusicResult{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;align-items:center;padding:9px;background:#1a3027;border-radius:10px}.storyMusicResult>b{min-width:0;overflow-wrap:anywhere;font-size:13px}.storyMusicResult>small{grid-column:1;overflow-wrap:anywhere}.storyMusicResult>button{grid-column:2;grid-row:1/3;padding:8px 11px;font-size:13px}.storyMusicPreview p{overflow-wrap:anywhere;font-size:13px}.storyMusicPreview audio{width:100%;max-width:100%}
