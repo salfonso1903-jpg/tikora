@@ -1,6 +1,7 @@
 
 name: Build TIKORA APK
 # Trigger multilingual APK build from main
+# Rebuild after safe message delete/unsend feature integration.
 
 on:
   workflow_dispatch:
