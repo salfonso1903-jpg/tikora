@@ -323,9 +323,39 @@ async function sharePost(id){
 }
 async function publish(){const file=$("media").files[0],caption=$("caption").value.trim();if(userPrefs.daily_post_limit>0){const start=new Date();start.setHours(0,0,0,0);const count=await client.from("posts").select("id",{count:"exact",head:true}).eq("user_id",user.id).gte("created_at",start.toISOString());if(count.error){safeErr(count.error);return}if((count.count||0)>=userPrefs.daily_post_limit){toast("Günlük gönderi paylaşma sınırına ulaştın");return}}if(!file&&!caption){toast("Metin veya fotoğraf/video ekle.");return}let media_url=null,media_type=null;if(file){if(file.size>100*1024*1024){toast("Dosya en fazla 100 MB olabilir");return}const ext=(file.name.split(".").pop()||"bin").toLowerCase(),path=`${user.id}/${Date.now()}.${ext}`;const up=await client.storage.from("media").upload(path,file,{upsert:false});if(up.error){toast("Medya yüklenemedi: "+up.error.message);return}media_url=client.storage.from("media").getPublicUrl(path).data.publicUrl;media_type=file.type.startsWith("video")?"video":"image"}const ins=await client.from("posts").insert({user_id:user.id,caption,media_url,media_type});if(ins.error){safeErr(ins.error);return}$("postDialog").close();$("caption").value="";$("media").value="";toast("Gönderin paylaşıldı");loadFeed(true);loadVideos(true)}
 async function loadVideos(force=false){if(!force&&$("videoFeed")?.dataset.loaded==="1"&&Date.now()-loadState.videoLoadedAt<35000)return;if(loadState.videoPromise)return loadState.videoPromise;loadState.videoPromise=(async()=>{let {data,error}=await client.from("posts").select("id,user_id,caption,media_url,media_type,created_at,profiles(username,avatar_url,is_verified)").eq("media_type","video").order("created_at",{ascending:false}).limit(20);if(error){$("videoFeed").innerHTML=`<p class="empty">${esc(error.message)}</p>`;return}$("videoFeed").innerHTML=(data||[]).filter(p=>!userPrefs.muted_ids.includes(String(p.user_id))&&!userPrefs.archive_ids.includes(String(p.id))).map(p=>`<article class="reel"><video controls playsinline loop preload="none" src="${esc(p.media_url)}"></video><p><b>@${esc(p.profiles?.username||"kullanici")}</b><br>${esc(p.caption||"")}<br><button data-like="${p.id}" aria-pressed="false">♡ Beğen</button> <button data-comments="${p.id}">Yorumlar</button></p></article>`).join("")||'<p class="empty">Henüz video yok. + tuşuyla video paylaş.</p>';bindPostActions();$("videoFeed").dataset.loaded="1";loadState.videoLoadedAt=Date.now();})().finally(()=>loadState.videoPromise=null);return loadState.videoPromise}
-let searchTimer;
+let searchTimer,searchRequestId=0;
 $("search").addEventListener("input",()=>{clearTimeout(searchTimer);searchTimer=setTimeout(searchUsers,180)});
-async function searchUsers(){let q=$("search").value.trim();if(q.length<2){$("searchResults").innerHTML="";return}let {data,error}=await client.from("profiles").select("id,username,display_name,bio").ilike("username",`%${q.replace(/^#/,"")}%`).neq("id",user.id).limit(25);if(error){$("searchResults").innerHTML=esc(error.message);return}const postSearch=await client.from("posts").select("id,user_id,caption,media_url,media_type,created_at,profiles(username,avatar_url,is_verified)").ilike("caption",`%${q.replace(/^#/,"")}%`).order("created_at",{ascending:false}).limit(12);const postHtml=(postSearch.data||[]).map(p=>postCard(p)).join("");$("searchResults").innerHTML=postHtml+(data||[]).map(p=>`<div class="card userResult"><b>@${esc(p.username||"kullanici")}</b><span>${esc(p.display_name||"")}</span><button data-profile="${p.id}">Profil</button><button data-follow="${p.id}">Takip et</button><button data-message="${p.id}">Mesaj</button></div>`).join("")||'<p class="empty">Kullanıcı bulunamadı.</p>';const followBtns=[...document.querySelectorAll("[data-follow]")];if(followBtns.length){const ids=followBtns.map(b=>b.dataset.follow);const fr=await client.from("follows").select("following_id").eq("follower_id",user.id).in("following_id",ids);if(!fr.error){const followed=new Set((fr.data||[]).map(x=>String(x.following_id)));followBtns.forEach(b=>{const on=followed.has(String(b.dataset.follow));b.textContent=on?"Takip ediliyor":"Takip et";b.dataset.following=String(on)})}}document.querySelectorAll("[data-profile]").forEach(b=>b.onclick=()=>openUser(b.dataset.profile));document.querySelectorAll("[data-follow]").forEach(b=>b.onclick=()=>toggleFollow(b.dataset.follow));document.querySelectorAll("[data-message]").forEach(b=>b.onclick=()=>openChat(b.dataset.message))}
+async function searchUsers(){
+ const input=$("search"),results=$("searchResults");
+ const q=input.value.trim().replace(/^#/,"");
+ const requestId=++searchRequestId;
+ if(q.length<2){results.innerHTML="";return}
+ results.innerHTML='<p class="empty">Aranıyor…</p>';
+ const [usersResult,postsResult]=await Promise.all([
+  client.from("profiles").select("id,username,display_name,bio").ilike("username",`%${q}%`).neq("id",user.id).limit(15),
+  client.from("posts").select("id,user_id,caption,media_url,media_type,created_at,profiles(username,avatar_url,is_verified)").ilike("caption",`%${q}%`).order("created_at",{ascending:false}).limit(8)
+ ]);
+ if(requestId!==searchRequestId||input.value.trim().replace(/^#/,"")!==q)return;
+ if(usersResult.error){results.innerHTML=esc(usersResult.error.message);return}
+ if(postsResult.error)console.warn("Gönderi araması tamamlanamadı",postsResult.error);
+ const users=usersResult.data||[];
+ const postHtml=(postsResult.data||[]).map(p=>postCard(p)).join("");
+ const userHtml=users.map(p=>`<div class="card userResult"><b>@${esc(p.username||"kullanici")}</b><span>${esc(p.display_name||"")}</span><button data-profile="${p.id}">Profil</button><button data-follow="${p.id}">Takip et</button><button data-message="${p.id}">Mesaj</button></div>`).join("");
+ results.innerHTML=postHtml+userHtml||'<p class="empty">Sonuç bulunamadı.</p>';
+ results.querySelectorAll("[data-profile]").forEach(b=>b.onclick=()=>openUser(b.dataset.profile));
+ results.querySelectorAll("[data-message]").forEach(b=>b.onclick=()=>openChat(b.dataset.message));
+ const followBtns=[...results.querySelectorAll("[data-follow]")];
+ followBtns.forEach(b=>b.onclick=()=>toggleFollow(b.dataset.follow));
+ if(followBtns.length){
+  const ids=followBtns.map(b=>b.dataset.follow);
+  const fr=await client.from("follows").select("following_id").eq("follower_id",user.id).in("following_id",ids);
+  if(requestId!==searchRequestId)return;
+  if(!fr.error){
+   const followed=new Set((fr.data||[]).map(x=>String(x.following_id)));
+   followBtns.forEach(b=>{const on=followed.has(String(b.dataset.follow));b.textContent=on?"Takip ediliyor":"Takip et";b.dataset.following=String(on)});
+  }
+ }
+}
 async function toggleFollow(id){if(!user||id===user.id)return;const buttons=[...document.querySelectorAll(`[data-follow="${CSS.escape(String(id))}"],#followThis`)];buttons.forEach(b=>b.disabled=true);try{let {data,error}=await client.from("follows").select("follower_id").eq("follower_id",user.id).eq("following_id",id).maybeSingle();if(error)throw error;let r=data?await client.from("follows").delete().eq("follower_id",user.id).eq("following_id",id):await client.from("follows").insert({follower_id:user.id,following_id:id});if(r.error)throw r.error;if(!data){const n=await client.from("notifications").insert({user_id:id,actor_id:user.id,type:"follow",reference_id:user.id});if(n.error)console.warn("Takip bildirimi kaydedilemedi",n.error.message)}const label=data?"Takip et":"Takip ediliyor";buttons.forEach(b=>{b.textContent=label;b.dataset.following=String(!data)});toast(data?"Takipten çıkıldı":"Takip edildi")}catch(e){safeErr(e)}finally{buttons.forEach(b=>b.disabled=false)}}
 async function toggleBlockUser(id,isBlocked){
  if(!id||!user||id===user.id)return;
