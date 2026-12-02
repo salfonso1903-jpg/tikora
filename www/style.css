@@ -1337,3 +1337,28 @@ body:not(.screen-profile)>header #profileTopIdentity .profileTopChevron{
 .billingSaving{font-size:12px;color:#e7c56f;margin-top:10px}
 .billingBuyButton{width:100%;margin-top:14px;background:#38bdf8;color:#052116}
 .billingFinePrint{font-size:12px;line-height:1.55;color:#aebfb6;margin:0;padding:2px 3px}
+
+
+/* Readability safeguards for light screens: keep text readable on white surfaces. */
+.screen:not(.billingScreen){color:#262626}
+.screen:not(.billingScreen) .empty,
+.screen:not(.billingScreen) .profileGridEmpty,
+.screen:not(.billingScreen) .feedHead,
+.screen:not(.billingScreen) .postText,
+.screen:not(.billingScreen) .postStats button,
+.screen:not(.billingScreen) .postStats b,
+.screen:not(.billingScreen) .profileBio,
+.screen:not(.billingScreen) .profileCounts b,
+.screen:not(.billingScreen) .profileStatButton,
+.screen:not(.billingScreen) .userResult,
+.screen:not(.billingScreen) .settingsTop,
+.screen:not(.billingScreen) .settingsDetailHead{color:#262626}
+.screen:not(.billingScreen) input:not([type=checkbox]):not([type=radio]),
+.screen:not(.billingScreen) textarea,
+.screen:not(.billingScreen) select{background:#fff;color:#262626;border-color:#b8b8b8}
+.screen:not(.billingScreen) input::placeholder,
+.screen:not(.billingScreen) textarea::placeholder{color:#666;opacity:1}
+.screen:not(.billingScreen) button:disabled{opacity:.6}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
