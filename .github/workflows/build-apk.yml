@@ -105,6 +105,14 @@ jobs:
           if application is None:
               raise SystemExit("Android application element not found")
 
+          admob_app_id = "ca-app-pub-9350658714765757~5359460151"
+          admob_key = android + "name"
+          admob_meta = next((node for node in application.findall("meta-data") if node.get(admob_key) == "com.google.android.gms.ads.APPLICATION_ID"), None)
+          if admob_meta is None:
+              ET.SubElement(application, "meta-data", {android + "name": "com.google.android.gms.ads.APPLICATION_ID", android + "value": admob_app_id})
+          else:
+              admob_meta.set(android + "value", admob_app_id)
+
           launcher = None
           for activity in application.findall("activity"):
               for intent in activity.findall("intent-filter"):
