@@ -82,8 +82,13 @@ function showScreen(name,opts={}){
  if(!target)return;
  const previous=window.tikoraCurrentScreen;
  if(!opts.fromPop&&window.tikoraBackReady&&name!==previous)history.pushState({tikoraScreen:name},"","#"+name);
- if(previous!==name){const current=previous?$(previous):null;if(current&&current!==target)current.hidden=true;target.hidden=false;}
+ // Always reconcile visibility, even when the logical screen name already matches.
+ document.querySelectorAll("main .screen").forEach(screen=>{screen.hidden=screen!==target;});
+ target.hidden=false;
  window.tikoraCurrentScreen=name;
+ const app=$("app"),nav=$("nav");
+ if(app){app.hidden=false;app.style.display="block";}
+ if(nav){nav.hidden=false;nav.style.setProperty("display","flex","important");}
  updateTikoraAdsForScreen(name).catch(error=>console.warn("Reklam ekranı güncellenemedi:",error));
  document.body.classList.toggle("screen-home",name==="home");
  document.body.classList.toggle("screen-profile",name==="profile");
@@ -212,8 +217,9 @@ async function afterAuth(){
  $("auth").hidden=true;$("auth").style.display="none";
  $("app").hidden=false;$("app").style.display="block";
  initializeTikoraAds().catch(error=>console.warn("AdMob başlatılamadı:",error));
- $("nav").hidden=false;$("nav").style.display="flex";
- document.querySelectorAll(".screen").forEach(screen=>screen.hidden=screen.id!=="home");
+ const nav=$("nav");
+ if(nav){nav.hidden=false;nav.removeAttribute("hidden");nav.style.setProperty("display","flex","important");}
+ document.querySelectorAll("main .screen").forEach(screen=>{screen.hidden=screen.id!=="home";});
  document.body.classList.add("screen-home");
  try{initTikoraBackNavigation()}catch(e){console.warn("Geri gezinme başlatılamadı",e)}
  window.tikoraPrefsReady=loadUserPrefs().catch(e=>console.warn("Kullanıcı tercihleri yüklenemedi",e));
