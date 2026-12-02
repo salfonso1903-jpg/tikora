@@ -207,6 +207,22 @@ async function afterAuth(){
  window.tikoraPrefsReady=loadUserPrefs().catch(e=>console.warn("Kullanıcı tercihleri yüklenemedi",e));
  try{startTikoraUsageTracking()}catch(e){console.warn("Kullanım takibi başlatılamadı",e)}
  try{showScreen("home")}catch(e){console.warn("Ana sayfa geçişi tamamlanamadı",e);$("home").hidden=false;}
+ // Recovery path: independently reveal navigation and start the feed after authentication.
+ // This prevents a blank home screen if screen-transition scheduling is interrupted.
+ const recoverHome=()=>{
+  if(user?.id!==signedInUser.id)return;
+  const home=$("home"),feed=$("feed"),nav=$("nav");
+  if(home)home.hidden=false;
+  if(nav){nav.hidden=false;nav.style.display="flex";}
+  if(feed&&!feed.dataset.loaded&&!feed.innerHTML.trim())feed.innerHTML='<p class="empty">Gönderiler yükleniyor…</p>';
+  if(feed&&(!feed.dataset.loaded||!feed.innerHTML.trim()))loadFeed(true).catch(e=>{
+   console.error("Ana sayfa akış kurtarma hatası:",e);
+   feed.innerHTML='<p class="empty">Akış açılamadı. İnternet bağlantını kontrol edip tekrar dene.</p><button type="button" id="retryFeedLoad">Tekrar dene</button>';
+   $("retryFeedLoad")?.addEventListener("click",()=>{feed.dataset.loaded="";loadFeed(true)});
+  });
+ };
+ requestAnimationFrame(recoverHome);
+ setTimeout(recoverHome,900);
  runWhenIdle(()=>loadStories().catch(e=>console.warn("Hikâyeler yüklenemedi",e)),1500);
  runWhenIdle(()=>refreshNotificationCount().catch(e=>console.warn("Bildirim sayısı yüklenemedi",e)),1800);
  runWhenIdle(()=>{try{startNotificationRealtime()}catch(e){console.warn("Bildirim bağlantısı başlatılamadı",e)}},2200);
