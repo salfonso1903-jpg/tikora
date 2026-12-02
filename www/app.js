@@ -58,6 +58,7 @@ async function shareTikoraInviteLink(){
 function authView(on){document.body.classList.toggle("signed-out",!on);$("auth").hidden=on;$("app").hidden=!on;$("nav").hidden=!on;if(on)initTikoraBackNavigation()}
 function runWhenIdle(task,timeout=1200){if("requestIdleCallback"in window)window.requestIdleCallback(()=>{try{task()}catch(e){console.warn("Arka plan görevi tamamlanamadı",e)}},{timeout});else setTimeout(()=>{try{task()}catch(e){console.warn("Arka plan görevi tamamlanamadı",e)}},Math.min(timeout,700))}
 function showScreen(name,opts={}){
+ const feedMenu=$("feedModeMenu");if(feedMenu)feedMenu.hidden=true;$("profileTopIdentity")?.setAttribute("aria-expanded","false");
  const target=$(name);
  if(!target)return;
  const previous=window.tikoraCurrentScreen;
@@ -181,6 +182,7 @@ function renderTopIdentity(username,isPrivate=false){
 }
 async function afterAuth(){
  if(!user)return;
+ const initialFeedMenu=$("feedModeMenu");if(initialFeedMenu)initialFeedMenu.hidden=true;$("profileTopIdentity")?.setAttribute("aria-expanded","false");
  const signedInUser=user;
  const fallbackName=user.user_metadata?.username||(user.email||user.phone||"tikora").split("@")[0];
  profile={id:user.id,username:fallbackName,display_name:fallbackName};
