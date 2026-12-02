@@ -1396,3 +1396,20 @@ body.screen-home>header #feedModeMenu button,body.screen-profile>header #feedMod
  font:500 16px/1.3 Arial,sans-serif!important;letter-spacing:0!important;text-align:left!important;white-space:normal!important;box-shadow:none!important
 }
 body.screen-home>header #feedModeMenu .feedMenuIcon,body.screen-profile>header #feedModeMenu .feedMenuIcon{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:28px!important;flex:0 0 28px!important;font:400 22px/1 Arial,sans-serif!important;color:#262626!important}
+
+
+/* Feed menu: closed by default; open only on explicit account-title tap */
+#feedModeMenu{display:none!important;visibility:hidden!important;pointer-events:none!important}
+#feedModeMenu.is-open{display:flex!important;visibility:visible!important;pointer-events:auto!important}
+body.screen-home>header #feedModeMenu.is-open,body.screen-profile>header #feedModeMenu.is-open{
+ position:absolute!important;left:50%!important;top:58px!important;transform:translateX(-50%)!important;
+ width:min(300px,calc(100vw - 32px))!important;max-width:calc(100vw - 32px)!important;height:auto!important;max-height:60vh!important;overflow:auto!important;
+ padding:6px 0!important;margin:0!important;background:#fff!important;color:#262626!important;border:1px solid #e5e5e5!important;border-radius:12px!important;
+ box-shadow:0 8px 28px rgba(0,0,0,.18)!important;z-index:1000!important;box-sizing:border-box!important;flex-direction:column!important;gap:0!important
+}
+body.screen-home>header #feedModeMenu.is-open button,body.screen-profile>header #feedModeMenu.is-open button{
+ display:flex!important;align-items:center!important;justify-content:flex-start!important;width:100%!important;min-height:52px!important;height:auto!important;
+ margin:0!important;padding:12px 16px!important;background:#fff!important;color:#262626!important;border:0!important;border-radius:0!important;
+ font:500 15px/1.3 Arial,sans-serif!important;letter-spacing:0!important;text-align:left!important;white-space:normal!important;box-shadow:none!important
+}
+#feed .empty{display:block!important;padding:24px 18px!important;margin:0!important;color:#666!important;font:400 15px/1.5 Arial,sans-serif!important;text-align:center!important}
