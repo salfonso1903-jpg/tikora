@@ -1362,3 +1362,15 @@ body:not(.screen-profile)>header #profileTopIdentity .profileTopChevron{
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* First 100 launch campaign banner */
+.launchCampaignBanner{margin:0 0 14px;padding:16px;border:1px solid #d6a63d;border-radius:16px;background:linear-gradient(135deg,#2b281b,#142a20);color:#fff;box-shadow:0 6px 20px #00000012}
+.launchCampaignBanner b{display:block;color:#f4d58b;font-size:16px;margin-bottom:6px}
+.launchCampaignBanner p{margin:0 0 8px;color:#fff;line-height:1.5}
+.launchCampaignBanner small{display:block;color:#d8e5dc;font-size:12px}
+@media(prefers-reduced-motion:no-preference){.screen{transition:opacity .12s ease,transform .12s ease}}
+
+.launchSignupPromo{margin:12px 0;padding:12px 14px;border:1px solid #d6a63d;border-radius:14px;background:linear-gradient(135deg,#2b281b,#142a20);color:#fff;display:grid;gap:5px}
+.launchSignupPromo b{color:#f4d58b;font-size:14px}
+.launchSignupPromo span{font-size:12px;line-height:1.45;color:#e6eee8}
