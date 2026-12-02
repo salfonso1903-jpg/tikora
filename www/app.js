@@ -224,6 +224,7 @@ async function afterAuth(){
  // This prevents a blank home screen if screen-transition scheduling is interrupted.
  const recoverHome=()=>{
   if(user?.id!==signedInUser.id)return;
+  ensureAuthenticatedShell();
   const home=$("home"),feed=$("feed"),nav=$("nav");
   if(home)home.hidden=false;
   if(nav){nav.hidden=false;nav.style.display="flex";}
