@@ -1304,3 +1304,13 @@ body:not(.screen-profile)>header #profileTopIdentity b{
 body:not(.screen-profile)>header #profileTopIdentity .profileTopChevron{
   flex:0 0 auto!important;
 }
+
+/* Account billing pages — reference-matched dark layout */
+.billingScreen{min-height:calc(100vh - 150px);background:#17171b;color:#f4f4f6;padding:0 20px 28px}
+.billingHeader{min-height:76px;display:flex;align-items:center;gap:18px;margin:0 -20px;padding:12px 22px;border-bottom:1px solid #303036}
+.billingHeader h2{font-size:21px;font-weight:500;margin:0}
+.billingHeader button{background:transparent;color:#f4f4f6;font-size:30px;padding:2px 8px}
+.billingContent{padding:62px 2px 20px;font-size:17px;line-height:1.65;color:#e6e6e9}
+.billingContent p{margin:0;padding:0 2px 26px}
+.billingDivider{height:1px;background:#34343a;margin:0 0 25px}
+.billingContent strong{font-weight:500;color:#f5f5f7}
