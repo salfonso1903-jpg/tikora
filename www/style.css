@@ -1376,3 +1376,8 @@ body:not(.screen-profile)>header #profileTopIdentity .profileTopChevron{
 .launchSignupPromo span{font-size:12px;line-height:1.45;color:#e6eee8}
 
 .dmMessageActions{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end;margin-top:2px}.dmMessageActions button,.dmClearChat{background:transparent!important;color:#9db5aa!important;font-size:10px!important;padding:3px 5px!important;border:0!important}.dmMessageActions button[data-message-action=unsend]{color:#ff9b9b!important}.dmClearChat{margin-left:auto;font-size:11px!important;white-space:nowrap}.dmChatHead{display:flex;align-items:center}
+
+/* Inbox long-press actions and lighter off-screen feed rendering */
+.dmThread{touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.post{content-visibility:auto;contain-intrinsic-size:480px}
+.postMedia,.avatarImg{image-rendering:auto}
