@@ -55,6 +55,7 @@ async function shareTikoraInviteLink(){
  const copied=await copyTikoraInviteLink();if(copied)toast("Paylaşım menüsü açılamadı; bağlantı panoya kopyalandı.");
 }
 function authView(on){document.body.classList.toggle("signed-out",!on);$("auth").hidden=on;$("app").hidden=!on;$("nav").hidden=!on;if(on)initTikoraBackNavigation()}
+function runWhenIdle(task,timeout=1200){if("requestIdleCallback"in window)window.requestIdleCallback(()=>{try{task()}catch(e){console.warn("Arka plan görevi tamamlanamadı",e)}},{timeout});else setTimeout(()=>{try{task()}catch(e){console.warn("Arka plan görevi tamamlanamadı",e)}},Math.min(timeout,700))}
 function showScreen(name,opts={}){
  const target=$(name);
  if(!target)return;
@@ -71,7 +72,7 @@ function showScreen(name,opts={}){
  // Let the browser paint the destination before starting network-heavy screen loading.
  requestAnimationFrame(()=>{
   if(window.tikoraCurrentScreen!==name)return;
-  if(name==="home")loadFeed();
+  if(name==="home")Promise.resolve(window.tikoraPrefsReady).then(()=>{if(window.tikoraCurrentScreen==="home")return loadFeed()});
   else if(name==="reels")loadVideos();
   else if(name==="explore"){if($("search"))$("search").value="";if($("searchResults"))$("searchResults").innerHTML="";}
   else if(name==="messages"&&!opts.skipInbox)loadInbox();
@@ -184,7 +185,7 @@ async function afterAuth(){
  renderTopIdentity(fallbackName,false);
  const headerName=$("headerAccountName");if(headerName)headerName.textContent=fallbackName;
  client.auth.getSession().then(({data})=>rememberDeviceAccount(data?.session)).catch(e=>console.warn("Hesap listesi güncellenemedi",e));
- // Reveal the authenticated app first; navigation setup must never block login.
+ // Reveal the app immediately; non-essential network work waits until after the first paint.
  document.body.classList.remove("signed-out");
  $("auth").hidden=true;$("auth").style.display="none";
  $("app").hidden=false;$("app").style.display="block";
@@ -192,19 +193,21 @@ async function afterAuth(){
  document.querySelectorAll(".screen").forEach(screen=>screen.hidden=screen.id!=="home");
  document.body.classList.add("screen-home");
  try{initTikoraBackNavigation()}catch(e){console.warn("Geri gezinme başlatılamadı",e)}
- try{showScreen("home")}catch(e){console.warn("Ana sayfa geçişi tamamlanamadı",e);$("home").hidden=false;}
- loadUserPrefs().catch(e=>console.warn("Kullanıcı tercihleri yüklenemedi",e));
+ window.tikoraPrefsReady=loadUserPrefs().catch(e=>console.warn("Kullanıcı tercihleri yüklenemedi",e));
  try{startTikoraUsageTracking()}catch(e){console.warn("Kullanım takibi başlatılamadı",e)}
- Promise.resolve().then(()=>loadStories()).catch(e=>console.warn("Hikâyeler yüklenemedi",e));
- Promise.resolve().then(()=>refreshNotificationCount()).catch(e=>console.warn("Bildirim sayısı yüklenemedi",e));
- try{startNotificationRealtime()}catch(e){console.warn("Bildirim bağlantısı başlatılamadı",e)}
- client.from("profiles").select("*").eq("id",signedInUser.id).maybeSingle().then(async({data,error})=>{
+ try{showScreen("home")}catch(e){console.warn("Ana sayfa geçişi tamamlanamadı",e);$("home").hidden=false;}
+ runWhenIdle(()=>loadStories().catch(e=>console.warn("Hikâyeler yüklenemedi",e)),1500);
+ runWhenIdle(()=>refreshNotificationCount().catch(e=>console.warn("Bildirim sayısı yüklenemedi",e)),1800);
+ runWhenIdle(()=>{try{startNotificationRealtime()}catch(e){console.warn("Bildirim bağlantısı başlatılamadı",e)}},2200);
+ runWhenIdle(()=>client.from("profiles").select("*").eq("id",signedInUser.id).maybeSingle().then(async({data,error})=>{
   if(user?.id!==signedInUser.id||error)return;
-  if(data){profile=data;renderTopIdentity(data.username||fallbackName,!!data.is_private);return}
+  if(data){profile=data;renderTopIdentity(data.username||fallbackName,!!data.is_private);updateLaunchPlanUI(data);refreshLaunchCampaign();return}
   const created=await client.from("profiles").insert({id:signedInUser.id,username:fallbackName,display_name:fallbackName}).select().single();
-  if(!created.error&&user?.id===signedInUser.id)profile=created.data;
- }).catch(e=>console.warn("Profil bilgisi yüklenemedi",e));
+  if(!created.error&&user?.id===signedInUser.id){profile=created.data;updateLaunchPlanUI(created.data);refreshLaunchCampaign()}
+ }).catch(e=>console.warn("Profil bilgisi yüklenemedi",e)),2500);
 }
+function updateLaunchPlanUI(p=profile){const card=document.querySelector(".billingCurrentPlan");if(!card)return;const title=card.querySelector("h3"),desc=card.querySelector("p");if(!title||!desc)return;const end=p?.premium_trial_ends_at?new Date(p.premium_trial_ends_at):null;const active=!!(p?.founder_slot&&end&&end.getTime()>Date.now());if(active){title.textContent="2 Ay Ücretsiz TIKORA Premium";desc.textContent="İlk 100 kullanıcı kampanyası kapsamında Premium ayrıcalıkların ücretsiz. Deneme bitişi: "+end.toLocaleDateString("tr-TR")+". Mavi tik hesabında kalıcı olarak tanımlandı."}else if(p?.founder_slot){title.textContent="TIKORA İlk 100 Üyesi";desc.textContent="Mavi tik ayrıcalığın kalıcı. Ücretsiz Premium deneme süren sona erdi; ödeme sistemi henüz açılmadı."}else{title.textContent="Ücretsiz TIKORA";desc.textContent="Temel TIKORA özelliklerini ücretsiz kullanmaya devam edebilirsin."}}
+async function refreshLaunchCampaign(){const count=await client.from("profiles").select("id",{count:"exact",head:true}).not("founder_slot","is",null);const progress=$("launchCampaignProgress");if(progress&&!count.error){const n=count.count||0;progress.textContent=n>=100?"İlk 100 kişilik kampanya kontenjanı doldu.":String(n)+"/100 kişi kampanyaya katıldı · "+String(100-n)+" kişilik kontenjan kaldı."}}
 function verifiedBadge(on){return on?'<span class="verifiedBadge" role="img" aria-label="Doğrulanmış hesap" title="Doğrulanmış hesap">✓</span>':""}
 const TIKORA_FOUNDER_ID="20dc3e4d-4d5c-463b-95df-4d659bcda82e";
 function founderBadge(id){return String(id||"")===TIKORA_FOUNDER_ID?'<span class="founderBadge" role="img" aria-label="A harfli TIKORA kurucu tacı" title="TIKORA Kurucusu"><svg viewBox="0 0 20 20" width="23px" height="23px" xmlns="http://www.w3.org/2000/svg"><path d="M2 6.5 6 10l4-7 4 7 4-3.5-1.5 9h-13zM4 17h12" fill="#d6a63d" stroke="#805817" stroke-linejoin="round"/><text x="10" y="14.2" text-anchor="middle" font-family="Arial,sans-serif" font-size="7.5" font-weight="900" fill="#38240a" stroke="none">A</text></svg></span>':""}
@@ -966,8 +969,11 @@ async function openSettingsItem(id){
   addButton("Engellenen hesapları yönet",()=>{d.close();openBlockedAccounts()},"settingsSecondary");return
  }
  if(id==="subscriptions"){
-  settingsInfo(d,"Mevcut hesap planın: Ücretsiz TIKORA hesabı.");
-  settingsInfo(d,"Uygulama içi abonelik ve ödeme sistemi henüz etkin değil. Bu nedenle burada ücret alınmaz.");return
+  const end=profile?.premium_trial_ends_at?new Date(profile.premium_trial_ends_at):null;
+  if(profile?.founder_slot&&end&&end.getTime()>Date.now())settingsInfo(d,"İlk 100 kampanyası: 2 ay ücretsiz Premium aktif. Bitiş tarihi: "+end.toLocaleDateString("tr-TR")+". Mavi tik hesabına kalıcı olarak tanımlandı.");
+  else if(profile?.founder_slot)settingsInfo(d,"İlk 100 üye ayrıcalığın: Mavi tik kalıcı. Ücretsiz Premium deneme süren sona erdi.");
+  else settingsInfo(d,"Mevcut hesap planın: Ücretsiz TIKORA hesabı.");
+  settingsInfo(d,"Premium ödeme sistemi şu anda kapalıdır. Google Play ödeme ve sunucu doğrulaması hazır olana kadar ücret alınmaz.");return
  }
  if(id==="orders"){
   settingsInfo(d,"TIKORA'da şu anda sipariş veya uygulama içi satın alma özelliği bulunmuyor.");
