@@ -104,18 +104,27 @@
 <section id="ordersPayments" class="screen billingScreen" hidden>
 <div class="billingHeader"><button type="button" data-billing-back aria-label="Geri">‹</button><h2>Siparişler ve ödemeler</h2></div>
 <div class="billingContent">
-<p>TIKORA'da şu anda sipariş veya uygulama içi satın alma özelliği bulunmuyor.</p>
-<div class="billingDivider"></div>
-<p>Satın alma sistemi etkin olmadığından gösterilecek bir sipariş geçmişi yok.</p>
+<div class="billingPlanCard"><span class="billingEyebrow">ÖDEME GEÇMİŞİ</span><h3>Henüz siparişin yok</h3><p>Google Play üzerinden TIKORA Premium satın aldığında ödeme ve sipariş bilgilerin burada gösterilecek.</p></div>
+<div class="billingInfoCard"><b>Ödemelerin nasıl alınacak?</b><p>Abonelik ödemeleri Google Play'in güvenli ödeme ekranından yapılacak. Kart bilgilerin TIKORA tarafından saklanmayacak.</p></div>
+<p class="billingFinePrint">Bu sürümde Google Play satın alma geçmişi henüz hesaba bağlanmadı. Şu anda bu ekrandan ücret alınmaz.</p>
 </div>
 </section>
 
 <section id="subscriptions" class="screen billingScreen" hidden>
 <div class="billingHeader"><button type="button" data-billing-back aria-label="Geri">‹</button><h2>Abonelikler</h2></div>
 <div class="billingContent">
-<p>Mevcut hesap planın: <strong>Ücretsiz TIKORA hesabı.</strong></p>
-<div class="billingDivider"></div>
-<p>Uygulama içi abonelik ve ödeme sistemi henüz etkin değil. Bu nedenle burada ücret alınmaz.</p>
+<div class="billingCurrentPlan"><span class="billingEyebrow">MEVCUT PLANIN</span><h3>Ücretsiz TIKORA</h3><p>Temel TIKORA özelliklerini ücretsiz kullanmaya devam edebilirsin.</p></div>
+<div class="billingPremiumIntro"><span class="billingEyebrow">TIKORA PREMIUM</span><h3>Daha fazlasını keşfet</h3><p>Premium üyelik için planlanan ayrıcalıklar:</p><ul><li>Özel profil temaları ve çerçeveleri</li><li>Premium profil rozeti</li><li>Gelişmiş profil istatistikleri</li></ul></div>
+<div class="billingPackage">
+<div class="billingPackageTop"><div><b>Aylık Premium</b><small>Her ay yenilenir</small></div><strong>79,99 TL<span>/ay</span></strong></div>
+<button type="button" class="billingBuyButton" data-premium-plan="monthly">Aylık paketi seç</button>
+</div>
+<div class="billingPackage billingPackageFeatured">
+<div class="billingPackageTop"><div><b>Yıllık Premium</b><small>12 ay boyunca Premium</small></div><strong>799,99 TL<span>/yıl</span></strong></div>
+<div class="billingSaving">Aylık karşılığı yaklaşık 66,67 TL</div>
+<button type="button" class="billingBuyButton" data-premium-plan="yearly">Yıllık paketi seç</button>
+</div>
+<p id="premiumPurchaseStatus" class="billingFinePrint" role="status">Satın alma henüz açılmadı. Google Play ürünleri ve sunucu taraflı ödeme doğrulaması tamamlanınca bu düğmeler etkinleştirilecek. Şu anda ücret alınmaz.</p>
 </div>
 </section>
 
