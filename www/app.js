@@ -58,7 +58,7 @@ async function shareTikoraInviteLink(){
 function authView(on){document.body.classList.toggle("signed-out",!on);$("auth").hidden=on;$("app").hidden=!on;$("nav").hidden=!on;if(on)initTikoraBackNavigation()}
 function runWhenIdle(task,timeout=1200){if("requestIdleCallback"in window)window.requestIdleCallback(()=>{try{task()}catch(e){console.warn("Arka plan görevi tamamlanamadı",e)}},{timeout});else setTimeout(()=>{try{task()}catch(e){console.warn("Arka plan görevi tamamlanamadı",e)}},Math.min(timeout,700))}
 function showScreen(name,opts={}){
- const feedMenu=$("feedModeMenu");if(feedMenu)feedMenu.hidden=true;$("profileTopIdentity")?.setAttribute("aria-expanded","false");
+ setFeedMenuOpen(false);
  const target=$(name);
  if(!target)return;
  const previous=window.tikoraCurrentScreen;
@@ -173,6 +173,12 @@ async function signInWithIdentifier(){
  }
  finally{button.disabled=false;button.textContent="Giriş yap"}
 }
+function setFeedMenuOpen(open){
+ const menu=$("feedModeMenu");if(!menu)return;
+ menu.classList.toggle("is-open",!!open);
+ menu.hidden=!open;
+ $("profileTopIdentity")?.setAttribute("aria-expanded",String(!!open));
+}
 function renderTopIdentity(username,isPrivate=false){
  const add=$("addBtn");if(!add)return;
  let identity=$("profileTopIdentity");
@@ -182,7 +188,7 @@ function renderTopIdentity(username,isPrivate=false){
 }
 async function afterAuth(){
  if(!user)return;
- const initialFeedMenu=$("feedModeMenu");if(initialFeedMenu)initialFeedMenu.hidden=true;$("profileTopIdentity")?.setAttribute("aria-expanded","false");
+ setFeedMenuOpen(false);
  const signedInUser=user;
  const fallbackName=user.user_metadata?.username||(user.email||user.phone||"tikora").split("@")[0];
  profile={id:user.id,username:fallbackName,display_name:fallbackName};
@@ -230,7 +236,8 @@ async function loadFeed(force=false){
    client.from("blocks").select("blocked_id").eq("blocker_id",user.id),
    needsFollowing?client.from("follows").select("following_id").eq("follower_id",user.id):Promise.resolve({data:[],error:null})
   ];
-  const [postsResult,blockedResult,followResult]=await Promise.all(requests);
+  const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error("Akış isteği zaman aşımına uğradı. İnternet bağlantını kontrol edip yeniden dene.")),15000));
+  const [postsResult,blockedResult,followResult]=await Promise.race([Promise.all(requests),timeout]);
   if(postsResult.error){$("feed").innerHTML=`<p class="empty">Akış yüklenemedi: ${esc(postsResult.error.message)}</p>`;return}
   if(blockedResult.error){$("feed").innerHTML=`<p class="empty">Engelleme listesi yüklenemedi: ${esc(blockedResult.error.message)}</p>`;return}
   if(followResult.error){$("feed").innerHTML=`<p class="empty">Takip ettiklerin yüklenemedi: ${esc(followResult.error.message)}</p>`;return}
@@ -1115,19 +1122,18 @@ document.addEventListener("click",event=>{const ma=event.target.closest("[data-m
  const menu=$("feedModeMenu");
  if(menuToggle){
   event.preventDefault();
-  if(menu){menu.hidden=!menu.hidden;menuToggle.setAttribute("aria-expanded",String(!menu.hidden));}
+  setFeedMenuOpen(!menu?.classList.contains("is-open"));
   return;
  }
  if(modeButton){
   event.preventDefault();
   window.tikoraFeedMode=modeButton.dataset.feedMode;
-  if(menu)menu.hidden=true;
-  $("profileTopIdentity")?.setAttribute("aria-expanded","false");
+  setFeedMenuOpen(false);
   if($("feed"))delete $("feed").dataset.loaded;
   loadFeed(true);
   return;
  }
- if(menu&&!menu.hidden&&!event.target.closest("#feedModeMenu")){menu.hidden=true;$("profileTopIdentity")?.setAttribute("aria-expanded","false");}
+ if(menu?.classList.contains("is-open")&&!event.target.closest("#feedModeMenu")){setFeedMenuOpen(false);}
  const navButton=event.target.closest("#nav [data-screen]");
  if(navButton){event.preventDefault();document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b===navButton));showScreen(navButton.dataset.screen);return;}
  if(event.target.closest("#addBtn")){event.preventDefault();if(user&&$("postDialog")&&!$("postDialog").open)$("postDialog").showModal();return;}
