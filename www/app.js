@@ -225,29 +225,32 @@ function founderBadge(id){return String(id||"")===TIKORA_FOUNDER_ID?'<span class
 function media(p){if(!p.media_url)return "";return p.media_type==="video"?`<video class="postMedia" controls playsinline preload="none" src="${esc(p.media_url)}" data-dblike="${p.id}"></video>`:`<img class="postMedia" loading="lazy" decoding="async" src="${esc(p.media_url)}" data-dblike="${p.id}">`}
 function postCard(p){const avatar=p.profiles?.avatar_url?'<img class="avatarImg" loading="lazy" decoding="async" src="'+esc(p.profiles.avatar_url)+'">':'<div class="avatar">'+esc((p.profiles?.username||"?")[0].toUpperCase())+'</div>';const own=user&&p.user_id===user.id;return `<article class="post"><div class="postTop">${avatar}<button type="button" class="userLink" data-user="${p.user_id}">@${esc(p.profiles?.username||"kullanici")}</button>${verifiedBadge(p.profiles?.is_verified)}${founderBadge(p.user_id)}</div>${own?`<details class="postMore"><summary aria-label="Gönderi seçenekleri" title="Diğer seçenekler">⋮</summary><div class="postMoreMenu"><button type="button" data-edit-post="${p.id}">Düzenle</button><button type="button" data-archive-post="${p.id}">Arşivle</button><button type="button" data-delete-post="${p.id}">Sil</button></div></details>`:""}${media(p)}<div class="postText">${esc(p.caption||"")}</div><div class="postStats"><button data-likers="${p.id}"><b data-like-count="${p.id}">0</b> beğenme</button><button data-comments="${p.id}"><b data-comment-count="${p.id}">0</b> yorum</button></div><div class="postActions"><button data-like="${p.id}" aria-pressed="false">♡ Beğen</button><button class="postCommentButton" type="button" data-comments="${p.id}" aria-label="Yorum yap" title="Yorum yap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 0 0-7.18 13.05L4 20.5l3.96-1.05A8.5 8.5 0 1 0 12 3.5Z"/><circle class="commentDots" cx="8.5" cy="12" r="1"/><circle class="commentDots" cx="12" cy="12" r="1"/><circle class="commentDots" cx="15.5" cy="12" r="1"/></svg></button><button data-share="${p.id}">↗ Paylaş</button><button data-save="${p.id}">☆ Kaydet</button>${!own?'<button data-report-post="'+p.id+'">Şikâyet et</button>':""}</div></article>`}
 async function loadFeed(force=false){
- const feedModeKey=String(user?.id||"")+":"+(window.tikoraFeedMode||"forYou")+":"+String(!!userPrefs.following_only)+":"+String(!!userPrefs.hide_suggested_posts);
- if(!force&&$("feed")?.dataset.loaded==="1"&&loadState.feedCacheKey===feedModeKey&&Date.now()-loadState.feedLoadedAt<45000)return;
+ const feed=$("feed");
+ if(!feed)return;
+ if(!user){feed.innerHTML='<p class="empty">Akışı görmek için tekrar giriş yap.</p>';return}
+ const feedModeKey=String(user.id)+":"+(window.tikoraFeedMode||"forYou")+":"+String(!!userPrefs.following_only)+":"+String(!!userPrefs.hide_suggested_posts);
+ if(!force&&feed.dataset.loaded==="1"&&loadState.feedCacheKey===feedModeKey&&Date.now()-loadState.feedLoadedAt<45000)return;
  if(loadState.feedPromise)return loadState.feedPromise;
  loadState.feedPromise=(async()=>{
+  feed.innerHTML='<p class="empty">Gönderiler yükleniyor…</p>';
   const mode=window.tikoraFeedMode||"forYou";
-  const needsFollowing=mode==="following"||userPrefs.following_only||userPrefs.hide_suggested_posts;
-  const requests=[
-   client.from("posts").select("id,user_id,caption,media_url,media_type,created_at,profiles(username,avatar_url,is_verified)").order("created_at",{ascending:false}).limit(30),
-   client.from("blocks").select("blocked_id").eq("blocker_id",user.id),
-   needsFollowing?client.from("follows").select("following_id").eq("follower_id",user.id):Promise.resolve({data:[],error:null})
-  ];
+  const needsFollowing=mode==="following"||!!userPrefs.following_only||!!userPrefs.hide_suggested_posts;
+  const postsRequest=client.from("posts").select("id,user_id,caption,media_url,media_type,created_at,profiles(username,avatar_url,is_verified)").order("created_at",{ascending:false}).limit(30);
+  const blocksRequest=client.from("blocks").select("blocked_id").eq("blocker_id",user.id);
+  const followsRequest=needsFollowing?client.from("follows").select("following_id").eq("follower_id",user.id):Promise.resolve({data:[],error:null});
   const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error("Akış isteği zaman aşımına uğradı. İnternet bağlantını kontrol edip yeniden dene.")),15000));
-  const [postsResult,blockedResult,followResult]=await Promise.race([Promise.all(requests),timeout]);
-  if(postsResult.error){$("feed").innerHTML=`<p class="empty">Akış yüklenemedi: ${esc(postsResult.error.message)}</p>`;return}
-  if(blockedResult.error){$("feed").innerHTML=`<p class="empty">Engelleme listesi yüklenemedi: ${esc(blockedResult.error.message)}</p>`;return}
-  if(followResult.error){$("feed").innerHTML=`<p class="empty">Takip ettiklerin yüklenemedi: ${esc(followResult.error.message)}</p>`;return}
+  const result=await Promise.race([Promise.all([postsRequest,blocksRequest,followsRequest]),timeout]);
+  const [postsResult,blockedResult,followResult]=result;
+  if(postsResult.error)throw new Error("Gönderiler alınamadı: "+postsResult.error.message);
+  if(blockedResult.error)console.warn("Engelleme listesi alınamadı; akış engel filtresi olmadan gösteriliyor:",blockedResult.error.message);
+  if(followResult.error)throw new Error("Takip listesi alınamadı: "+followResult.error.message);
   const data=postsResult.data||[];
   const blockedIds=new Set((blockedResult.data||[]).map(x=>String(x.blocked_id)));
   const followedIds=needsFollowing?new Set((followResult.data||[]).map(x=>String(x.following_id))):null;
   const favoriteIds=new Set((userPrefs.favorite_ids||[]).map(String));
-  posts=(data||[]).filter(p=>{
+  posts=data.filter(p=>{
    const uid=String(p.user_id);
-   if(userPrefs.archive_ids.includes(String(p.id))||userPrefs.muted_ids.includes(uid)||blockedIds.has(uid))return false;
+   if((userPrefs.archive_ids||[]).includes(String(p.id))||(userPrefs.muted_ids||[]).includes(uid)||blockedIds.has(uid))return false;
    if(mode==="following")return followedIds?.has(uid);
    if(mode==="favorites")return favoriteIds.has(uid);
    return !followedIds||followedIds.has(uid)||uid===String(user.id);
@@ -256,14 +259,18 @@ async function loadFeed(force=false){
    const af=favoriteIds.has(String(a.user_id))?1:0,bf=favoriteIds.has(String(b.user_id))?1:0;
    return bf-af||new Date(b.created_at)-new Date(a.created_at);
   });
-  $("feed").innerHTML=posts.length?posts.map(postCard).join():'<p class="empty">'+(mode==="following"?"Henüz takip ettiğin hesaplardan gönderi yok.":mode==="favorites"?"Henüz favorilerine eklediğin hesap yok veya gönderi paylaşmamışlar.":"Henüz gönderi yok. İlk paylaşımı sen yap!")+'</p>';
-  $("feed").dataset.loaded="1";
+  feed.innerHTML=posts.length?posts.map(postCard).join():'<p class="empty">'+(mode==="following"?"Henüz takip ettiğin hesaplardan gönderi yok.":mode==="favorites"?"Henüz favorilerine eklediğin hesap yok veya gönderi paylaşmamışlar.":"Henüz gönderi yok. İlk paylaşımı sen yap!")+'</p>';
+  feed.dataset.loaded="1";
   const title=$("feedModeTitle");
   if(title)title.textContent=mode==="following"?"Takip ettiklerin":mode==="favorites"?"Favoriler":"Senin için";
   bindPostActions();
   loadState.feedCacheKey=feedModeKey;loadState.feedLoadedAt=Date.now();
   Promise.all([hydrateLikeStates(),hydrateSavedStates()]).catch(error=>console.warn("Akış sayaçları arka planda yüklenemedi",error));
- })().catch(error=>{console.error("TIKORA akış yükleme hatası:",error);const feed=$("feed");if(feed)feed.innerHTML=`<p class="empty">Akış yüklenemedi: ${esc(error?.message||"Bağlantı hatası")}. İnternet bağlantını kontrol edip tekrar dene.</p>`;}).finally(()=>loadState.feedPromise=null);
+ })().catch(error=>{
+  console.error("TIKORA akış yükleme hatası:",error);
+  feed.innerHTML='<p class="empty">Akış yüklenemedi: '+esc(error?.message||"Bağlantı hatası")+'. İnternet bağlantını kontrol edip tekrar dene.</p><button type="button" id="retryFeedLoad">Tekrar dene</button>';
+  $("retryFeedLoad")?.addEventListener("click",()=>{feed.dataset.loaded="";loadFeed(true)});
+ }).finally(()=>{loadState.feedPromise=null});
  return loadState.feedPromise;
 }
 async function hydrateLikeStates(){const buttons=[...document.querySelectorAll("[data-like]")];if(!user||!buttons.length)return;const ids=[...new Set(buttons.map(b=>b.dataset.like))];const [lr,cr]=await Promise.all([client.from("likes").select("post_id,user_id").in("post_id",ids),client.from("comments").select("post_id").in("post_id",ids)]);if(lr.error||cr.error){console.warn("Beğeni durumları yüklenemedi",lr.error||cr.error);return}const liked=new Set(),lc={},cc={};(lr.data||[]).forEach(x=>{const id=String(x.post_id);lc[id]=(lc[id]||0)+1;if(String(x.user_id)===String(user.id))liked.add(id)});(cr.data||[]).forEach(x=>{const id=String(x.post_id);cc[id]=(cc[id]||0)+1});buttons.forEach(b=>{const on=liked.has(String(b.dataset.like));b.setAttribute("aria-pressed",String(on));b.classList.toggle("liked",on);b.textContent=on?"♥ Beğenildi":"♡ Beğen"});ids.forEach(id=>{document.querySelectorAll(`[data-like-count="${CSS.escape(String(id))}"]`).forEach(el=>el.textContent=lc[String(id)]||0);document.querySelectorAll(`[data-comment-count="${CSS.escape(String(id))}"]`).forEach(el=>el.textContent=cc[String(id)]||0)})}
