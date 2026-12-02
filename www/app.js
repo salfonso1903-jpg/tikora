@@ -263,7 +263,7 @@ async function loadFeed(force=false){
   bindPostActions();
   loadState.feedCacheKey=feedModeKey;loadState.feedLoadedAt=Date.now();
   Promise.all([hydrateLikeStates(),hydrateSavedStates()]).catch(error=>console.warn("Akış sayaçları arka planda yüklenemedi",error));
- })().finally(()=>loadState.feedPromise=null);
+ })().catch(error=>{console.error("TIKORA akış yükleme hatası:",error);const feed=$("feed");if(feed)feed.innerHTML=`<p class="empty">Akış yüklenemedi: ${esc(error?.message||"Bağlantı hatası")}. İnternet bağlantını kontrol edip tekrar dene.</p>`;}).finally(()=>loadState.feedPromise=null);
  return loadState.feedPromise;
 }
 async function hydrateLikeStates(){const buttons=[...document.querySelectorAll("[data-like]")];if(!user||!buttons.length)return;const ids=[...new Set(buttons.map(b=>b.dataset.like))];const [lr,cr]=await Promise.all([client.from("likes").select("post_id,user_id").in("post_id",ids),client.from("comments").select("post_id").in("post_id",ids)]);if(lr.error||cr.error){console.warn("Beğeni durumları yüklenemedi",lr.error||cr.error);return}const liked=new Set(),lc={},cc={};(lr.data||[]).forEach(x=>{const id=String(x.post_id);lc[id]=(lc[id]||0)+1;if(String(x.user_id)===String(user.id))liked.add(id)});(cr.data||[]).forEach(x=>{const id=String(x.post_id);cc[id]=(cc[id]||0)+1});buttons.forEach(b=>{const on=liked.has(String(b.dataset.like));b.setAttribute("aria-pressed",String(on));b.classList.toggle("liked",on);b.textContent=on?"♥ Beğenildi":"♡ Beğen"});ids.forEach(id=>{document.querySelectorAll(`[data-like-count="${CSS.escape(String(id))}"]`).forEach(el=>el.textContent=lc[String(id)]||0);document.querySelectorAll(`[data-comment-count="${CSS.escape(String(id))}"]`).forEach(el=>el.textContent=cc[String(id)]||0)})}
