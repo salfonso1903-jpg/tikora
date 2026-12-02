@@ -63,7 +63,16 @@ function showScreen(name,opts={}){
  if(!target)return;
  const previous=window.tikoraCurrentScreen;
  if(!opts.fromPop&&window.tikoraBackReady&&name!==previous)history.pushState({tikoraScreen:name},"","#"+name);
- if(previous!==name){const current=previous?$(previous):null;if(current&&current!==target)current.hidden=true;target.hidden=false;}
+ // Always reconcile actual visibility; cached current-screen state may be stale after login restore.
+ document.querySelectorAll('main .screen').forEach(screen=>{
+  const active=screen.id===name;screen.hidden=!active;
+  screen.style.setProperty('display',active?'block':'none','important');
+  screen.style.setProperty('visibility',active?'visible':'hidden','important');
+  screen.style.setProperty('pointer-events',active?'auto':'none','important');
+ });target.hidden=false;
+ target.style.setProperty('display','block','important');
+ target.style.setProperty('visibility','visible','important');
+ target.style.setProperty('pointer-events','auto','important');
  window.tikoraCurrentScreen=name;
  updateTikoraAdsForScreen(name).catch(error=>console.warn("Reklam ekranı güncellenemedi:",error));
  document.body.classList.toggle("screen-home",name==="home");
