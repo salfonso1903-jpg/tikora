@@ -10,6 +10,26 @@ if(!cfg.supabaseUrl || !cfg.supabaseAnonKey) {
 }
 const client=createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);
 const $=id=>document.getElementById(id);
+// Bind bottom navigation immediately, before optional screen initializers.
+// This keeps navigation alive even if a later feature initializer throws.
+document.querySelectorAll('#nav [data-screen]').forEach(button=>{
+ button.addEventListener('click',event=>{
+  event.preventDefault();event.stopImmediatePropagation();
+  const name=button.dataset.screen;
+  const app=document.getElementById('app'),nav=document.getElementById('nav');
+  if(app){app.hidden=false;app.style.display='block';}
+  if(nav){nav.hidden=false;nav.style.display='flex';}
+  document.querySelectorAll('main .screen').forEach(screen=>{
+   const active=screen.id===name;screen.hidden=!active;
+   screen.style.display=active?'block':'none';
+  });
+  document.body.classList.toggle('screen-home',name==='home');
+  document.body.classList.toggle('screen-profile',name==='profile');
+  document.querySelectorAll('#nav button').forEach(item=>item.classList.toggle('active',item===button));
+  window.tikoraCurrentScreen=name;
+  try{showScreen(name)}catch(error){console.error('Ekran geçişi hatası:',error)}
+ },{capture:true});
+});
 // Bind login immediately after the Supabase client and DOM helpers are ready.
 // This keeps login usable even if a later screen initializer throws.
 const loginButtonEarly=$("signIn");
