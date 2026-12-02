@@ -1,0 +1,1 @@
+create unique index if not exists profiles_founder_slot_unique on public.profiles(founder_slot) where founder_slot is not null;
