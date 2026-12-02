@@ -186,6 +186,21 @@ function renderTopIdentity(username,isPrivate=false){
  identity.innerHTML=(isPrivate?'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>':"")+'<b>'+esc(username||"kullanici")+'</b><span class="profileTopChevron">⌄</span><i></i>';
  identity.setAttribute("role","button");identity.setAttribute("tabindex","0");identity.setAttribute("aria-label","Akış seçenekleri");identity.setAttribute("aria-haspopup","true");identity.setAttribute("aria-expanded","false");
 }
+function ensureAuthenticatedShell(){
+ const body=document.body,app=$('app'),auth=$('auth'),nav=$('nav'),home=$('home'),feed=$('feed');
+ body.classList.remove('signed-out');body.classList.add('tikora-authenticated','screen-home');
+ if(auth){auth.hidden=true;auth.style.display='none';}
+ if(app){app.hidden=false;app.style.display='block';app.style.visibility='visible';}
+ if(home){home.hidden=false;home.style.display='block';home.style.visibility='visible';}
+ if(nav){nav.hidden=false;nav.removeAttribute('hidden');nav.style.setProperty('display','flex','important');nav.style.setProperty('visibility','visible','important');nav.style.setProperty('opacity','1','important');nav.style.setProperty('pointer-events','auto','important');}
+ document.querySelectorAll('#nav [data-screen]').forEach(button=>{
+  button.type='button';
+  if(button.dataset.tikoraDirectBound==='1')return;
+  button.dataset.tikoraDirectBound='1';
+  button.addEventListener('click',event=>{event.preventDefault();const screen=button.dataset.screen;if(!user||!$(screen))return;showScreen(screen);});
+ });
+ if(feed&&!feed.dataset.loaded&&!feed.innerHTML.trim())feed.innerHTML='<p class="empty">Gönderiler yükleniyor…</p>';
+}
 async function afterAuth(){
  if(!user)return;
  setFeedMenuOpen(false);
@@ -196,9 +211,7 @@ async function afterAuth(){
  const headerName=$("headerAccountName");if(headerName)headerName.textContent=fallbackName;
  client.auth.getSession().then(({data})=>rememberDeviceAccount(data?.session)).catch(e=>console.warn("Hesap listesi güncellenemedi",e));
  // Reveal the app immediately; non-essential network work waits until after the first paint.
- document.body.classList.remove("signed-out");
- $("auth").hidden=true;$("auth").style.display="none";
- $("app").hidden=false;$("app").style.display="block";
+ ensureAuthenticatedShell();
  initializeTikoraAds().catch(error=>console.warn("AdMob başlatılamadı:",error));
  $("nav").hidden=false;$("nav").style.display="flex";
  document.querySelectorAll(".screen").forEach(screen=>screen.hidden=screen.id!=="home");
