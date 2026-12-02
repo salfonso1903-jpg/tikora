@@ -1121,3 +1121,5 @@ function warmUsernameLogin(){
 });
 warmUsernameLogin();
 client.auth.getSession().then(async({data,error})=>{if(user)return;if(data?.session){user=data.session.user;await afterAuth()}else if(!user)authView(false);if(error)console.warn("Oturum kontrolü başarısız",error)}).catch(error=>{if(!user)authView(false);console.warn("Oturum kontrolü başarısız",error)});
+
+// Build verification trigger: no runtime behavior change.
