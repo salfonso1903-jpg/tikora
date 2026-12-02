@@ -1,5 +1,6 @@
 
 name: Build TIKORA APK
+# Trigger multilingual APK build from main
 
 on:
   workflow_dispatch:
