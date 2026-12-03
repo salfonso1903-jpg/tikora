@@ -83,8 +83,9 @@ function showScreen(name,opts={}){
  const previous=window.tikoraCurrentScreen;
  if(!opts.fromPop&&window.tikoraBackReady&&name!==previous)history.pushState({tikoraScreen:name},"","#"+name);
  // Always reconcile visibility, even when the logical screen name already matches.
- document.querySelectorAll("main .screen").forEach(screen=>{screen.hidden=screen!==target;});
+ document.querySelectorAll("main .screen").forEach(screen=>{const active=screen===target;screen.hidden=!active;screen.style.setProperty("display",active?"block":"none","important");});
  target.hidden=false;
+ target.style.setProperty("display","block","important");
  window.tikoraCurrentScreen=name;
  const app=$("app"),nav=$("nav");
  if(app){app.hidden=false;app.style.display="block";}
@@ -1108,8 +1109,24 @@ async function openSettingsItem(id){
   settingsInfo(d,"Satın alma sistemi etkin olmadığından gösterilecek bir sipariş geçmişi yok.");return
  }
  if(id==="activity"){
-  const r=await Promise.all([client.from("posts").select("id",{count:"exact",head:true}).eq("user_id",user.id),client.from("likes").select("id",{count:"exact",head:true}).eq("user_id",user.id),client.from("comments").select("id",{count:"exact",head:true}).eq("user_id",user.id)]);
-  settingsInfo(d,"Gönderilerin: "+(r[0].count||0));settingsInfo(d,"Beğendiğin gönderiler: "+(r[1].count||0));settingsInfo(d,"Yaptığın yorumlar: "+(r[2].count||0));return
+  const loading=document.createElement("p");loading.className="settingsInfo";loading.textContent="Hareketlerin yükleniyor…";body.appendChild(loading);
+  try{
+   const results=await Promise.all([
+    client.from("posts").select("id",{count:"exact",head:true}).eq("user_id",user.id),
+    client.from("likes").select("id",{count:"exact",head:true}).eq("user_id",user.id),
+    client.from("comments").select("id",{count:"exact",head:true}).eq("user_id",user.id)
+   ]);
+   loading.remove();
+   const failed=results.find(x=>x.error);
+   if(failed){settingsInfo(d,"Hareketlerin alınamadı: "+(failed.error.message||"Veri yükleme hatası"));return}
+   settingsInfo(d,"Gönderilerin: "+(results[0].count||0));
+   settingsInfo(d,"Beğendiğin gönderiler: "+(results[1].count||0));
+   settingsInfo(d,"Yaptığın yorumlar: "+(results[2].count||0));
+  }catch(error){
+   loading.remove();
+   settingsInfo(d,"Hareketlerin yüklenirken hata oluştu: "+(error?.message||"Bilinmeyen hata"));
+  }
+  return
  }
  if(id==="friendsActivity"){
   settingsInfo(d,"Takip ettiğin hesapların en yeni gönderileri burada gösterilir.");
