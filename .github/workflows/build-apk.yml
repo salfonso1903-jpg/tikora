@@ -24,8 +24,10 @@ jobs:
         run: |
           # Keep the current, exported AdMob module safe: the language overlay contains an older copy.
           cp www/ads.js /tmp/tikora-ads.js
+          cp www/app.js /tmp/tikora-app.js
           base64 -d .github/tikora-multilang-overlay.b64 | tar -xz -C .
           cp /tmp/tikora-ads.js www/ads.js
+          cp /tmp/tikora-app.js www/app.js
           grep -q 'export async function initializeTikoraAds' www/ads.js
           grep -q 'export async function updateTikoraAdsForScreen' www/ads.js
           grep -q 'export async function onTikoraReelCompleted' www/ads.js
