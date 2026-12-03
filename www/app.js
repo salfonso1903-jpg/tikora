@@ -1375,7 +1375,9 @@ async function startTikoraLive(){
   tikoraLiveRecord=ins.data;
   if(status)status.textContent="Yayın kaydedildi. Kamera ve mikrofon bağlantısı kuruluyor…";
   await mountTikoraJitsi(roomName,true);
-  await notifyLiveFollowers(ins.data);
+  // Notifications are best-effort: a notification/RPC outage must never
+  // terminate an already-connected live broadcast.
+  try{await notifyLiveFollowers(ins.data)}catch(notificationError){console.warn("Canlı yayın başladı ancak takipçi bildirimi gönderilemedi:",notificationError)}
   if(status)status.textContent="Yayındasın. Yayını bitirmek için Yayını bitir düğmesine bas.";
   if(actions)actions.innerHTML='<button type="button" id="liveEndBtn" class="secondary">Yayını bitir</button>';
   loadLiveStreams().catch(error=>console.error("Canlı yayın listesi yenilenemedi:",error));
@@ -1426,8 +1428,19 @@ function mountTikoraJitsi(roomName,isHost){
   const existing=document.querySelector('script[data-tikora-jitsi="1"]');
   if(existing){existing.addEventListener("load",launch,{once:true});existing.addEventListener("error",()=>fail(new Error("Jitsi dosyası indirilemedi")),{once:true});return}
   const script=document.createElement("script");script.src="https://meet.jit.si/external_api.js";script.async=true;script.dataset.tikoraJitsi="1";
-  window.tikoraJitsiLoadPromise=new Promise((ok,bad)=>{script.onload=ok;script.onerror=()=>bad(new Error("Canlı yayın servisine bağlanılamadı"))});
-  window.tikoraJitsiLoadPromise.then(launch).catch(fail);document.head.appendChild(script);
+  window.tikoraJitsiLoadPromise=new Promise((ok,bad)=>{
+   script.onload=ok;
+   script.onerror=()=>{
+    script.remove();
+    window.tikoraJitsiLoadPromise=null;
+    bad(new Error("Canlı yayın servisine bağlanılamadı"));
+   };
+  });
+  window.tikoraJitsiLoadPromise.then(launch).catch(error=>{
+   window.tikoraJitsiLoadPromise=null;
+   fail(error);
+  });
+  document.head.appendChild(script);
  });
 }
 async function joinTikoraLive(id){
