@@ -106,7 +106,7 @@ function showScreen(name,opts={}){
   else if(name==="explore"){if($("search"))$("search").value="";if($("searchResults"))$("searchResults").innerHTML="";}
   else if(name==="messages"&&!opts.skipInbox)loadInbox();
   else if(name==="notifications")loadNotifications();
-  else if(name==="live")loadLiveStreams().catch(error=>console.error("Canlı yayın listesi yüklenemedi:",error));
+  else if(name==="live"&&!tikoraLiveStarting)loadLiveStreams().catch(error=>console.error("Canlı yayın listesi yüklenemedi:",error));
   else if(name==="profile"&&!opts.skipProfile)loadProfile().catch(error=>{console.error("Profil yüklenemedi:",error);const box=$("myProfile");if(box)box.innerHTML='<div class="profileGridEmpty"><b>Profil yüklenemedi</b><span>Bağlantını kontrol edip profili yeniden aç.</span><button type="button" id="retryProfileLoad">Tekrar dene</button></div>';$("retryProfileLoad")?.addEventListener("click",()=>loadProfile().catch(e=>{console.error(e);toast("Profil yüklenemedi: "+(e?.message||"Bilinmeyen hata"))}))});
   else if(name==="settings")loadSettings().catch(error=>{console.error("Ayarlar ekranı açılamadı:",error);const hub=$("settingsHub");if(hub)hub.innerHTML='<div class="settingsTop"><button type="button" id="settingsRetryBack">‹</button><h2>Ayarlar ve hareketler</h2></div><p class="settingsInfo">Ayarlar yüklenirken hata oluştu. Tekrar deneyebilirsin.</p><button type="button" id="settingsRetry">Tekrar dene</button>';$("settingsRetryBack")?.addEventListener("click",()=>showScreen("profile"));$("settingsRetry")?.addEventListener("click",()=>loadSettings().catch(e=>toast("Ayarlar açılamadı: "+(e?.message||"Bilinmeyen hata"))))});
  });
@@ -698,13 +698,10 @@ async function addStory(){
    return;
   }
 
-  // Start only after the screen router has rendered the live view.
-  requestAnimationFrame(()=>{
-   requestAnimationFrame(()=>{
-    if(window.tikoraCurrentScreen!=="live")showScreen("live");
-    startTikoraLive().catch(error=>console.error("Canlı yayın başlatma çağrısı başarısız:",error));
-   });
-  });
+  // Start the live flow immediately in the same tap task. Deferring this
+  // through animation frames can lose the Android/WebView permission gesture
+  // and lets the screen's background live-list request race the host startup.
+  startTikoraLive().catch(error=>console.error("Canlı yayın başlatma çağrısı başarısız:",error));
   // Keep Android's back-button handler guarded for the entire async
   // camera/Jitsi startup. startTikoraLive releases the guard after it settles.
  },{capture:true});
