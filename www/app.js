@@ -1281,37 +1281,71 @@ async function notifyLiveFollowers(live){
   return 0;
  }
 }
+let tikoraLiveStarting=false;
 async function startTikoraLive(){
  const status=$("liveStatus"),room=$("liveRoom"),actions=$("liveActions");
- if(!user)return;
+ if(!user||tikoraLiveStarting)return;
+ tikoraLiveStarting=true;
  const btn=$("liveStartBtn");if(btn)btn.disabled=true;
  try{
-  if(status)status.textContent="Takipçi sayın kontrol ediliyor…";
-  // Canlı yayın başlatma, takipçi sayısına bağlı olmamalı.
-  // Özellikle yeni hesaplar da kamera/mikrofon izni vererek yayın açabilmeli.
+  // Canlı yayın ekranında kal: Android WebView'de yerel prompt/back davranışı
+  // önceki ekrana dönmeye neden olabildiğinden yayın başlığını otomatik kullan.
+  if(window.tikoraCurrentScreen!=="live")showScreen("live");
+  if(status)status.textContent="Canlı yayın hazırlanıyor…";
   const roomName="tikora-"+user.id.replace(/-/g,"")+"-"+Date.now().toString(36);
-  const title=(prompt("Canlı yayın başlığı","TIKORA Canlı")||"TIKORA Canlı").slice(0,80);
-  const ins=await client.from("live_streams").insert({user_id:user.id,title,stream_url:roomName,status:"live",started_at:new Date().toISOString()}).select("id,title,stream_url,status").single();
+  const title="TIKORA Canlı";
+  const ins=await client.from("live_streams").insert({user_id:user.id,title,stream_url:roomName,status:"live",started_at:new Date().toISOString()}).select("id,title,stream_url,status,user_id").single();
   if(ins.error)throw ins.error;
   tikoraLiveRecord=ins.data;
-  await notifyLiveFollowers(ins.data);
+  if(status)status.textContent="Kamera ve mikrofon bağlantısı kuruluyor…";
   await mountTikoraJitsi(roomName,true);
-  if(status)status.textContent="Yayındasın. Yayını bitirmek için Yayını bitir düğmesini kullan.";
+  await notifyLiveFollowers(ins.data);
+  if(status)status.textContent="Yayındasın. Yayını bitirmek için Yayını bitir düğmesine bas.";
   if(actions)actions.innerHTML='<button type="button" id="liveEndBtn" class="secondary">Yayını bitir</button>';
   loadLiveStreams();
- }catch(e){console.error("Canlı yayın başlatılamadı",e);if(status)status.textContent="Yayın başlatılamadı: "+(e.message||"Bilinmeyen hata");toast("Canlı yayın başlatılamadı")}
- finally{if(btn)btn.disabled=false}
+ }catch(e){
+  console.error("Canlı yayın başlatılamadı",e);
+  if(tikoraLiveApi){try{tikoraLiveApi.dispose()}catch{}tikoraLiveApi=null}
+  if(tikoraLiveRecord?.id&&tikoraLiveRecord.user_id===user.id){
+   await client.from("live_streams").update({status:"ended",ended_at:new Date().toISOString()}).eq("id",tikoraLiveRecord.id).eq("user_id",user.id);
+   tikoraLiveRecord=null;
+  }
+  if(room){room.hidden=true;room.innerHTML=""}
+  if(status)status.textContent="Yayın başlatılamadı: "+(e?.message||"Kamera, mikrofon veya bağlantı hatası");
+  toast("Canlı yayın açılamadı. Ekrandaki hata mesajını kontrol et.");
+  if(actions)actions.innerHTML='<button type="button" id="liveStartBtn">Tekrar dene</button>';
+ }finally{
+  tikoraLiveStarting=false;
+  const currentBtn=$("liveStartBtn");if(currentBtn)currentBtn.disabled=false;
+ }
 }
 function mountTikoraJitsi(roomName,isHost){
- const room=$("liveRoom");if(!room)return;
+ const room=$("liveRoom");
+ if(!room)return Promise.reject(new Error("Canlı yayın alanı bulunamadı"));
  room.hidden=false;room.innerHTML="";
- const launch=()=>{
-  if(!window.JitsiMeetExternalAPI){room.innerHTML='<p style="color:white;padding:18px">Canlı yayın servisi yüklenemedi. İnternet bağlantısını kontrol et.</p>';return}
-  tikoraLiveApi=new window.JitsiMeetExternalAPI("meet.jit.si",{roomName, parentNode:room, width:"100%",height:"100%",configOverwrite:{prejoinPageEnabled:false, startWithAudioMuted:!isHost,startWithVideoMuted:!isHost,disableDeepLinking:true,enableWelcomePage:false},interfaceConfigOverwrite:{TOOLBAR_BUTTONS:isHost?["microphone","camera","desktop","chat","raisehand","tileview","hangup"]:["chat","raisehand","tileview","hangup"],SHOW_JITSI_WATERMARK:false,SHOW_BRAND_WATERMARK:false}});
-  tikoraLiveApi.addListener("readyToClose",()=>{if(isHost)endTikoraLive()});
- };
- if(window.JitsiMeetExternalAPI){launch();return}
- const script=document.createElement("script");script.src="https://meet.jit.si/external_api.js";script.onload=launch;script.onerror=()=>{room.innerHTML='<p style="color:white;padding:18px">Canlı yayın servisine bağlanılamadı.</p>'};document.head.appendChild(script);
+ return new Promise((resolve,reject)=>{
+  let settled=false;
+  const fail=error=>{if(settled)return;settled=true;reject(error instanceof Error?error:new Error(String(error||"Jitsi başlatılamadı")))};
+  const launch=()=>{
+   if(settled)return;
+   if(!window.JitsiMeetExternalAPI){fail(new Error("Canlı yayın servisi yüklenemedi"));return}
+   try{
+    tikoraLiveApi=new window.JitsiMeetExternalAPI("meet.jit.si",{roomName,parentNode:room,width:"100%",height:"100%",configOverwrite:{prejoinPageEnabled:false,startWithAudioMuted:!isHost,startWithVideoMuted:!isHost,disableDeepLinking:true,enableWelcomePage:false,disableDeepLinking:true},interfaceConfigOverwrite:{TOOLBAR_BUTTONS:isHost?["microphone","camera","desktop","chat","raisehand","tileview","hangup"]:["chat","raisehand","tileview","hangup"],SHOW_JITSI_WATERMARK:false,SHOW_BRAND_WATERMARK:false}});
+    tikoraLiveApi.addListener("videoConferenceJoined",()=>{if(!settled){settled=true;resolve(true)}});
+    tikoraLiveApi.addListener("readyToClose",()=>{if(isHost)endTikoraLive()});
+    tikoraLiveApi.addListener("errorOccurred",event=>{console.error("Jitsi hata olayı:",event);if(!settled)fail(new Error(event?.message||"Canlı yayın bağlantısı kurulamadı"))});
+    // Bağlantı olayını beklerken Jitsi iframe'i görünür bırak.
+    setTimeout(()=>{if(!settled&&tikoraLiveApi){settled=true;resolve(true)}},12000);
+   }catch(error){fail(error)}
+  };
+  if(window.JitsiMeetExternalAPI){launch();return}
+  if(window.tikoraJitsiLoadPromise){window.tikoraJitsiLoadPromise.then(launch).catch(fail);return}
+  const existing=document.querySelector('script[data-tikora-jitsi="1"]');
+  if(existing){existing.addEventListener("load",launch,{once:true});existing.addEventListener("error",()=>fail(new Error("Jitsi dosyası indirilemedi")),{once:true});return}
+  const script=document.createElement("script");script.src="https://meet.jit.si/external_api.js";script.async=true;script.dataset.tikoraJitsi="1";
+  window.tikoraJitsiLoadPromise=new Promise((ok,bad)=>{script.onload=ok;script.onerror=()=>bad(new Error("Canlı yayın servisine bağlanılamadı"))});
+  window.tikoraJitsiLoadPromise.then(launch).catch(fail);document.head.appendChild(script);
+ });
 }
 async function joinTikoraLive(id){
  const q=await client.from("live_streams").select("id,title,stream_url,status").eq("id",id).eq("status","live").maybeSingle();
@@ -1359,7 +1393,7 @@ document.addEventListener("click",event=>{const ma=event.target.closest("[data-m
  if(event.target.closest("#addBtn")){event.preventDefault();if(user&&$("postDialog")&&!$("postDialog").open)$("postDialog").showModal();return;}
  if(event.target.closest("#notificationsBtn")){event.preventDefault();if(user)showScreen("notifications");return;}
  if(event.target.closest("#liveTopBtn")){event.preventDefault();openLiveScreen();return;}
- if(event.target.closest("#liveStartBtn")){event.preventDefault();startTikoraLive();return;}
+ if(event.target.closest("#liveStartBtn")){event.preventDefault();event.stopPropagation();startTikoraLive();return;}
  if(event.target.closest("#liveEndBtn")){event.preventDefault();endTikoraLive();return;}
  if(event.target.closest("#liveLeaveBtn")){event.preventDefault();if(tikoraLiveApi){try{tikoraLiveApi.dispose()}catch{}tikoraLiveApi=null}$("liveRoom").hidden=true;$("liveActions").innerHTML='<button type="button" id="liveStartBtn">Canlı yayın başlat</button>';loadLiveStreams();return;}
  const liveJoin=event.target.closest("[data-join-live]");
