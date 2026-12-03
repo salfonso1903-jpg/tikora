@@ -95,6 +95,7 @@ declare
   v_price integer;
   v_total bigint;
   v_balance bigint;
+  v_creator_balance bigint;
   v_event uuid;
 begin
   if v_sender is null then raise exception 'Oturum gerekli'; end if;
@@ -114,6 +115,12 @@ begin
     values(v_sender,p_creator_id,p_gift_id,p_quantity,v_total) returning id into v_event;
   insert into public.coin_ledger(user_id,delta,balance_after,event_type,reference_id)
     values(v_sender,-v_total,v_balance,'gift_sent',v_event);
+  insert into public.coin_wallets(user_id,balance) values(p_creator_id,0)
+    on conflict(user_id) do nothing;
+  update public.coin_wallets set balance=balance+v_total,updated_at=now()
+    where user_id=p_creator_id returning balance into v_creator_balance;
+  insert into public.coin_ledger(user_id,delta,balance_after,event_type,reference_id)
+    values(p_creator_id,v_total,v_creator_balance,'gift_received',v_event);
   return query select v_event,v_balance,v_total;
 end;
 $$;
