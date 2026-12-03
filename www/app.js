@@ -651,7 +651,8 @@ async function loadStories(){
 }
 function handleTikoraStoryLiveTap(event){
  const target=event.target;
- const button=target instanceof Element?target.closest("#storyLive"):null;
+ const pathButton=typeof event.composedPath==="function"?event.composedPath().find(node=>node instanceof Element&&node.id==="storyLive"):null;
+ const button=pathButton||(target instanceof Element?target.closest("#storyLive"):null);
  if(!button)return;
  event.preventDefault();
  event.stopPropagation();
@@ -722,7 +723,7 @@ function handleTikoraStoryLiveTap(event){
   window.tikoraLiveTransitionGuardUntil=0;
  }
 }
-document.addEventListener("click",handleTikoraStoryLiveTap,true);
+// The Live action is bound directly to #storyLive inside addStory().
 
 async function addStory(){
  const d=document.createElement("dialog");d.className="storyComposerDialog instagramStoryPicker";
