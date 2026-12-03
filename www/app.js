@@ -91,8 +91,10 @@ function showScreen(name,opts={}){
  target.style.setProperty("display","block","important");
  window.tikoraCurrentScreen=name;
  const app=$("app"),nav=$("nav");
+ const liveMode=name==="live";
+ document.body.classList.toggle("tikora-live-mode",liveMode);
  if(app){app.hidden=false;app.style.display="block";}
- if(nav){nav.hidden=false;nav.style.setProperty("display","flex","important");}
+ if(nav){nav.hidden=liveMode;nav.style.setProperty("display",liveMode?"none":"flex","important");}
  updateTikoraAdsForScreen(name).catch(error=>console.warn("Reklam ekranı güncellenemedi:",error));
  document.body.classList.toggle("screen-home",name==="home");
  document.body.classList.toggle("screen-profile",name==="profile");
@@ -1348,11 +1350,11 @@ async function loadLiveStreams(){
  const own=await client.from("live_streams").select("id,title,stream_url,status,started_at,user_id").eq("status","live").order("started_at",{ascending:false}).limit(30);
  if(own.error){if(status)status.textContent="Canlı yayın listesi alınamadı: "+own.error.message;return}
  const rows=own.data||[];
- // Count exactly the same broadcasts that are shown to viewers; never count the
- // current user's own broadcast as an available stream to join.
+ // Do not show the empty "other broadcasts" notice over the host's own live room.
  const watchableRows=rows.filter(x=>x.user_id!==user.id);
- if(status)status.textContent=watchableRows.length?"Şu anda "+watchableRows.length+" canlı yayın var.":"Şu anda izlenebilecek başka canlı yayın yok.";
- if(box)box.innerHTML=watchableRows.map(x=>'<div class="liveCard"><span>🔴 '+esc(x.title||"Canlı yayın")+'</span><button type="button" data-join-live="'+esc(x.id)+'">Katıl</button></div>').join("")||'<p class="empty">Şu anda izleyebileceğin yayın yok.</p>';
+ const hostingOwnLive=!!(tikoraLiveRecord?.user_id===user.id&&tikoraLiveRecord?.status!=="ended");
+ if(status){status.textContent=watchableRows.length?"Şu anda "+watchableRows.length+" canlı yayın var.":(hostingOwnLive?"":"Şu anda izlenebilecek başka canlı yayın yok.");status.hidden=hostingOwnLive&&!watchableRows.length;}
+ if(box){box.innerHTML=watchableRows.map(x=>'<div class="liveCard"><span>🔴 '+esc(x.title||"Canlı yayın")+'</span><button type="button" data-join-live="'+esc(x.id)+'">Katıl</button></div>').join("");box.hidden=hostingOwnLive&&!watchableRows.length;}
 }
 async function notifyLiveFollowers(live){
  try{
@@ -1404,7 +1406,9 @@ async function startTikoraLive(){
   if(!user?.id)throw new Error("Oturum bulunamadı. Hesabından çıkış yapıp tekrar giriş yap.");
   host=user;
   try{if(window.tikoraCurrentScreen!=="live")showScreen("live")}catch(navigationError){console.warn("Canlı yayın ekranı geçişi başarısız; sunucu istekleri yine de sürdürülecek:",navigationError)}
-  if(status)status.textContent="Canlı yayın hazırlanıyor…";
+  if(status){status.hidden=false;status.textContent="Canlı yayın hazırlanıyor…";}
+  // Download Jitsi while the existing secure record/token setup is running.
+  preloadTikoraJitsi().catch(error=>console.warn("Jitsi ön yüklemesi başarısız; normal bağlantı denenecek:",error));
   const roomName="tikora-"+host.id.replace(/-/g,"")+"-"+Date.now().toString(36);
   const title="TIKORA Canlı";
   // Create the live record first; never open a room that is not registered as live.
@@ -1452,6 +1456,20 @@ async function startTikoraLive(){
   },12000);
  }
 }
+function preloadTikoraJitsi(){
+ if(window.JitsiMeetExternalAPI)return Promise.resolve();
+ if(window.tikoraJitsiLoadPromise)return window.tikoraJitsiLoadPromise;
+ const existing=document.querySelector('script[data-tikora-jitsi="1"]');
+ window.tikoraJitsiLoadPromise=new Promise((resolve,reject)=>{
+  const script=existing||document.createElement("script");
+  if(!script.src)script.src="https://8x8.vc/vpaas-magic-cookie-f02a298607a746de8295b787d67a195c/external_api.js";
+  script.async=true;script.dataset.tikoraJitsi="1";
+  script.onload=()=>resolve();
+  script.onerror=()=>{script.remove();window.tikoraJitsiLoadPromise=null;reject(new Error("Canlı yayın servisine bağlanılamadı"));};
+  if(!existing)document.head.appendChild(script);
+ });
+ return window.tikoraJitsiLoadPromise;
+}
 function mountTikoraJitsi(roomName,isHost,jwt,appId){
  const room=ensureTikoraLiveDom().room;
  if(!room)return Promise.reject(new Error("Canlı yayın alanı oluşturulamadı"));
@@ -1481,24 +1499,7 @@ function mountTikoraJitsi(roomName,isHost,jwt,appId){
     tikoraLiveApi.addListener("videoConferenceJoined",()=>clearTimeout(joinHintTimer));
    }catch(error){fail(error)}
   };
-  if(window.JitsiMeetExternalAPI){launch();return}
-  if(window.tikoraJitsiLoadPromise){window.tikoraJitsiLoadPromise.then(launch).catch(fail);return}
-  const existing=document.querySelector('script[data-tikora-jitsi="1"]');
-  if(existing){existing.addEventListener("load",launch,{once:true});existing.addEventListener("error",()=>fail(new Error("Jitsi dosyası indirilemedi")),{once:true});return}
-  const script=document.createElement("script");script.src="https://8x8.vc/vpaas-magic-cookie-f02a298607a746de8295b787d67a195c/external_api.js";script.async=true;script.dataset.tikoraJitsi="1";
-  window.tikoraJitsiLoadPromise=new Promise((ok,bad)=>{
-   script.onload=ok;
-   script.onerror=()=>{
-    script.remove();
-    window.tikoraJitsiLoadPromise=null;
-    bad(new Error("Canlı yayın servisine bağlanılamadı"));
-   };
-  });
-  window.tikoraJitsiLoadPromise.then(launch).catch(error=>{
-   window.tikoraJitsiLoadPromise=null;
-   fail(error);
-  });
-  document.head.appendChild(script);
+  preloadTikoraJitsi().then(launch).catch(error=>{window.tikoraJitsiLoadPromise=null;fail(error)});
  });
 }
 async function joinTikoraLive(id){
