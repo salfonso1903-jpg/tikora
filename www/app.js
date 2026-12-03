@@ -1470,6 +1470,16 @@ function preloadTikoraJitsi(){
  });
  return window.tikoraJitsiLoadPromise;
 }
+function setTikoraLiveControlsVisible(visible){
+ const actions=document.getElementById("liveActions");
+ if(actions){actions.classList.toggle("live-controls-hidden",!visible);actions.setAttribute("aria-hidden",String(!visible));}
+}
+function ensureTikoraLiveTapToggle(){
+ const screen=document.getElementById("live");if(!screen)return null;
+ let tap=document.getElementById("liveTapToggle");
+ if(!tap){tap=document.createElement("button");tap.type="button";tap.id="liveTapToggle";tap.className="liveTapToggle";tap.setAttribute("aria-label","Canlı yayın kontrollerini göster veya gizle");tap.addEventListener("click",event=>{event.preventDefault();setTikoraLiveControlsVisible(document.getElementById("liveActions")?.classList.contains("live-controls-hidden")||false);});screen.appendChild(tap);}
+ return tap;
+}
 function mountTikoraJitsi(roomName,isHost,jwt,appId){
  const room=ensureTikoraLiveDom().room;
  if(!room)return Promise.reject(new Error("Canlı yayın alanı oluşturulamadı"));
@@ -1482,8 +1492,8 @@ function mountTikoraJitsi(roomName,isHost,jwt,appId){
    if(!window.JitsiMeetExternalAPI){fail(new Error("Canlı yayın servisi yüklenemedi"));return}
    try{
     if(!jwt||!appId){fail(new Error("JaaS yayın yetkisi eksik"));return}
-    tikoraLiveApi=new window.JitsiMeetExternalAPI("8x8.vc",{roomName:appId+"/"+roomName,jwt,parentNode:room,width:"100%",height:"100%",configOverwrite:{prejoinPageEnabled:false,startWithAudioMuted:!isHost,startWithVideoMuted:!isHost,disableDeepLinking:true,enableWelcomePage:false},interfaceConfigOverwrite:{TOOLBAR_BUTTONS:isHost?["microphone","camera","chat","invite","tileview","raisehand","hangup"]:["microphone","camera","chat","tileview","raisehand","hangup"],TOOLBAR_ALWAYS_VISIBLE:true,SHOW_JITSI_WATERMARK:false,SHOW_BRAND_WATERMARK:false}});
-    tikoraLiveApi.addListener("videoConferenceJoined",()=>{if(!settled){settled=true;resolve(true)}});
+    tikoraLiveApi=new window.JitsiMeetExternalAPI("8x8.vc",{roomName:appId+"/"+roomName,jwt,parentNode:room,width:"100%",height:"100%",configOverwrite:{prejoinPageEnabled:false,startWithAudioMuted:!isHost,startWithVideoMuted:!isHost,disableDeepLinking:true,enableWelcomePage:false,disableSelfView:true},interfaceConfigOverwrite:{TOOLBAR_BUTTONS:[],TOOLBAR_ALWAYS_VISIBLE:false,SHOW_JITSI_WATERMARK:false,SHOW_BRAND_WATERMARK:false}});
+    tikoraLiveApi.addListener("videoConferenceJoined",()=>{ensureTikoraLiveTapToggle();setTikoraLiveControlsVisible(true);if(!settled){settled=true;resolve(true)}});
     tikoraLiveApi.addListener("readyToClose",()=>{if(isHost)endTikoraLive()});
     tikoraLiveApi.addListener("errorOccurred",event=>{console.error("Jitsi hata olayı:",event);if(!settled)fail(new Error(event?.message||"Canlı yayın bağlantısı kurulamadı"))});
     // JaaS may show its camera preview and a "Join meeting" button first.
@@ -1520,7 +1530,7 @@ async function endTikoraLive(){
   const r=await client.from("live_streams").update({status:"ended",ended_at:new Date().toISOString()}).eq("id",tikoraLiveRecord.id).eq("user_id",user.id);
   if(r.error)console.error("Yayın kapatma kaydı:",r.error);
  }
- tikoraLiveRecord=null;if($("liveRoom")){$("liveRoom").hidden=true;$("liveRoom").innerHTML=""}
+ tikoraLiveRecord=null;document.getElementById("liveTapToggle")?.remove();if($("liveRoom")){$("liveRoom").hidden=true;$("liveRoom").innerHTML=""}
  if($("liveActions"))$("liveActions").innerHTML='';
  if($("liveStatus")){$("liveStatus").hidden=false;$("liveStatus").textContent="Yayın sona erdi.";}
  document.body.classList.remove("tikora-live-mode");
@@ -1556,7 +1566,7 @@ document.addEventListener("click",event=>{const ma=event.target.closest("[data-m
  const liveCommand=event.target.closest("[data-live-command]");
  if(liveCommand){event.preventDefault();const command=liveCommand.dataset.liveCommand;if(!tikoraLiveApi){toast("Yayın kontrolleri henüz hazır değil");return}try{tikoraLiveApi.executeCommand(command);if(command==="invite")toast("Jitsi arkadaş davet etme penceresi açılıyor");}catch(commandError){console.error("Canlı yayın kontrolü çalıştırılamadı:",command,commandError);toast("Bu yayın kontrolü şu anda kullanılamıyor")}return;}
  if(event.target.closest("#liveEndBtn")){event.preventDefault();endTikoraLive();return;}
- if(event.target.closest("#liveLeaveBtn")){event.preventDefault();if(tikoraLiveApi){try{tikoraLiveApi.dispose()}catch{}tikoraLiveApi=null}$("liveRoom").hidden=true;$("liveActions").innerHTML='<button type="button" id="liveStartBtn">Canlı yayın başlat</button>';document.body.classList.remove("tikora-live-mode");const liveNav=$("nav");if(liveNav){liveNav.hidden=false;liveNav.style.setProperty("display","flex","important");}loadLiveStreams();return;}
+ if(event.target.closest("#liveLeaveBtn")){event.preventDefault();if(tikoraLiveApi){try{tikoraLiveApi.dispose()}catch{}tikoraLiveApi=null}document.getElementById("liveTapToggle")?.remove();$("liveRoom").hidden=true;$("liveActions").innerHTML='<button type="button" id="liveStartBtn">Canlı yayın başlat</button>';document.body.classList.remove("tikora-live-mode");const liveNav=$("nav");if(liveNav){liveNav.hidden=false;liveNav.style.setProperty("display","flex","important");}loadLiveStreams();return;}
  const liveJoin=event.target.closest("[data-join-live]");
  if(liveJoin){event.preventDefault();joinTikoraLive(liveJoin.dataset.joinLive);return;}
 });
