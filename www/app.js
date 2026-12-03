@@ -10,6 +10,16 @@ if(!cfg.supabaseUrl || !cfg.supabaseAnonKey) {
 }
 const client=createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);
 const $=id=>document.getElementById(id);
+// The live button gets a direct capture-phase handler so no delegated navigation
+// handler can swallow its tap or route it back to the home screen.
+const liveTopButtonEarly=$("liveTopBtn");
+if(liveTopButtonEarly){
+ liveTopButtonEarly.addEventListener("click",event=>{
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  openLiveScreen({source:"top-button"});
+ },{capture:true});
+}
 // Bind bottom navigation immediately, before optional screen initializers.
 // This keeps navigation alive even if a later feature initializer throws.
 document.querySelectorAll('#nav [data-screen]').forEach(button=>{
@@ -1260,7 +1270,31 @@ function startChatRealtime(peer){
 
 /* TIKORA Live: Jitsi Meet room integration */
 let tikoraLiveRoom=null, tikoraLiveApi=null, tikoraLiveRecord=null;
-function openLiveScreen(opts={}){if(!user){toast("Canlı yayın için giriş yapmalısın");return}showScreen("live",opts);loadLiveStreams()}
+function openLiveScreen(opts={}){
+ if(!user){toast("Canlı yayın için giriş yapmalısın");return}
+ const live=$("live");
+ if(!live){console.error("Canlı yayın ekranı DOM içinde bulunamadı");toast("Canlı yayın ekranı yüklenemedi");return}
+ const previous=window.tikoraCurrentScreen||"home";
+ if(!opts.fromPop&&window.tikoraBackReady&&previous!=="live")history.pushState({tikoraScreen:"live"},"","#live");
+ const app=$("app"),nav=$("nav");
+ if(app){app.hidden=false;app.removeAttribute("hidden");app.style.setProperty("display","block","important")}
+ if(nav){nav.hidden=false;nav.removeAttribute("hidden");nav.style.setProperty("display","flex","important")}
+ document.querySelectorAll("main .screen").forEach(screen=>{
+  const active=screen===live;
+  screen.hidden=!active;
+  screen.style.setProperty("display",active?"block":"none","important");
+ });
+ live.hidden=false;
+ live.style.setProperty("display","block","important");
+ document.body.classList.remove("screen-home","screen-profile");
+ document.querySelectorAll("#nav button").forEach(button=>button.classList.remove("active"));
+ window.tikoraCurrentScreen="live";
+ Promise.resolve(updateTikoraAdsForScreen("live")).catch(error=>console.warn("Canlı yayın reklam durumu güncellenemedi:",error));
+ // Load the stream list only after the live screen has been painted.
+ requestAnimationFrame(()=>{
+  if(window.tikoraCurrentScreen==="live"&&!live.hidden)loadLiveStreams().catch(error=>console.error("Canlı yayın listesi yüklenemedi:",error));
+ });
+}
 async function loadLiveStreams(){
  const box=$("liveList"),status=$("liveStatus");if(box)box.innerHTML="";
  if(status)status.textContent="Canlı yayınlar kontrol ediliyor…";
@@ -1392,7 +1426,6 @@ document.addEventListener("click",event=>{const ma=event.target.closest("[data-m
  if(navButton){event.preventDefault();document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b===navButton));showScreen(navButton.dataset.screen);return;}
  if(event.target.closest("#addBtn")){event.preventDefault();if(user&&$("postDialog")&&!$("postDialog").open)$("postDialog").showModal();return;}
  if(event.target.closest("#notificationsBtn")){event.preventDefault();if(user)showScreen("notifications");return;}
- if(event.target.closest("#liveTopBtn")){event.preventDefault();openLiveScreen();return;}
  if(event.target.closest("#liveStartBtn")){event.preventDefault();event.stopPropagation();startTikoraLive();return;}
  if(event.target.closest("#liveEndBtn")){event.preventDefault();endTikoraLive();return;}
  if(event.target.closest("#liveLeaveBtn")){event.preventDefault();if(tikoraLiveApi){try{tikoraLiveApi.dispose()}catch{}tikoraLiveApi=null}$("liveRoom").hidden=true;$("liveActions").innerHTML='<button type="button" id="liveStartBtn">Canlı yayın başlat</button>';loadLiveStreams();return;}
