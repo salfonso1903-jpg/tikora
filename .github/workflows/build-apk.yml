@@ -7,7 +7,7 @@ name: Build TIKORA APK
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, ui-polish-and-live-startup]
   pull_request:
     branches: [main]
 
