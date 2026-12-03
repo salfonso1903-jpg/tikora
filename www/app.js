@@ -398,7 +398,24 @@ async function openUser(id){
  if($("blockThis"))$("blockThis").onclick=()=>toggleBlockUser(id,false);
  bindPostActions();
 }
-async function loadSettings(){const {data,error}=await client.from("user_settings").select("*").eq("user_id",user.id).maybeSingle();if(error){toast(error.message);return}userPrefs.dark_mode=data?.dark_mode===true;applyUserPrefs(); $("privateAccount").checked=!!(data?.private_account||profile?.is_private);$("allowMessages").checked=data?.allow_messages!==false;$("notificationsEnabled").checked=data?.notifications_enabled!==false;renderSettingsHub()}
+async function loadSettings(){
+ // Render the settings hub first. A failed/slow optional preferences query must
+ // never leave the Settings screen as a blank page.
+ renderSettingsHub();
+ if(!user?.id){toast("Ayarlar için oturum bilgisi bulunamadı.");return}
+ try{
+  const {data,error}=await client.from("user_settings").select("*").eq("user_id",user.id).maybeSingle();
+  if(error){console.warn("Ayar tercihleri yüklenemedi; ayarlar menüsü açık bırakıldı:",error);return}
+  userPrefs.dark_mode=data?.dark_mode===true;
+  applyUserPrefs();
+  const privateAccount=$("privateAccount"),allowMessages=$("allowMessages"),notificationsEnabled=$("notificationsEnabled");
+  if(privateAccount)privateAccount.checked=!!(data?.private_account||profile?.is_private);
+  if(allowMessages)allowMessages.checked=data?.allow_messages!==false;
+  if(notificationsEnabled)notificationsEnabled.checked=data?.notifications_enabled!==false;
+ }catch(error){
+  console.warn("Ayarlar yüklenirken beklenmeyen hata; ayarlar menüsü açık bırakıldı:",error);
+ }
+}
 async function loadProfile(){
  const [profileR,followersR,followingR,mineR]=await Promise.all([
   client.from("profiles").select("*").eq("id",user.id).maybeSingle(),
