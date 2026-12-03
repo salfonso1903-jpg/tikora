@@ -653,24 +653,32 @@ async function addStory(){
  d.querySelector("#storyLive").addEventListener("click",event=>{
   event.preventDefault();
   event.stopImmediatePropagation();
-  // Keep Live as the winning destination while Android WebView finishes
-  // the native dialog close cycle; ignore any stale history event in between.
+  if(window.tikoraStoryLiveTransition)return;
+  window.tikoraStoryLiveTransition=true;
   window.tikoraLiveNavigationPending=true;
+  // Wait for the native Android WebView dialog close event before changing
+  // screens. Navigating while a modal dialog is still closing caused the
+  // WebView to restore the Home screen over the Live screen.
   d.__tikoraClosingFromPop=true;
-  try{d.close()}catch(error){console.warn("Hikâye penceresi kapatılamadı:",error)}
-  if(d.isConnected)d.remove();
+  let entered=false;
   const enterLive=()=>{
-   showScreen("live");
-   const live=$("live");
-   if(live){live.hidden=false;live.style.setProperty("display","block","important");}
-   document.querySelectorAll("main .screen").forEach(screen=>{
-    if(screen!==live){screen.hidden=true;screen.style.setProperty("display","none","important");}
-   });
+   if(entered)return;
+   entered=true;
+   if(d.isConnected)d.remove();
+   history.pushState({tikoraScreen:"live"},"",location.pathname+location.search+"#live");
+   showScreen("live",{fromPop:true});
    window.tikoraCurrentScreen="live";
+   window.tikoraLiveNavigationPending=false;
+   window.tikoraStoryLiveTransition=false;
   };
-  requestAnimationFrame(()=>{enterLive();requestAnimationFrame(enterLive)});
-  setTimeout(()=>{window.tikoraLiveNavigationPending=false},900);
-},{capture:true});
+  d.addEventListener("close",enterLive,{once:true});
+  try{d.close()}catch(error){
+   console.warn("Hikâye penceresi kapatılamadı:",error);
+   enterLive();
+  }
+  // Defensive fallback for Android WebViews that fail to dispatch close.
+  setTimeout(enterLive,350);
+ },{capture:true});
  d.querySelector("#storyTemplates").onclick=()=>{templateSheet.hidden=false};
  d.querySelector("#closeTemplateSheet").onclick=()=>{templateSheet.hidden=true};
  templateSheet.querySelectorAll("[data-template-style]").forEach(button=>button.onclick=()=>{selectedTemplateStyle=button.dataset.templateStyle;templateSheet.querySelectorAll("[data-template-style]").forEach(x=>x.classList.toggle("active",x===button))});
