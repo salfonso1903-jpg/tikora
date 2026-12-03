@@ -20,9 +20,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Apply additive automatic language support
+      - name: Apply additive automatic language support without replacing core modules
         run: |
+          # Keep the current, exported AdMob module safe: the language overlay contains an older copy.
+          cp www/ads.js /tmp/tikora-ads.js
           base64 -d .github/tikora-multilang-overlay.b64 | tar -xz -C .
+          cp /tmp/tikora-ads.js www/ads.js
+          grep -q 'export async function initializeTikoraAds' www/ads.js
+          grep -q 'export async function updateTikoraAdsForScreen' www/ads.js
+          grep -q 'export async function onTikoraReelCompleted' www/ads.js
 
       - uses: actions/setup-node@v4
         with:
@@ -50,6 +56,8 @@ jobs:
           cd "$APP_DIR"
           npm install
           npx esbuild www/app.js --bundle --format=esm --outfile=www/app.bundle.js
+          # Fail the build if a missing import is compiled into an undefined function call.
+          if grep -Eq '\\(void 0\\)\\(\\)' www/app.bundle.js; then echo 'Broken unresolved module import in app.bundle.js'; exit 1; fi
           npx cap add android
 
           # Restore the approved TIKORA neon logo for Android launcher icons.
