@@ -158,7 +158,12 @@ function initTikoraBackNavigation(){
    try{showScreen("live",{fromPop:true});}catch(error){console.error("Canlı yayın ekranı geri dönüşten korunamadı:",error)}
    try{history.replaceState({tikoraScreen:"live"},"",location.pathname+location.search+"#live");}catch(error){console.warn("Canlı yayın geçmişi güncellenemedi:",error)}
    clearTimeout(window.tikoraLiveNavigationTimer);
-   window.tikoraLiveNavigationTimer=setTimeout(()=>{window.tikoraLiveNavigationPending=false},2200);
+   window.tikoraLiveNavigationTimer=setTimeout(()=>{
+    if(!tikoraLiveStarting){
+     window.tikoraLiveNavigationPending=false;
+     window.tikoraStoryLiveTransition=false;
+    }
+   },6000);
    return;
   }
   const openDialogs=Array.from(document.querySelectorAll("dialog[open]"));
@@ -698,11 +703,8 @@ async function addStory(){
     startTikoraLive().catch(error=>console.error("Canlı yayın başlatma çağrısı başarısız:",error));
    });
   });
-  clearTimeout(window.tikoraLiveNavigationTimer);
-  window.tikoraLiveNavigationTimer=setTimeout(()=>{
-   window.tikoraLiveNavigationPending=false;
-   window.tikoraStoryLiveTransition=false;
-  },1500);
+  // Keep Android's back-button handler guarded for the entire async
+  // camera/Jitsi startup. startTikoraLive releases the guard after it settles.
  },{capture:true});
  d.querySelector("#storyTemplates").onclick=()=>{templateSheet.hidden=false};
  d.querySelector("#closeTemplateSheet").onclick=()=>{templateSheet.hidden=true};
@@ -1384,6 +1386,13 @@ async function startTikoraLive(){
  }finally{
   tikoraLiveStarting=false;
   const currentBtn=$("liveStartBtn");if(currentBtn)currentBtn.disabled=false;
+  // Ignore delayed Android WebView back/popstate events caused by closing
+  // the story picker or opening the camera permission prompt.
+  clearTimeout(window.tikoraLiveNavigationTimer);
+  window.tikoraLiveNavigationTimer=setTimeout(()=>{
+   window.tikoraLiveNavigationPending=false;
+   window.tikoraStoryLiveTransition=false;
+  },6000);
  }
 }
 function mountTikoraJitsi(roomName,isHost){
