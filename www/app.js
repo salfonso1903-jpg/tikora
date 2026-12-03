@@ -665,9 +665,23 @@ async function addStory(){
    if(entered)return;
    entered=true;
    if(d.isConnected)d.remove();
-   history.pushState({tikoraScreen:"live"},"",location.pathname+location.search+"#live");
-   showScreen("live",{fromPop:true});
-   window.tikoraCurrentScreen="live";
+   // Do not let a WebView history exception prevent the actual screen change.
+   // fromPop skips showScreen's pushState call; history is only cosmetic here.
+   try{showScreen("live",{fromPop:true});}
+   catch(error){
+    console.error("Canlı yayın ekranı açılamadı:",error);
+    const live=$("live");
+    if(live){
+     document.querySelectorAll("main .screen").forEach(screen=>{
+      screen.hidden=screen!==live;
+      screen.style.setProperty("display",screen===live?"block":"none","important");
+     });
+     live.hidden=false;
+     window.tikoraCurrentScreen="live";
+    }
+   }
+   try{history.replaceState({tikoraScreen:"live"},"",location.pathname+location.search+"#live");}
+   catch(error){console.warn("Canlı yayın geçmişi güncellenemedi:",error)}
    window.tikoraLiveNavigationPending=false;
    window.tikoraStoryLiveTransition=false;
   };
