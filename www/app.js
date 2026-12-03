@@ -698,7 +698,10 @@ async function addStory(){
    try{history.replaceState({tikoraScreen:"live"},"",location.pathname+location.search+"#live");}catch(error){console.warn("Canlı yayın geçmişi güncellenemedi:",error)}
    try{updateTikoraAdsForScreen("live").catch(error=>console.warn("Canlı yayın reklamları güncellenemedi:",error));}catch(error){console.warn(error)}
    requestAnimationFrame(()=>{
-    if(window.tikoraCurrentScreen==="live")loadLiveStreams().catch(error=>console.error("Canlı yayın listesi yüklenemedi:",error));
+    if(window.tikoraCurrentScreen==="live"){
+     // Hikâyedeki tek Canlı Yayın tuşu hem ekranı açar hem yayını başlatır.
+     startTikoraLive().catch(error=>console.error("Canlı yayın başlatma çağrısı başarısız:",error));
+    }
    });
    clearTimeout(window.tikoraLiveNavigationTimer);
    window.tikoraLiveNavigationTimer=setTimeout(()=>{
@@ -1386,7 +1389,7 @@ async function startTikoraLive(){
   if(room){room.hidden=true;room.innerHTML=""}
   if(status)status.textContent="Yayın başlatılamadı: "+(e?.message||"Kamera, mikrofon veya bağlantı hatası");
   toast("Canlı yayın açılamadı. Ekrandaki hata mesajını kontrol et.");
-  if(actions)actions.innerHTML='<button type="button" id="liveStartBtn">Tekrar dene</button>';
+  if(actions)actions.innerHTML='';
  }finally{
   tikoraLiveStarting=false;
   const currentBtn=$("liveStartBtn");if(currentBtn)currentBtn.disabled=false;
@@ -1436,7 +1439,7 @@ async function endTikoraLive(){
   if(r.error)console.error("Yayın kapatma kaydı:",r.error);
  }
  tikoraLiveRecord=null;if($("liveRoom")){$("liveRoom").hidden=true;$("liveRoom").innerHTML=""}
- if($("liveActions"))$("liveActions").innerHTML='<button type="button" id="liveStartBtn">Canlı yayın başlat</button>';
+ if($("liveActions"))$("liveActions").innerHTML='';
  if($("liveStatus"))$("liveStatus").textContent="Yayın sona erdi.";
  loadLiveStreams();
 }
