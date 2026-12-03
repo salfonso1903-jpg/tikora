@@ -654,77 +654,46 @@ function handleTikoraStoryLiveTap(event){
  const pathButton=typeof event.composedPath==="function"?event.composedPath().find(node=>node instanceof Element&&node.id==="storyLive"):null;
  const button=pathButton||(target instanceof Element?target.closest("#storyLive"):null);
  if(!button)return;
- event.preventDefault();
- event.stopPropagation();
- event.stopImmediatePropagation();
+ event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
  if(window.tikoraStoryLiveTransition||tikoraLiveStarting)return;
+ const dialog=button.closest("dialog"),live=document.getElementById("live");
+ if(!live){toast("Canlı yayın ekranı bulunamadı");console.error("TIKORA: #live ekranı bulunamadı");return}
  window.tikoraStoryLiveTransition=true;
  window.tikoraLiveNavigationPending=true;
  window.tikoraLiveTransitionGuardUntil=Date.now()+30000;
- const dialog=button.closest("dialog");
- const live=document.getElementById("live");
- if(!live){
-  console.error("TIKORA: #live ekranı bulunamadı");
-  toast("Canlı yayın ekranı bulunamadı");
-  window.tikoraStoryLiveTransition=false;
-  window.tikoraLiveNavigationPending=false;
-  window.tikoraLiveTransitionGuardUntil=0;
-  return;
- }
+ const status=document.getElementById("liveStatus");
+ if(status)status.textContent="Canlı yayın ekranı açılıyor…";
  try{
-  const status=document.getElementById("liveStatus");
-  if(status)status.textContent="Canlı yayın başlatılıyor…";
-  showScreen("live",{fromPop:true});
-  if(dialog){
-   dialog.__tikoraClosingFromPop=true;
-   if(dialog.open)dialog.close();
-   if(dialog.isConnected)dialog.remove();
-  }
-  showScreen("live",{fromPop:true});
-  // Pin the destination after the modal closes; Android WebView can emit a
-  // delayed history event while dismissing a native HTML dialog.
-  const pinLiveScreen=()=>{
-   if(!window.tikoraStoryLiveTransition)return;
-   document.querySelectorAll("main .screen").forEach(screen=>{
-    const active=screen.id==="live";
-    screen.hidden=!active;
-    screen.style.setProperty("display",active?"block":"none","important");
-   });
-   live.hidden=false;
-   live.style.setProperty("display","block","important");
-   document.body.classList.remove("screen-home","screen-profile");
-   window.tikoraCurrentScreen="live";
-   const app=document.getElementById("app"),nav=document.getElementById("nav");
-   if(app){app.hidden=false;app.style.display="block";}
-   if(nav){nav.hidden=false;nav.style.setProperty("display","flex","important");}
-  };
-  pinLiveScreen();
-  requestAnimationFrame(pinLiveScreen);
-  setTimeout(pinLiveScreen,120);
+  if(dialog){dialog.__tikoraClosingFromPop=true;if(dialog.open)dialog.close();dialog.remove()}
+  // Android WebView must finish dismissing its native modal before screen navigation.
+  requestAnimationFrame(()=>{
+   try{
+    showScreen("live",{fromPop:true});
+    const pinLiveScreen=()=>{
+     if(!window.tikoraStoryLiveTransition)return;
+     document.querySelectorAll("main .screen").forEach(screen=>{
+      const active=screen.id==="live";screen.hidden=!active;screen.style.setProperty("display",active?"block":"none","important");
+     });
+     live.hidden=false;live.style.setProperty("display","block","important");
+     document.body.classList.remove("screen-home","screen-profile");window.tikoraCurrentScreen="live";
+     const app=document.getElementById("app"),nav=document.getElementById("nav");
+     if(app){app.hidden=false;app.style.display="block"}if(nav){nav.hidden=false;nav.style.setProperty("display","flex","important")}
+    };
+    pinLiveScreen();requestAnimationFrame(pinLiveScreen);setTimeout(pinLiveScreen,180);
+    requestAnimationFrame(()=>{if(window.tikoraCurrentScreen==="live")startTikoraLive()});
+   }catch(error){
+    console.error("Canlı yayın ekranına geçilemedi:",error);
+    if(status)status.textContent="Canlı yayın ekranı açılamadı: "+(error?.message||"Bilinmeyen hata");
+    toast("Canlı yayın ekranı açılamadı: "+(error?.message||"Bilinmeyen hata"));
+    window.tikoraStoryLiveTransition=false;window.tikoraLiveNavigationPending=false;window.tikoraLiveTransitionGuardUntil=0;
+   }
+  });
  }catch(error){
-  console.error("Canlı yayın ekranına geçilemedi:",error);
-  toast("Canlı yayın ekranı açılamadı: "+(error?.message||"Bilinmeyen hata"));
-  window.tikoraStoryLiveTransition=false;
-  window.tikoraLiveNavigationPending=false;
-  window.tikoraLiveTransitionGuardUntil=0;
-  return;
- }
- // Invoke the startup routine directly from the original tap event.
- try{
-  const startup=startTikoraLive();
-  Promise.resolve(startup).catch(error=>console.error("Canlı yayın başlatma çağrısı başarısız:",error));
- }catch(error){
-  console.error("Canlı yayın başlatılamadı:",error);
-  const status=document.getElementById("liveStatus");
-  if(status)status.textContent="Yayın başlatılamadı: "+(error?.message||"Bilinmeyen hata");
-  toast("Canlı yayın açılamadı: "+(error?.message||"Bilinmeyen hata"));
-  window.tikoraStoryLiveTransition=false;
-  window.tikoraLiveNavigationPending=false;
-  window.tikoraLiveTransitionGuardUntil=0;
+  console.error("Hikâye penceresi kapatılamadı:",error);toast("Canlı yayın ekranı açılamadı: "+(error?.message||"Bilinmeyen hata"));
+  window.tikoraStoryLiveTransition=false;window.tikoraLiveNavigationPending=false;window.tikoraLiveTransitionGuardUntil=0;
  }
 }
-// The Live action is bound directly to #storyLive inside addStory().
-
+ 
 async function addStory(){
  const d=document.createElement("dialog");d.className="storyComposerDialog instagramStoryPicker";
  d.innerHTML='<div class="igStoryTop"><button type="button" id="closeStoryComposer" aria-label="Kapat">×</button><b>Hikâyeye ekle</b><button type="button" id="storySettings" aria-label="Ayarlar">⚙</button></div><div class="igStoryShortcuts"><button type="button" id="storyTemplates"><span>💟</span>Şablonlar</button><button type="button" id="openStoryMusic"><span>🎵</span>Müzik</button><button type="button" id="storyCollage"><span>🖼️</span>Kolaj</button><button type="button" id="storyLive"><span>🔴</span>Canlı Yayın</button></div><div class="igGalleryHead"><b>Yakınlardakiler⌄</b><button type="button" id="pickMoreMedia">▢ Seç</button></div><div class="igGalleryNotice">TİKORA yalnızca seçtiğin fotoğraf ve videolara erişir.</div><div class="igGalleryGrid" id="igGalleryGrid"><button type="button" class="igCameraTile" id="openStoryCamera">◎</button><button type="button" class="igPickTile" id="openStoryGallery"><span>＋</span><b>Galeriyi aç</b><small>Fotoğraf veya video seç</small></button></div><input id="storyMediaInput" type="file" accept="image/*,video/*" hidden><input id="storyCollageInput" type="file" accept="image/*" multiple hidden><input id="storyCameraInput" type="file" accept="image/*" capture="environment" hidden><div class="igStoryEditor" id="igStoryEditor" hidden><div class="igStoryEditorTop"><button type="button" id="backToGallery">‹</button><b>Önizleme</b></div><div id="storyPreview" class="storyPreview"><span>Seçilen medya burada görünecek</span></div><label class="storyFieldLabel" for="storyTextInput">Metin ekle</label><textarea id="storyTextInput" maxlength="220" placeholder="Bir şeyler yaz..."></textarea><div class="storyEditorTools"><label>Yazı rengi <input id="storyTextColor" type="color" value="#ffffff"></label></div><div id="storyMusicPreview" class="storyMusicPreview"></div><button type="button" id="changeStoryMusic" class="igChangeMusic">♪ Müzik ekle</button><button type="button" id="publishStory" class="storyPublishButton">Hikâyeni paylaş</button></div><div class="igTemplateSheet" id="igTemplateSheet" hidden><div class="igTemplateHead"><b>Hikâye şablonu seç</b><button type="button" id="closeTemplateSheet">×</button></div><div class="igTemplateOptions"><button type="button" class="active" data-template-style="sunset"><span class="templateSwatch sunset"></span>Gün batımı</button><button type="button" data-template-style="ocean"><span class="templateSwatch ocean"></span>Okyanus</button><button type="button" data-template-style="lavender"><span class="templateSwatch lavender"></span>Lila</button><button type="button" data-template-style="midnight"><span class="templateSwatch midnight"></span>Gece</button><button type="button" data-template-style="cream"><span class="templateSwatch cream"></span>Sade</button><button type="button" data-template-style="forest"><span class="templateSwatch forest"></span>Doğa</button></div><textarea id="templateText" maxlength="220" placeholder="Şablonuna yazı ekle..."></textarea><button type="button" id="applyStoryTemplate" class="igMusicDone">Şablonu uygula</button></div><div class="igMusicSheet" id="igMusicSheet" hidden><div class="igMusicHandle"></div><div class="igMusicSearch"><span>⌕</span><input id="storyMusicSearch" type="search" placeholder="Ara..." maxlength="80"></div><div class="igMusicTabs"><button type="button" class="active" data-music-tab="turkish">Türkçe</button><button type="button" data-music-tab="trending">Gündemde</button><button type="button" data-music-tab="saved">Kaydedilenler</button><button type="button" data-music-tab="original">Orijinal sesler</button></div><div id="storyMusicResults" class="igMusicResults"><p class="igMusicHint">Şarkı veya sanatçı ara. Kullanılabilir lisanslı parçalar burada listelenir.</p></div><button type="button" id="closeMusicSheet" class="igMusicDone">Bitti</button></div><input id="storyMusicInput" type="file" accept="audio/*" hidden></div>';
