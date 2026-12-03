@@ -667,10 +667,17 @@ function handleTikoraStoryLiveTap(event){
  if(status)status.textContent="Canlı yayın ekranı açılıyor…";
  try{
   if(dialog){
+   // Keep the closing dialog in the DOM until Android WebView dispatches its
+   // asynchronous close event. Removing an open native-backed dialog immediately
+   // can cancel or reorder that event and leave WebView on the previous route.
    dialog.__tikoraClosingFromPop=true;
+   dialog.addEventListener("close",()=>dialog.remove(),{once:true});
    if(dialog.open)dialog.close();
-   dialog.remove();
+   else dialog.remove();
   }
+  // Normalize the browser history before changing screens so a stale dialog
+  // entry can never restore Home after the story picker is dismissed.
+  try{history.replaceState({tikoraScreen:"live",tikoraRoot:true},"",location.pathname+location.search+"#live")}catch(error){console.warn("Canlı yayın geçmişi sabitlenemedi:",error)}
   // Do the route change synchronously after dismissing the modal. Android WebView
   // can suspend delayed animation callbacks while a native-backed dialog is closing.
   showScreen("live",{fromPop:true});
