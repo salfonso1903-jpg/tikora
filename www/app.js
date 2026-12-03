@@ -666,13 +666,10 @@ async function addStory(){
   window.tikoraStoryLiveTransition=true;
   window.tikoraLiveNavigationPending=true;
   d.__tikoraClosingFromPop=true;
-  let entered=false;
+
+  // Do not wait for the dialog "close" event: Android WebView can delay it
+  // or dispatch it after a history navigation. Route synchronously instead.
   const enterLive=()=>{
-   if(entered)return;
-   entered=true;
-   clearTimeout(window.tikoraStoryLiveCloseFallback);
-   // Complete the native dialog close before changing the visible screen.
-   if(d.isConnected)d.remove();
    const live=document.getElementById("live");
    const app=document.getElementById("app");
    const nav=document.getElementById("nav");
@@ -682,9 +679,9 @@ async function addStory(){
     window.tikoraLiveNavigationPending=false;
     return;
    }
-   // Dedicated route transition: do not call showScreen/history here.
-   // This prevents Android WebView's stale dialog history entry from
-   // navigating back to Home immediately after the picker closes.
+   try{if(d.open)d.close();}catch(error){console.warn("Hikâye penceresi kapatılamadı:",error)}
+   if(d.isConnected)d.remove();
+
    document.querySelectorAll("main .screen").forEach(screen=>{
     const active=screen===live;
     screen.hidden=!active;
@@ -697,20 +694,21 @@ async function addStory(){
    window.tikoraCurrentScreen="live";
    document.body.classList.remove("screen-home","screen-profile");
    document.querySelectorAll("#nav [data-screen]").forEach(button=>button.classList.remove("active"));
-   // Live is intentionally not a bottom-navigation item.
+   // Replace the stale story/home route instead of stacking another route.
+   try{history.replaceState({tikoraScreen:"live"},"",location.pathname+location.search+"#live");}catch(error){console.warn("Canlı yayın geçmişi güncellenemedi:",error)}
    try{updateTikoraAdsForScreen("live").catch(error=>console.warn("Canlı yayın reklamları güncellenemedi:",error));}catch(error){console.warn(error)}
    requestAnimationFrame(()=>{
     if(window.tikoraCurrentScreen==="live")loadLiveStreams().catch(error=>console.error("Canlı yayın listesi yüklenemedi:",error));
    });
    clearTimeout(window.tikoraLiveNavigationTimer);
-   window.tikoraLiveNavigationTimer=setTimeout(()=>{window.tikoraLiveNavigationPending=false},2500);
-   window.tikoraStoryLiveTransition=false;
+   window.tikoraLiveNavigationTimer=setTimeout(()=>{
+    window.tikoraLiveNavigationPending=false;
+    window.tikoraStoryLiveTransition=false;
+   },1200);
   };
-  d.addEventListener("close",enterLive,{once:true});
-  try{d.close();}
-  catch(error){console.warn("Hikâye penceresi kapatılamadı:",error);enterLive();}
-  // WebView fallback only runs if the native close event did not fire.
-  window.tikoraStoryLiveCloseFallback=setTimeout(enterLive,900);
+
+  // Close and navigate in the same click task; no close-event/fallback race.
+  enterLive();
  },{capture:true});
  d.querySelector("#storyTemplates").onclick=()=>{templateSheet.hidden=false};
  d.querySelector("#closeTemplateSheet").onclick=()=>{templateSheet.hidden=true};
