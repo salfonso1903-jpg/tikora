@@ -641,7 +641,7 @@ async function addStory(){
  d.querySelector("#backToGallery").onclick=()=>{editor.hidden=true;gallery.hidden=false;d.querySelector(".igGalleryHead").hidden=false;d.querySelector(".igGalleryNotice").hidden=false};
  d.querySelector("#openStoryMusic").onclick=showMusicSheet;d.querySelector("#changeStoryMusic").onclick=showMusicSheet;d.querySelector("#closeMusicSheet").onclick=hideMusicSheet;
  const templateSheet=d.querySelector("#igTemplateSheet"),templateText=d.querySelector("#templateText"),collageInput=d.querySelector("#storyCollageInput");
- d.querySelector("#storyLive").onclick=()=>{d.close();openLiveScreen()};
+ d.querySelector("#storyLive").onclick=()=>{d.close();history.replaceState({tikoraScreen:"live"},"",location.pathname+location.search);openLiveScreen({fromPop:true})};
  d.querySelector("#storyTemplates").onclick=()=>{templateSheet.hidden=false};
  d.querySelector("#closeTemplateSheet").onclick=()=>{templateSheet.hidden=true};
  templateSheet.querySelectorAll("[data-template-style]").forEach(button=>button.onclick=()=>{selectedTemplateStyle=button.dataset.templateStyle;templateSheet.querySelectorAll("[data-template-style]").forEach(x=>x.classList.toggle("active",x===button))});
@@ -1260,7 +1260,7 @@ function startChatRealtime(peer){
 
 /* TIKORA Live: Jitsi Meet room integration */
 let tikoraLiveRoom=null, tikoraLiveApi=null, tikoraLiveRecord=null;
-function openLiveScreen(){if(!user){toast("Canlı yayın için giriş yapmalısın");return}showScreen("live");loadLiveStreams()}
+function openLiveScreen(opts={}){if(!user){toast("Canlı yayın için giriş yapmalısın");return}showScreen("live",opts);loadLiveStreams()}
 async function loadLiveStreams(){
  const box=$("liveList"),status=$("liveStatus");if(box)box.innerHTML="";
  if(status)status.textContent="Canlı yayınlar kontrol ediliyor…";
