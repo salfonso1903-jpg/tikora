@@ -1330,12 +1330,12 @@ function mountTikoraJitsi(roomName,isHost){
    if(settled)return;
    if(!window.JitsiMeetExternalAPI){fail(new Error("Canlı yayın servisi yüklenemedi"));return}
    try{
-    tikoraLiveApi=new window.JitsiMeetExternalAPI("meet.jit.si",{roomName,parentNode:room,width:"100%",height:"100%",configOverwrite:{prejoinPageEnabled:false,startWithAudioMuted:!isHost,startWithVideoMuted:!isHost,disableDeepLinking:true,enableWelcomePage:false,disableDeepLinking:true},interfaceConfigOverwrite:{TOOLBAR_BUTTONS:isHost?["microphone","camera","desktop","chat","raisehand","tileview","hangup"]:["chat","raisehand","tileview","hangup"],SHOW_JITSI_WATERMARK:false,SHOW_BRAND_WATERMARK:false}});
+    tikoraLiveApi=new window.JitsiMeetExternalAPI("meet.jit.si",{roomName,parentNode:room,width:"100%",height:"100%",configOverwrite:{prejoinPageEnabled:false,startWithAudioMuted:!isHost,startWithVideoMuted:!isHost,disableDeepLinking:true,enableWelcomePage:false},interfaceConfigOverwrite:{TOOLBAR_BUTTONS:isHost?["microphone","camera","desktop","chat","raisehand","tileview","hangup"]:["chat","raisehand","tileview","hangup"],SHOW_JITSI_WATERMARK:false,SHOW_BRAND_WATERMARK:false}});
     tikoraLiveApi.addListener("videoConferenceJoined",()=>{if(!settled){settled=true;resolve(true)}});
     tikoraLiveApi.addListener("readyToClose",()=>{if(isHost)endTikoraLive()});
     tikoraLiveApi.addListener("errorOccurred",event=>{console.error("Jitsi hata olayı:",event);if(!settled)fail(new Error(event?.message||"Canlı yayın bağlantısı kurulamadı"))});
     // Bağlantı olayını beklerken Jitsi iframe'i görünür bırak.
-    setTimeout(()=>{if(!settled&&tikoraLiveApi){settled=true;resolve(true)}},12000);
+    setTimeout(()=>{if(!settled)fail(new Error("Jitsi odasına bağlanılamadı. İnternet, kamera ve mikrofon izinlerini kontrol et."))},20000);
    }catch(error){fail(error)}
   };
   if(window.JitsiMeetExternalAPI){launch();return}
