@@ -673,34 +673,39 @@ async function addStory(){
   window.tikoraLiveNavigationPending=true;
   window.tikoraLiveTransitionGuardUntil=Date.now()+12000;
 
-  // Close the story picker first, then use the app's single screen router.
-  // Avoid manually changing hidden/display styles, which can leave Android
-  // WebView's modal layer covering the destination screen.
-  d.__tikoraClosingFromPop=true;
-  try{if(d.open)d.close()}catch(error){console.warn("Hikâye penceresi kapatılamadı:",error)}
-  if(d.isConnected)d.remove();
-
   const live=document.getElementById("live");
   if(!live){
    console.error("TIKORA: #live ekranı bulunamadı");
+   toast("Canlı yayın ekranı bulunamadı");
    window.tikoraStoryLiveTransition=false;
    window.tikoraLiveNavigationPending=false;
+   window.tikoraLiveTransitionGuardUntil=0;
    return;
   }
 
+  // Pin the destination BEFORE dismissing the native dialog. Android WebView
+  // can emit a delayed back/pop event while a modal is closing; routing first
+  // ensures that event cannot restore the stale Home screen.
   try{
+   showScreen("live",{fromPop:true});
+   history.replaceState({tikoraScreen:"live"}, "", location.pathname+location.search+"#live");
+   d.__tikoraClosingFromPop=true;
+   if(d.open)d.close();
+   if(d.isConnected)d.remove();
+   // Re-assert visibility synchronously after the modal has been dismissed.
    showScreen("live",{fromPop:true});
    history.replaceState({tikoraScreen:"live"}, "", location.pathname+location.search+"#live");
   }catch(error){
    console.error("Canlı yayın ekranına geçilemedi:",error);
+   toast("Canlı yayın ekranı açılamadı: "+(error?.message||"Bilinmeyen hata"));
    window.tikoraStoryLiveTransition=false;
    window.tikoraLiveNavigationPending=false;
+   window.tikoraLiveTransitionGuardUntil=0;
    return;
   }
 
-  // Start the live flow immediately in the same tap task. Deferring this
-  // through animation frames can lose the Android/WebView permission gesture
-  // and lets the screen's background live-list request race the host startup.
+  // Start immediately in the original tap task so Android camera/microphone
+  // permission handling retains the user gesture.
   startTikoraLive().catch(error=>console.error("Canlı yayın başlatma çağrısı başarısız:",error));
   // Keep Android's back-button handler guarded for the entire async
   // camera/Jitsi startup. startTikoraLive releases the guard after it settles.
