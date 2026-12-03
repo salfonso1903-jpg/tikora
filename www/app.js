@@ -1348,8 +1348,11 @@ async function loadLiveStreams(){
  const own=await client.from("live_streams").select("id,title,stream_url,status,started_at,user_id").eq("status","live").order("started_at",{ascending:false}).limit(30);
  if(own.error){if(status)status.textContent="Canlı yayın listesi alınamadı: "+own.error.message;return}
  const rows=own.data||[];
- if(status)status.textContent=rows.length?"Şu anda "+rows.length+" canlı yayın var.":"Şu anda aktif yayın yok.";
- if(box)box.innerHTML=rows.filter(x=>x.user_id!==user.id).map(x=>'<div class="liveCard"><span>🔴 '+esc(x.title||"Canlı yayın")+'</span><button type="button" data-join-live="'+esc(x.id)+'">Katıl</button></div>').join("")||'<p class="empty">Şu anda izleyebileceğin yayın yok.</p>';
+ // Count exactly the same broadcasts that are shown to viewers; never count the
+ // current user's own broadcast as an available stream to join.
+ const watchableRows=rows.filter(x=>x.user_id!==user.id);
+ if(status)status.textContent=watchableRows.length?"Şu anda "+watchableRows.length+" canlı yayın var.":"Şu anda izlenebilecek başka canlı yayın yok.";
+ if(box)box.innerHTML=watchableRows.map(x=>'<div class="liveCard"><span>🔴 '+esc(x.title||"Canlı yayın")+'</span><button type="button" data-join-live="'+esc(x.id)+'">Katıl</button></div>').join("")||'<p class="empty">Şu anda izleyebileceğin yayın yok.</p>';
 }
 async function notifyLiveFollowers(live){
  try{
