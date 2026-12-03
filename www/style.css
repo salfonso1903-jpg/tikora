@@ -1394,3 +1394,24 @@ body:not(.screen-profile)>header #profileTopIdentity .profileTopChevron{
 .suggestedFollowButton{flex:0 0 auto;background:#38bdf8!important;color:#082333!important;border:0!important;border-radius:8px!important;padding:9px 12px!important;font-size:13px!important;font-weight:700!important}
 .suggestedFollowButton.isFollowing{background:#eee!important;color:#222!important}
 .suggestedFollowButton:disabled{opacity:.65}
+
+
+/* Stable full-screen settings sheets and saved/archive collection layout */
+dialog.settingsDetailDialog[open]{
+ display:flex!important;flex-direction:column!important;
+ position:fixed!important;inset:0!important;z-index:10000!important;
+ width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;
+ margin:0!important;padding:0!important;overflow:hidden!important;
+ background:#fff!important;color:#262626!important;
+}
+.settingsDetailDialog .settingsDetailHead{flex:0 0 calc(58px + env(safe-area-inset-top));min-height:calc(58px + env(safe-area-inset-top));}
+.settingsDetailDialog .settingsDetailBody{flex:1 1 auto;min-height:0;height:auto!important;max-height:none!important;overflow-y:auto!important;overscroll-behavior:contain;padding-bottom:calc(28px + env(safe-area-inset-bottom))!important;background:#fff!important;color:#262626!important;}
+.settingsDetailDialog .settingsInfo{display:block!important;visibility:visible!important;color:#555!important;background:#fff!important;white-space:normal!important;overflow-wrap:anywhere!important;}
+.settingsCollectionItem{display:block;margin:0 0 18px;padding:0 0 14px;border-bottom:1px solid #e8e8e8;background:#fff;color:#222;overflow:visible;}
+.settingsCollectionItem .post{margin:0 0 8px;content-visibility:visible;}
+.settingsCollectionItem .settingsSave{margin:8px 0!important;}
+body.tikora-dark-mode dialog.settingsDetailDialog[open],
+body.tikora-dark-mode .settingsDetailDialog .settingsDetailBody,
+body.tikora-dark-mode .settingsDetailDialog .settingsInfo,
+body.tikora-dark-mode .settingsCollectionItem{background:#171a20!important;color:#f3f4f6!important;}
+body.tikora-dark-mode .settingsCollectionItem{border-color:#303640!important;}
