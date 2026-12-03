@@ -130,7 +130,10 @@ function initTikoraBackNavigation(){
  const nativeShow=HTMLDialogElement.prototype.showModal;
  const nativeClose=HTMLDialogElement.prototype.close;
  HTMLDialogElement.prototype.showModal=function(){
-  if(!this.open){history.pushState({tikoraDialog:true,tikoraScreen:window.tikoraCurrentScreen||"home"},"",location.pathname+location.search)}
+  // Story composer is a transient picker, not a navigable screen. Giving it a
+  // history entry makes Android WebView popstate race its close event and can
+  // send the user back to Home instead of the Live screen.
+  if(!this.open&&!this.classList.contains("storyComposerDialog")){history.pushState({tikoraDialog:true,tikoraScreen:window.tikoraCurrentScreen||"home"},"",location.pathname+location.search)}
   return nativeShow.call(this);
  };
  HTMLDialogElement.prototype.close=function(value){
