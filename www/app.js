@@ -652,16 +652,16 @@ async function loadStories(){
 function handleTikoraStoryLiveTap(event){
  const target=event.target;
  const button=target instanceof Element?target.closest("#storyLive"):null;
- if(!button)return;
- event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
- if(event.__tikoraLiveTapHandled||button.dataset.liveTapBusy==="1")return;
- event.__tikoraLiveTapHandled=true;
- // Android WebView may miss the synthesized click from a native-backed dialog.
- // Debounce all input paths so pointerup/touchend/click can safely share one action.
+ if(!button||button.dataset.liveTapBusy==="1")return;
+ if(event.cancelable)event.preventDefault();
+ event.stopPropagation();
+ event.stopImmediatePropagation?.();
+ // Lock all input paths so pointer, touch and synthesized click cannot start twice.
  button.dataset.liveTapBusy="1";
  button.disabled=true;
- setTimeout(()=>{button.dataset.liveTapBusy="0";button.disabled=false},1400);
- const liveStartAlreadyPending=tikoraLiveStarting;
+ const unlock=()=>{button.dataset.liveTapBusy="0";button.disabled=false};
+ setTimeout(unlock,1800);
+ const alreadyStarting=tikoraLiveStarting;
  const dialog=button.closest("dialog"),live=document.getElementById("live");
  if(!live){toast("Canlı yayın ekranı bulunamadı");console.error("TIKORA: #live ekranı bulunamadı");return}
  window.tikoraStoryLiveTransition=true;
@@ -671,21 +671,9 @@ function handleTikoraStoryLiveTap(event){
  const status=document.getElementById("liveStatus");
  if(status)status.textContent="Canlı yayın ekranı açılıyor…";
  try{
-  if(dialog){
-   // Keep the closing dialog in the DOM until Android WebView dispatches its
-   // asynchronous close event. Removing an open native-backed dialog immediately
-   // can cancel or reorder that event and leave WebView on the previous route.
-   dialog.__tikoraClosingFromPop=true;
-   dialog.addEventListener("close",()=>dialog.remove(),{once:true});
-   if(dialog.open)dialog.close();
-   else dialog.remove();
-  }
-  // Normalize the browser history before changing screens so a stale dialog
-  // entry can never restore Home after the story picker is dismissed.
+  // First force the Live screen visible; only then dismiss the native-backed dialog.
   try{history.replaceState({tikoraScreen:"live",tikoraRoot:true},"",location.pathname+location.search+"#live")}catch(error){console.warn("Canlı yayın geçmişi sabitlenemedi:",error)}
-  // Do the route change synchronously after dismissing the modal. Android WebView
-  // can suspend delayed animation callbacks while a native-backed dialog is closing.
-  showScreen("live",{fromPop:true});
+  const app=document.getElementById("app"),nav=document.getElementById("nav");
   document.querySelectorAll("main .screen").forEach(screen=>{
    const active=screen.id==="live";
    screen.hidden=!active;
@@ -695,14 +683,17 @@ function handleTikoraStoryLiveTap(event){
   live.style.setProperty("display","block","important");
   document.body.classList.remove("screen-home","screen-profile");
   window.tikoraCurrentScreen="live";
-  const app=document.getElementById("app"),nav=document.getElementById("nav");
   if(app){app.hidden=false;app.style.display="block"}
   if(nav){nav.hidden=false;nav.style.setProperty("display","flex","important")}
-  if(liveStartAlreadyPending){
+  if(dialog){
+   dialog.__tikoraClosingFromPop=true;
+   dialog.addEventListener("close",()=>dialog.remove(),{once:true});
+   if(dialog.open)dialog.close();else dialog.remove();
+  }
+  showScreen("live",{fromPop:true});
+  if(alreadyStarting){
    if(status)status.textContent="Canlı yayın isteği zaten hazırlanıyor. Biraz bekle.";
   }else{
-   // startTikoraLive sets its in-flight guard before its first await, so it is safe
-   // to invoke directly here rather than depending on requestAnimationFrame/setTimeout.
    void startTikoraLive();
   }
  }catch(error){
@@ -712,25 +703,26 @@ function handleTikoraStoryLiveTap(event){
   window.tikoraStoryLiveTransition=false;
   window.tikoraLiveNavigationPending=false;
   window.tikoraLiveTransitionGuardUntil=0;
+  unlock();
  }
 }
-// Story Live is bound directly to its button in addStory().
+// Capture at document level: Android WebView may swallow synthesized clicks inside HTML dialogs.
+if(!window.tikoraStoryLiveCaptureBound){
+ window.tikoraStoryLiveCaptureBound=true;
+ document.addEventListener("pointerdown",handleTikoraStoryLiveTap,{capture:true});
+ document.addEventListener("touchstart",handleTikoraStoryLiveTap,{capture:true,passive:false});
+ document.addEventListener("click",handleTikoraStoryLiveTap,{capture:true});
+}
 
 async function addStory(){
  const d=document.createElement("dialog");d.className="storyComposerDialog instagramStoryPicker";
  d.innerHTML='<div class="igStoryTop"><button type="button" id="closeStoryComposer" aria-label="Kapat">×</button><b>Hikâyeye ekle</b><button type="button" id="storySettings" aria-label="Ayarlar">⚙</button></div><div class="igStoryShortcuts"><button type="button" id="storyTemplates"><span>💟</span>Şablonlar</button><button type="button" id="openStoryMusic"><span>🎵</span>Müzik</button><button type="button" id="storyCollage"><span>🖼️</span>Kolaj</button><button type="button" id="storyLive"><span>🔴</span>Canlı Yayın</button></div><div class="igGalleryHead"><b>Yakınlardakiler⌄</b><button type="button" id="pickMoreMedia">▢ Seç</button></div><div class="igGalleryNotice">TİKORA yalnızca seçtiğin fotoğraf ve videolara erişir.</div><div class="igGalleryGrid" id="igGalleryGrid"><button type="button" class="igCameraTile" id="openStoryCamera">◎</button><button type="button" class="igPickTile" id="openStoryGallery"><span>＋</span><b>Galeriyi aç</b><small>Fotoğraf veya video seç</small></button></div><input id="storyMediaInput" type="file" accept="image/*,video/*" hidden><input id="storyCollageInput" type="file" accept="image/*" multiple hidden><input id="storyCameraInput" type="file" accept="image/*" capture="environment" hidden><div class="igStoryEditor" id="igStoryEditor" hidden><div class="igStoryEditorTop"><button type="button" id="backToGallery">‹</button><b>Önizleme</b></div><div id="storyPreview" class="storyPreview"><span>Seçilen medya burada görünecek</span></div><label class="storyFieldLabel" for="storyTextInput">Metin ekle</label><textarea id="storyTextInput" maxlength="220" placeholder="Bir şeyler yaz..."></textarea><div class="storyEditorTools"><label>Yazı rengi <input id="storyTextColor" type="color" value="#ffffff"></label></div><div id="storyMusicPreview" class="storyMusicPreview"></div><button type="button" id="changeStoryMusic" class="igChangeMusic">♪ Müzik ekle</button><button type="button" id="publishStory" class="storyPublishButton">Hikâyeni paylaş</button></div><div class="igTemplateSheet" id="igTemplateSheet" hidden><div class="igTemplateHead"><b>Hikâye şablonu seç</b><button type="button" id="closeTemplateSheet">×</button></div><div class="igTemplateOptions"><button type="button" class="active" data-template-style="sunset"><span class="templateSwatch sunset"></span>Gün batımı</button><button type="button" data-template-style="ocean"><span class="templateSwatch ocean"></span>Okyanus</button><button type="button" data-template-style="lavender"><span class="templateSwatch lavender"></span>Lila</button><button type="button" data-template-style="midnight"><span class="templateSwatch midnight"></span>Gece</button><button type="button" data-template-style="cream"><span class="templateSwatch cream"></span>Sade</button><button type="button" data-template-style="forest"><span class="templateSwatch forest"></span>Doğa</button></div><textarea id="templateText" maxlength="220" placeholder="Şablonuna yazı ekle..."></textarea><button type="button" id="applyStoryTemplate" class="igMusicDone">Şablonu uygula</button></div><div class="igMusicSheet" id="igMusicSheet" hidden><div class="igMusicHandle"></div><div class="igMusicSearch"><span>⌕</span><input id="storyMusicSearch" type="search" placeholder="Ara..." maxlength="80"></div><div class="igMusicTabs"><button type="button" class="active" data-music-tab="turkish">Türkçe</button><button type="button" data-music-tab="trending">Gündemde</button><button type="button" data-music-tab="saved">Kaydedilenler</button><button type="button" data-music-tab="original">Orijinal sesler</button></div><div id="storyMusicResults" class="igMusicResults"><p class="igMusicHint">Şarkı veya sanatçı ara. Kullanılabilir lisanslı parçalar burada listelenir.</p></div><button type="button" id="closeMusicSheet" class="igMusicDone">Bitti</button></div><input id="storyMusicInput" type="file" accept="audio/*" hidden></div>';
- // Bind directly to the actual story picker's Live button before opening the dialog.
- // Do not rely only on document delegation for this critical action.
+ // Configure the one Live button; event capture is delegated once at document level.
  const storyLiveButton=d.querySelector("#storyLive");
  if(!storyLiveButton)throw new Error("Hikâye Canlı Yayın düğmesi oluşturulamadı");
  storyLiveButton.type="button";
  storyLiveButton.setAttribute("aria-label","Canlı yayını başlat");
- // Listen on the actual button for touch/pointer release as well as click.
- // Some Android WebView dialog versions fail to synthesize click reliably.
- storyLiveButton.addEventListener("pointerup",handleTikoraStoryLiveTap,{capture:true});
- storyLiveButton.addEventListener("touchend",handleTikoraStoryLiveTap,{capture:true,passive:false});
- storyLiveButton.addEventListener("click",handleTikoraStoryLiveTap,{capture:true});
- storyLiveButton.onclick=handleTikoraStoryLiveTap;
+ storyLiveButton.style.touchAction="manipulation";
  document.body.appendChild(d);d.showModal();
  const mediaInput=d.querySelector("#storyMediaInput"),cameraInput=d.querySelector("#storyCameraInput"),musicInput=d.querySelector("#storyMusicInput"),textInput=d.querySelector("#storyTextInput"),colorInput=d.querySelector("#storyTextColor"),preview=d.querySelector("#storyPreview"),musicPreview=d.querySelector("#storyMusicPreview"),publish=d.querySelector("#publishStory"),musicSearch=d.querySelector("#storyMusicSearch"),musicResults=d.querySelector("#storyMusicResults"),musicSheet=d.querySelector("#igMusicSheet"),editor=d.querySelector("#igStoryEditor"),gallery=d.querySelector("#igGalleryGrid");
  let mediaPreviewUrl=null,musicPreviewUrl=null,selectedCatalogTrack=null,currentMusicTab="turkish",selectedTemplateStyle="sunset";
