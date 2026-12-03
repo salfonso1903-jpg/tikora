@@ -141,7 +141,7 @@ function initTikoraBackNavigation(){
   App.addListener("backButton",()=>{
    // The Android back callback can be emitted as a side effect of dismissing
    // the story picker. Ignore it while the story-to-Live transition is active.
-   if(window.tikoraLiveNavigationPending||window.tikoraStoryLiveTransition)return;
+   if(window.tikoraLiveNavigationPending||window.tikoraStoryLiveTransition||tikoraLiveStarting||(window.tikoraLiveTransitionGuardUntil||0)>Date.now())return;
    const openDialogs=Array.from(document.querySelectorAll("dialog[open]"));
    if(openDialogs.length){openDialogs[openDialogs.length-1].close();return;}
    const current=window.tikoraCurrentScreen||"home";
@@ -151,7 +151,7 @@ function initTikoraBackNavigation(){
   }).catch(error=>console.warn("Android geri tuşu dinleyicisi başlatılamadı",error));
  }catch(error){console.warn("Android geri tuşu desteği yüklenemedi",error)}
  window.addEventListener("popstate",function(event){
-  if(window.tikoraLiveNavigationPending){
+  if(window.tikoraLiveNavigationPending||window.tikoraStoryLiveTransition||tikoraLiveStarting||(window.tikoraLiveTransitionGuardUntil||0)>Date.now()){
    // Android WebView may dispatch the dialog-related popstate after the
    // story picker was removed. Keep the Live route pinned through that
    // delayed event instead of restoring the stale Home history entry.
@@ -163,7 +163,8 @@ function initTikoraBackNavigation(){
      window.tikoraLiveNavigationPending=false;
      window.tikoraStoryLiveTransition=false;
     }
-   },6000);
+    window.tikoraLiveTransitionGuardUntil=0;
+   },12000);
    return;
   }
   const openDialogs=Array.from(document.querySelectorAll("dialog[open]"));
@@ -670,6 +671,7 @@ async function addStory(){
   if(window.tikoraStoryLiveTransition)return;
   window.tikoraStoryLiveTransition=true;
   window.tikoraLiveNavigationPending=true;
+  window.tikoraLiveTransitionGuardUntil=Date.now()+12000;
 
   // Close the story picker first, then use the app's single screen router.
   // Avoid manually changing hidden/display styles, which can leave Android
@@ -687,7 +689,7 @@ async function addStory(){
   }
 
   try{
-   showScreen("live");
+   showScreen("live",{fromPop:true});
    history.replaceState({tikoraScreen:"live"}, "", location.pathname+location.search+"#live");
   }catch(error){
    console.error("Canlı yayın ekranına geçilemedi:",error);
@@ -1392,7 +1394,8 @@ async function startTikoraLive(){
   window.tikoraLiveNavigationTimer=setTimeout(()=>{
    window.tikoraLiveNavigationPending=false;
    window.tikoraStoryLiveTransition=false;
-  },6000);
+   window.tikoraLiveTransitionGuardUntil=0;
+  },12000);
  }
 }
 function mountTikoraJitsi(roomName,isHost){
