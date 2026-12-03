@@ -61,6 +61,23 @@ jobs:
           # Fail the build if a missing import is compiled into an undefined function call.
           if grep -Eq '\\(void 0\\)\\(\\)' www/app.bundle.js; then echo 'Broken unresolved module import in app.bundle.js'; exit 1; fi
           npx cap add android
+          # Align the generated native project with Google Play's Android 16 requirement.
+          yes | sdkmanager "platforms;android-36" "build-tools;36.0.0"
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path("android/variables.gradle")
+          if not p.is_file():
+              raise SystemExit("Capacitor variables.gradle not found; refusing to guess SDK configuration")
+          s = p.read_text()
+          for key in ("compileSdkVersion", "targetSdkVersion"):
+              pattern = rf"({key}\\s*=\\s*)\\d+"
+              s, count = re.subn(pattern, rf"\\g<1>36", s)
+              if count != 1:
+                  raise SystemExit(f"Expected exactly one {key} declaration; found {count}")
+          p.write_text(s)
+          print("compileSdkVersion and targetSdkVersion set to 36")
+          PY
 
           # Restore the approved TIKORA neon logo for Android launcher icons.
           sudo apt-get update
@@ -156,6 +173,55 @@ jobs:
           cd android
           chmod +x gradlew
           ./gradlew --no-daemon clean assembleDebug
+
+
+      - name: Build signed Google Play AAB (when upload-key secrets are configured)
+        env:
+          TIKORA_UPLOAD_KEYSTORE_BASE64: ${{ secrets.TIKORA_UPLOAD_KEYSTORE_BASE64 }}
+          TIKORA_UPLOAD_STORE_PASSWORD: ${{ secrets.TIKORA_UPLOAD_STORE_PASSWORD }}
+          TIKORA_UPLOAD_KEY_ALIAS: ${{ secrets.TIKORA_UPLOAD_KEY_ALIAS }}
+          TIKORA_UPLOAD_KEY_PASSWORD: ${{ secrets.TIKORA_UPLOAD_KEY_PASSWORD }}
+        run: |
+          if [ -z "$TIKORA_UPLOAD_KEYSTORE_BASE64" ] || [ -z "$TIKORA_UPLOAD_STORE_PASSWORD" ] || [ -z "$TIKORA_UPLOAD_KEY_ALIAS" ] || [ -z "$TIKORA_UPLOAD_KEY_PASSWORD" ]; then
+            echo "AAB skipped: configure the four TIKORA_UPLOAD_* GitHub Actions secrets using your own Play upload key."
+            exit 0
+          fi
+          echo "$TIKORA_UPLOAD_KEYSTORE_BASE64" | base64 --decode > android/app/tikora-upload-key.jks
+          cat >> android/app/build.gradle <<'GRADLE'
+
+          android {
+              signingConfigs {
+                  tikoraRelease {
+                      storeFile file("tikora-upload-key.jks")
+                      storePassword System.getenv("TIKORA_UPLOAD_STORE_PASSWORD")
+                      keyAlias System.getenv("TIKORA_UPLOAD_KEY_ALIAS")
+                      keyPassword System.getenv("TIKORA_UPLOAD_KEY_PASSWORD")
+                  }
+              }
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.tikoraRelease
+                  }
+              }
+          }
+          GRADLE
+          cd android
+          ./gradlew --no-daemon bundleRelease
+          AAB="app/build/outputs/bundle/release/app-release.aab"
+          test -s "$AAB"
+          jarsigner -verify -verbose -certs "$AAB" >/tmp/aab-signature.txt
+          grep -q "jar verified" /tmp/aab-signature.txt
+          cd ..
+          mkdir -p release-artifacts
+          cp "android/$AAB" release-artifacts/TIKORA-release.aab
+
+      - name: Upload Google Play AAB
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: TIKORA-GOOGLE-PLAY-AAB
+          path: release-artifacts/TIKORA-release.aab
+          if-no-files-found: ignore
 
       - name: Verify APK signature and alignment
         run: |
