@@ -1390,7 +1390,7 @@ function ensureTikoraLiveDom(){
  let chatFeed=document.getElementById("liveChatFeed");
  if(!chatFeed){chatFeed=document.createElement("div");chatFeed.id="liveChatFeed";chatFeed.className="liveChatFeed";chatFeed.setAttribute("aria-live","polite");screen.appendChild(chatFeed)}
  let chatComposer=document.getElementById("liveChatComposer");
- if(!chatComposer){chatComposer=document.createElement("form");chatComposer.id="liveChatComposer";chatComposer.className="liveChatComposer";chatComposer.innerHTML='<input id="liveChatInput" type="text" maxlength="300" autocomplete="off" placeholder="Yorum yaz…"><button id="liveChatSend" type="submit" aria-label="Yorumu gönder">➤</button>';screen.appendChild(chatComposer)}
+ if(!chatComposer){chatComposer=document.createElement("form");chatComposer.id="liveChatComposer";chatComposer.className="liveChatComposer";chatComposer.innerHTML='<input id="liveChatInput" type="text" maxlength="300" autocomplete="off" placeholder="Yorum yaz…"><button id="liveChatSend" type="submit" aria-label="Yorumu gönder">➤</button>';chatComposer.addEventListener("submit",event=>{event.preventDefault();sendTikoraLiveComment()});screen.appendChild(chatComposer)}
  return {screen,status,actions,room,list,chatFeed,chatComposer};
 }
 let tikoraLiveStarting=false;
@@ -1530,7 +1530,7 @@ function mountTikoraJitsi(roomName,isHost,jwt,appId){
    try{
     if(!jwt||!appId){fail(new Error("JaaS yayın yetkisi eksik"));return}
     tikoraLiveApi=new window.JitsiMeetExternalAPI("8x8.vc",{roomName:appId+"/"+roomName,jwt,parentNode:room,width:"100%",height:"100%",configOverwrite:{prejoinConfig:{enabled:false},startWithAudioMuted:!isHost,startWithVideoMuted:!isHost,disableDeepLinking:true,enableWelcomePage:false,toolbarButtons:[]},interfaceConfigOverwrite:{TOOLBAR_ALWAYS_VISIBLE:false,SHOW_JITSI_WATERMARK:false,SHOW_BRAND_WATERMARK:false}});
-    tikoraLiveApi.addListener("videoConferenceJoined",()=>{window.tikoraLiveJoined=true;ensureTikoraLiveTapToggle();setTikoraLiveControlsVisible(true);if(!settled){settled=true;resolve(true)}});
+    tikoraLiveApi.addListener("videoConferenceJoined",()=>{window.tikoraLiveJoined=true;ensureTikoraLiveTapToggle();setTikoraLiveChatMuted(false);setTikoraLiveControlsVisible(true);if(!settled){settled=true;resolve(true)}});
     tikoraLiveApi.addListener("incomingMessage",event=>renderTikoraLiveComment(event));
     tikoraLiveApi.addListener("readyToClose",()=>{if(isHost)endTikoraLive()});
     tikoraLiveApi.addListener("errorOccurred",event=>{console.error("Jitsi hata olayı:",event);if(!settled)fail(new Error(event?.message||"Canlı yayın bağlantısı kurulamadı"))});
