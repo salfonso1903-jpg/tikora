@@ -71,8 +71,8 @@ jobs:
               raise SystemExit("Capacitor variables.gradle not found; refusing to guess SDK configuration")
           s = p.read_text()
           for key in ("compileSdkVersion", "targetSdkVersion"):
-              pattern = rf"({key}\\s*=\\s*)\\d+"
-              s, count = re.subn(pattern, rf"\\g<1>36", s)
+              pattern = rf"({key}\s*=\s*)\d+"
+              s, count = re.subn(pattern, lambda match: match.group(1) + "36", s)
               if count != 1:
                   raise SystemExit(f"Expected exactly one {key} declaration; found {count}")
           p.write_text(s)
