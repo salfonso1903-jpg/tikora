@@ -651,7 +651,26 @@ async function addStory(){
  d.querySelector("#backToGallery").onclick=()=>{editor.hidden=true;gallery.hidden=false;d.querySelector(".igGalleryHead").hidden=false;d.querySelector(".igGalleryNotice").hidden=false};
  d.querySelector("#openStoryMusic").onclick=showMusicSheet;d.querySelector("#changeStoryMusic").onclick=showMusicSheet;d.querySelector("#closeMusicSheet").onclick=hideMusicSheet;
  const templateSheet=d.querySelector("#igTemplateSheet"),templateText=d.querySelector("#templateText"),collageInput=d.querySelector("#storyCollageInput");
- d.querySelector("#storyLive").onclick=()=>{d.__tikoraClosingFromPop=true;d.close();openLiveScreen({source:"story-picker"})};
+ d.querySelector("#storyLive").onclick=()=>{
+  // Wait until the modal is fully closed before switching screens. Android WebView
+  // can process the dialog close/history event after an immediate screen change.
+  d.__tikoraClosingFromPop=true;
+  d.addEventListener("close",()=>{
+   requestAnimationFrame(()=>{
+    openLiveScreen({source:"story-picker"});
+    // Re-assert the destination after the modal has left the top layer.
+    requestAnimationFrame(()=>{
+     const live=$("live"),app=$("app"),nav=$("nav");
+     if(!live)return;
+     if(app){app.hidden=false;app.style.setProperty("display","block","important")}
+     if(nav){nav.hidden=false;nav.style.setProperty("display","flex","important")}
+     document.querySelectorAll("main .screen").forEach(screen=>{const active=screen===live;screen.hidden=!active;screen.style.setProperty("display",active?"block":"none","important")});
+     window.tikoraCurrentScreen="live";
+    });
+   });
+  },{once:true});
+  d.close();
+ };
  d.querySelector("#storyTemplates").onclick=()=>{templateSheet.hidden=false};
  d.querySelector("#closeTemplateSheet").onclick=()=>{templateSheet.hidden=true};
  templateSheet.querySelectorAll("[data-template-style]").forEach(button=>button.onclick=()=>{selectedTemplateStyle=button.dataset.templateStyle;templateSheet.querySelectorAll("[data-template-style]").forEach(x=>x.classList.toggle("active",x===button))});
