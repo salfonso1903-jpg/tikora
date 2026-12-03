@@ -1781,3 +1781,29 @@ body.tikora-dark-mode .settingsDetailDialog[open] .settingsDetailBody:has(.accou
 .accountCenterSection button:disabled {
   opacity: .65 !important;
 }
+
+
+/* Final scoped Account Center field contrast override (matches the existing dark input surface). */
+.settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterField input,
+.settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterSection input,
+.settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterSection textarea {
+  background-color: #22222B !important;
+  color: #F4F4F6 !important;
+  -webkit-text-fill-color: #F4F4F6 !important;
+  border: 1px solid #555563 !important;
+  caret-color: #F4F4F6 !important;
+  opacity: 1 !important;
+}
+.settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterField input::placeholder,
+.settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterSection input::placeholder,
+.settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterSection textarea::placeholder {
+  color: #B8BBC6 !important;
+  -webkit-text-fill-color: #B8BBC6 !important;
+  opacity: 1 !important;
+}
+.settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterField span,
+.settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterHint,
+.settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterSection h3 {
+  color: #555D6B !important;
+  opacity: 1 !important;
+}
