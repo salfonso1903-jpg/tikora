@@ -105,6 +105,7 @@ function showScreen(name,opts={}){
   else if(name==="explore"){if($("search"))$("search").value="";if($("searchResults"))$("searchResults").innerHTML="";}
   else if(name==="messages"&&!opts.skipInbox)loadInbox();
   else if(name==="notifications")loadNotifications();
+  else if(name==="live")loadLiveStreams().catch(error=>console.error("Canlı yayın listesi yüklenemedi:",error));
   else if(name==="profile"&&!opts.skipProfile)loadProfile().catch(error=>{console.error("Profil yüklenemedi:",error);const box=$("myProfile");if(box)box.innerHTML='<div class="profileGridEmpty"><b>Profil yüklenemedi</b><span>Bağlantını kontrol edip profili yeniden aç.</span><button type="button" id="retryProfileLoad">Tekrar dene</button></div>';$("retryProfileLoad")?.addEventListener("click",()=>loadProfile().catch(e=>{console.error(e);toast("Profil yüklenemedi: "+(e?.message||"Bilinmeyen hata"))}))});
   else if(name==="settings")loadSettings().catch(error=>{console.error("Ayarlar ekranı açılamadı:",error);const hub=$("settingsHub");if(hub)hub.innerHTML='<div class="settingsTop"><button type="button" id="settingsRetryBack">‹</button><h2>Ayarlar ve hareketler</h2></div><p class="settingsInfo">Ayarlar yüklenirken hata oluştu. Tekrar deneyebilirsin.</p><button type="button" id="settingsRetry">Tekrar dene</button>';$("settingsRetryBack")?.addEventListener("click",()=>showScreen("profile"));$("settingsRetry")?.addEventListener("click",()=>loadSettings().catch(e=>toast("Ayarlar açılamadı: "+(e?.message||"Bilinmeyen hata"))))});
  });
@@ -653,7 +654,7 @@ async function addStory(){
   d.__tikoraClosingFromPop=true;
   try{d.close()}catch(error){console.warn("Hikâye penceresi kapatılamadı:",error)}
   if(d.isConnected)d.remove();
-  openLiveScreen({source:"story-picker"});
+  showScreen("live");
 },{capture:true});
  d.querySelector("#storyTemplates").onclick=()=>{templateSheet.hidden=false};
  d.querySelector("#closeTemplateSheet").onclick=()=>{templateSheet.hidden=true};
@@ -1274,31 +1275,8 @@ function startChatRealtime(peer){
 /* TIKORA Live: Jitsi Meet room integration */
 let tikoraLiveRoom=null, tikoraLiveApi=null, tikoraLiveRecord=null;
 function openLiveScreen(opts={}){
- const live=$("live");
- if(!live){console.error("Canlı yayın ekranı DOM içinde bulunamadı");toast("Canlı yayın ekranı yüklenemedi");return}
- const previous=window.tikoraCurrentScreen||"home";
- if(window.tikoraBackReady&&previous!=="live"){
-  if(opts.replaceHistory)history.replaceState({tikoraScreen:"live"},"","#live");
-  else if(!opts.fromPop)history.pushState({tikoraScreen:"live"},"","#live");
- }
- const app=$("app"),nav=$("nav");
- if(app){app.hidden=false;app.removeAttribute("hidden");app.style.setProperty("display","block","important")}
- if(nav){nav.hidden=false;nav.removeAttribute("hidden");nav.style.setProperty("display","flex","important")}
- document.querySelectorAll("main .screen").forEach(screen=>{
-  const active=screen===live;
-  screen.hidden=!active;
-  screen.style.setProperty("display",active?"block":"none","important");
- });
- live.hidden=false;
- live.style.setProperty("display","block","important");
- document.body.classList.remove("screen-home","screen-profile");
- document.querySelectorAll("#nav button").forEach(button=>button.classList.remove("active"));
- window.tikoraCurrentScreen="live";
- Promise.resolve(updateTikoraAdsForScreen("live")).catch(error=>console.warn("Canlı yayın reklam durumu güncellenemedi:",error));
- // Load the stream list only after the live screen has been painted.
- requestAnimationFrame(()=>{
-  if(window.tikoraCurrentScreen==="live"&&!live.hidden)loadLiveStreams().catch(error=>console.error("Canlı yayın listesi yüklenemedi:",error));
- });
+ // Use the same navigation/history mechanism as every other app screen.
+ showScreen("live",opts);
 }
 async function loadLiveStreams(){
  const box=$("liveList"),status=$("liveStatus");if(box)box.innerHTML="";
