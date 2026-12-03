@@ -147,6 +147,11 @@ function initTikoraBackNavigation(){
   }).catch(error=>console.warn("Android geri tuşu dinleyicisi başlatılamadı",error));
  }catch(error){console.warn("Android geri tuşu desteği yüklenemedi",error)}
  window.addEventListener("popstate",function(event){
+  if(window.tikoraLiveNavigationPending){
+   showScreen("live",{fromPop:true});
+   history.replaceState({tikoraScreen:"live"},"",location.pathname+location.search+"#live");
+   return;
+  }
   const openDialogs=Array.from(document.querySelectorAll("dialog[open]"));
   if(openDialogs.length){
    const top=openDialogs[openDialogs.length-1];
@@ -648,13 +653,23 @@ async function addStory(){
  d.querySelector("#storyLive").addEventListener("click",event=>{
   event.preventDefault();
   event.stopImmediatePropagation();
-  // Remove the transient picker before navigating. It has no history entry,
-  // so replacing the current screen can make Android WebView restore the
-  // previous route when the native dialog closes. Push a real Live route.
+  // Keep Live as the winning destination while Android WebView finishes
+  // the native dialog close cycle; ignore any stale history event in between.
+  window.tikoraLiveNavigationPending=true;
   d.__tikoraClosingFromPop=true;
   try{d.close()}catch(error){console.warn("Hikâye penceresi kapatılamadı:",error)}
   if(d.isConnected)d.remove();
-  showScreen("live");
+  const enterLive=()=>{
+   showScreen("live");
+   const live=$("live");
+   if(live){live.hidden=false;live.style.setProperty("display","block","important");}
+   document.querySelectorAll("main .screen").forEach(screen=>{
+    if(screen!==live){screen.hidden=true;screen.style.setProperty("display","none","important");}
+   });
+   window.tikoraCurrentScreen="live";
+  };
+  requestAnimationFrame(()=>{enterLive();requestAnimationFrame(enterLive)});
+  setTimeout(()=>{window.tikoraLiveNavigationPending=false},900);
 },{capture:true});
  d.querySelector("#storyTemplates").onclick=()=>{templateSheet.hidden=false};
  d.querySelector("#closeTemplateSheet").onclick=()=>{templateSheet.hidden=true};
