@@ -1287,10 +1287,8 @@ async function startTikoraLive(){
  const btn=$("liveStartBtn");if(btn)btn.disabled=true;
  try{
   if(status)status.textContent="Takipçi sayın kontrol ediliyor…";
-  const f=await client.from("follows").select("follower_id",{count:"exact",head:true}).eq("following_id",user.id);
-  if(f.error)throw f.error;
-  const followers=Number(f.count||0);
-  if(followers<200){if(status)status.textContent="Canlı yayın açmak için en az 200 takipçi gerekiyor. Mevcut takipçin: "+followers;toast("Canlı yayın için 200 takipçi gerekli");return}
+  // Canlı yayın başlatma, takipçi sayısına bağlı olmamalı.
+  // Özellikle yeni hesaplar da kamera/mikrofon izni vererek yayın açabilmeli.
   const roomName="tikora-"+user.id.replace(/-/g,"")+"-"+Date.now().toString(36);
   const title=(prompt("Canlı yayın başlığı","TIKORA Canlı")||"TIKORA Canlı").slice(0,80);
   const ins=await client.from("live_streams").insert({user_id:user.id,title,stream_url:roomName,status:"live",started_at:new Date().toISOString()}).select("id,title,stream_url,status").single();
