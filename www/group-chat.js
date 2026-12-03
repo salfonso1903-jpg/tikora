@@ -16,6 +16,7 @@ export function createGroupChat({client,$,esc,toast,getUser,showScreen}){
   const box=$("groupInboxList"),u=getUser();
   if(!box)return;
   setInboxVisible(true);
+  if($("inboxList"))$("inboxList").hidden=false;
   if(!u?.id){box.innerHTML="";return}
   box.innerHTML='<p class="groupInboxHint">Grup sohbetleri yükleniyor…</p>';
   const memberResult=await client.from("group_members").select("group_id").eq("user_id",u.id);
@@ -74,7 +75,7 @@ export function createGroupChat({client,$,esc,toast,getUser,showScreen}){
   cleanup();activeGroupId=id;
   showScreen("messages",{skipInbox:true});
   const groupList=$("groupInboxList"),newBtn=$("newGroupBtn");
-  if(groupList)groupList.hidden=true;if(newBtn)newBtn.hidden=true;
+  if(groupList)groupList.hidden=true;if(newBtn)newBtn.hidden=true;if($("inboxList"))$("inboxList").hidden=true;
   const box=$("chatArea");if(!box)return;
   box.innerHTML='<p class="empty">Grup sohbeti yükleniyor…</p>';
   const [groupResult,messagesResult]=await Promise.all([
@@ -90,7 +91,7 @@ export function createGroupChat({client,$,esc,toast,getUser,showScreen}){
   const history=(messagesResult.data||[]).map(m=>renderMessage(m,names)).join("");
   const addButton=groupResult.data.created_by===u.id?'<button type="button" id="groupAddMembersBtn">＋ Üye ekle</button>':"";
   box.innerHTML='<div class="groupChatHead"><button type="button" id="backGroupInbox">‹</button><div><b>'+esc(groupResult.data.name||"Grup sohbeti")+'</b><small>Grup mesajları</small></div>'+addButton+'</div><div id="groupChatHistory" class="groupChatHistory">'+(history||'<p class="empty">Henüz mesaj yok. İlk mesajı sen gönder!</p>')+'</div><div class="chatComposer dmComposer groupComposer"><textarea id="groupChatText" placeholder="Gruba mesaj yaz…" rows="1"></textarea><button type="button" id="sendGroupChat" aria-label="Gönder">➤</button></div>';
-  $("backGroupInbox").onclick=async()=>{cleanup();box.innerHTML="";setInboxVisible(true);await loadGroupInbox();};
+  $("backGroupInbox").onclick=async()=>{cleanup();box.innerHTML="";setInboxVisible(true);if($("inboxList"))$("inboxList").hidden=false;await loadGroupInbox();};
   $("groupAddMembersBtn")?.addEventListener("click",()=>openGroupDialog(id));
   $("sendGroupChat").onclick=sendGroupMessage;
   $("groupChatText").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendGroupMessage()}});
