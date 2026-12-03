@@ -18,6 +18,7 @@
 <button type="button" data-feed-mode="favorites" role="menuitem"><span class="feedMenuIcon">☆</span>Favoriler</button>
 </div>
 <button id="notificationsBtn" type="button" aria-label="Bildirimler" class="topIcon heartIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.7c0 5.2-8.8 11-8.8 11S3.2 13.9 3.2 8.7A4.7 4.7 0 0 1 12 6.2a4.7 4.7 0 0 1 8.8 2.5Z"/></svg><span id="notificationCount"></span></button>
+<button id="liveTopBtn" type="button" aria-label="Canlı yayın" class="topIcon">🔴</button>
 <button id="profileMenuBtn" type="button" aria-label="Profil menüsü" class="topIcon profileMenuBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
 </header>
 
@@ -133,6 +134,15 @@
 <section id="settings" class="screen" hidden>
 <div id="settingsHub"></div>
 <div id="settingsLegacy" hidden><input id="privateAccount" type="checkbox"><input id="allowMessages" type="checkbox" checked><input id="notificationsEnabled" type="checkbox" checked><button id="saveSettings" type="button">Kaydet</button><button id="settingsBack" type="button">Geri</button><div id="settingsStatus"></div></div>
+</section>
+
+<section id="live" class="screen" hidden>
+ <div class="liveHeader"><button type="button" id="liveBackBtn" class="secondary">‹ Geri</button><h2>🔴 TIKORA Canlı</h2></div>
+ <div id="liveStatus" class="liveStatus">Canlı yayınlar yükleniyor…</div>
+ <div id="liveActions" class="liveActions"><button type="button" id="liveStartBtn">Canlı yayın başlat</button></div>
+ <div id="liveRoom" class="liveRoom" hidden></div>
+ <div id="liveList" class="liveList"></div>
+ <small class="liveNotice">Canlı yayın altyapısı Jitsi Meet üzerinden çalışır. Kamera ve mikrofon izni gerekir.</small>
 </section>
 </main>
 
