@@ -104,8 +104,8 @@ function showScreen(name,opts={}){
   else if(name==="explore"){if($("search"))$("search").value="";if($("searchResults"))$("searchResults").innerHTML="";}
   else if(name==="messages"&&!opts.skipInbox)loadInbox();
   else if(name==="notifications")loadNotifications();
-  else if(name==="profile"&&!opts.skipProfile)loadProfile();
-  else if(name==="settings")loadSettings();
+  else if(name==="profile"&&!opts.skipProfile)loadProfile().catch(error=>{console.error("Profil yüklenemedi:",error);const box=$("myProfile");if(box)box.innerHTML='<div class="profileGridEmpty"><b>Profil yüklenemedi</b><span>Bağlantını kontrol edip profili yeniden aç.</span><button type="button" id="retryProfileLoad">Tekrar dene</button></div>';$("retryProfileLoad")?.addEventListener("click",()=>loadProfile().catch(e=>{console.error(e);toast("Profil yüklenemedi: "+(e?.message||"Bilinmeyen hata"))}))});
+  else if(name==="settings")loadSettings().catch(error=>{console.error("Ayarlar ekranı açılamadı:",error);const hub=$("settingsHub");if(hub)hub.innerHTML='<div class="settingsTop"><button type="button" id="settingsRetryBack">‹</button><h2>Ayarlar ve hareketler</h2></div><p class="settingsInfo">Ayarlar yüklenirken hata oluştu. Tekrar deneyebilirsin.</p><button type="button" id="settingsRetry">Tekrar dene</button>';$("settingsRetryBack")?.addEventListener("click",()=>showScreen("profile"));$("settingsRetry")?.addEventListener("click",()=>loadSettings().catch(e=>toast("Ayarlar açılamadı: "+(e?.message||"Bilinmeyen hata"))))});
  });
 }
 
@@ -417,6 +417,8 @@ async function loadSettings(){
  }
 }
 async function loadProfile(){
+ if(!user?.id){toast("Profil için oturum bilgisi bulunamadı.");return}
+ const profileBox=$("myProfile");if(profileBox)profileBox.innerHTML='<div class="profileGridEmpty"><b>Profil yükleniyor…</b></div>';
  const [profileR,followersR,followingR,mineR]=await Promise.all([
   client.from("profiles").select("*").eq("id",user.id).maybeSingle(),
   client.from("follows").select("follower_id",{count:"exact",head:true}).eq("following_id",user.id),
@@ -449,7 +451,7 @@ async function loadProfile(){
  const logoutButton=$("logout");if(logoutButton)logoutButton.onclick=async()=>{await client.auth.signOut();user=null;authView(false)};
  $("editProfile").onclick=editProfile;
  $("shareProfile").onclick=async()=>{const link=location.origin+"/#profile";try{if(navigator.share)await navigator.share({title:"TIKORA",url:link});else{await navigator.clipboard.writeText(link);toast("Profil bağlantısı kopyalandı")}}catch(e){}};
- $("suggestPeople").onclick=()=>{showScreen("explore");setTimeout(()=>$("search")?.focus(),80)};
+ $("suggestPeople").onclick=()=>openSuggestedPeople();
  $("profilePostsStat").onclick=()=>{renderProfileGrid("grid");$("ownPosts")?.scrollIntoView({behavior:"smooth",block:"start"})};
  $("profileFollowersStat").onclick=()=>showProfilePeople("followers");
  $("profileFollowingStat").onclick=()=>showProfilePeople("following");
@@ -492,6 +494,32 @@ function showProfilePeople(kind){
   d.querySelector(".profilePeopleClose").onclick=()=>{d.close();d.remove()};d.showModal();
  };
  load();
+}
+async function openSuggestedPeople(){
+ if(!user?.id){toast("Öneriler için önce giriş yapmalısın.");return}
+ const d=document.createElement("dialog");d.className="settingsDetailDialog suggestedPeopleDialog";
+ d.innerHTML='<div class="settingsDetailHead"><button type="button" data-close aria-label="Geri">‹</button><b>Tanıyor olabileceğin kişiler</b></div><div class="settingsDetailBody"><p class="settingsInfo">Takip edebileceğin TIKORA hesapları</p><div class="suggestedPeopleList"><p class="settingsInfo">Kişiler yükleniyor…</p></div></div>';
+ document.body.appendChild(d);d.showModal();d.querySelector("[data-close]").onclick=()=>d.close();d.addEventListener("close",()=>d.remove());
+ const list=d.querySelector(".suggestedPeopleList");
+ try{
+  const [followingR,blockedR,blockedByR,peopleR]=await Promise.all([
+   client.from("follows").select("following_id").eq("follower_id",user.id),
+   client.from("blocks").select("blocked_id").eq("blocker_id",user.id),
+   client.from("blocks").select("blocker_id").eq("blocked_id",user.id),
+   client.from("profiles").select("id,username,display_name,avatar_url,is_verified").neq("id",user.id).limit(80)
+  ]);
+  const failed=[followingR,blockedR,blockedByR,peopleR].find(x=>x.error);if(failed)throw failed.error;
+  const excluded=new Set([user.id,...(followingR.data||[]).map(x=>x.following_id),...(blockedR.data||[]).map(x=>x.blocked_id),...(blockedByR.data||[]).map(x=>x.blocker_id)]);
+  const people=(peopleR.data||[]).filter(p=>p?.id&&!excluded.has(p.id));
+  if(!people.length){list.innerHTML='<p class="settingsInfo">Şu anda önerilebilecek yeni hesap bulunamadı.</p>';return}
+  list.innerHTML=people.map(p=>'<div class="suggestedPersonRow"><span class="suggestedPersonAvatar">'+(p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="">':esc((p.username||"?").charAt(0).toUpperCase()))+'</span><span class="suggestedPersonIdentity"><b>@'+esc(p.username||"kullanıcı")+'</b><small>'+esc(p.display_name||"")+'</small></span>'+verifiedBadge(p.is_verified)+'<button type="button" class="suggestedFollowButton" data-follow-person="'+esc(p.id)+'">Takip et</button></div>').join("");
+  list.querySelectorAll("[data-follow-person]").forEach(button=>button.onclick=async()=>{
+   const id=button.dataset.followPerson;button.disabled=true;
+   const result=await client.from("follows").insert({follower_id:user.id,following_id:id});
+   if(result.error){button.disabled=false;if(result.error.code==="23505"){button.textContent="Takip ediliyor";return}safeErr(result.error);return}
+   button.textContent="Takip ediliyor";button.classList.add("isFollowing");toast("Hesap takip edildi");
+  });
+ }catch(error){console.error("Kişi önerileri yüklenemedi:",error);list.innerHTML='<p class="settingsInfo">Kişi önerileri yüklenemedi: '+esc(error?.message||"Bağlantını kontrol et")+'</p>'}
 }
 function resolveProfileMediaUrl(post){
  const raw=String(post?.media_url||post?.image_url||post?.file_url||post?.storage_path||"").trim();
