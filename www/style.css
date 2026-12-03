@@ -1167,7 +1167,7 @@ body.screen-profile>header #addBtn svg{stroke:#171717!important;stroke-width:2.4
 .instagramStoryPicker .igStoryTop{height:calc(62px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 20px 0;display:grid;grid-template-columns:48px 1fr 48px;align-items:center;text-align:center;background:#000;color:#fff}
 .instagramStoryPicker .igStoryTop b{font-size:19px;font-weight:700}
 .instagramStoryPicker .igStoryTop button{background:transparent!important;color:#fff!important;font-size:34px!important;padding:0!important}
-.igStoryShortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:18px 9px 20px}
+.igStoryShortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:18px 9px 20px}
 .igStoryShortcuts button{height:116px;border-radius:19px;background:#191919!important;color:#fff!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;font-size:16px;font-weight:500}
 .igStoryShortcuts button span{font-size:33px}
 .igGalleryHead{height:66px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;background:#000}
