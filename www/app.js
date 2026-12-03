@@ -709,11 +709,7 @@ function handleTikoraStoryLiveTap(event){
   window.tikoraLiveTransitionGuardUntil=0;
  }
 }
-document.addEventListener("click",event=>{
- const target=event.target;
- if(!(target instanceof Element))return;
- if(target.closest("#storyLive"))handleTikoraStoryLiveTap(event);
-},true);
+// Story Live is bound directly to its button in addStory().
 
 async function addStory(){
  const d=document.createElement("dialog");d.className="storyComposerDialog instagramStoryPicker";
@@ -723,8 +719,9 @@ async function addStory(){
  const storyLiveButton=d.querySelector("#storyLive");
  if(!storyLiveButton)throw new Error("Hikâye Canlı Yayın düğmesi oluşturulamadı");
  storyLiveButton.type="button";
- // A single document-capture handler above owns the only Live button.
- // This avoids competing per-button and delegated handlers in Android WebView.
+ // Bind the action to the real button itself. This avoids Android WebView
+ // intermittently missing delegated clicks on dynamically-created dialog controls.
+ storyLiveButton.addEventListener("click",handleTikoraStoryLiveTap,{capture:true});
  document.body.appendChild(d);d.showModal();
  const mediaInput=d.querySelector("#storyMediaInput"),cameraInput=d.querySelector("#storyCameraInput"),musicInput=d.querySelector("#storyMusicInput"),textInput=d.querySelector("#storyTextInput"),colorInput=d.querySelector("#storyTextColor"),preview=d.querySelector("#storyPreview"),musicPreview=d.querySelector("#storyMusicPreview"),publish=d.querySelector("#publishStory"),musicSearch=d.querySelector("#storyMusicSearch"),musicResults=d.querySelector("#storyMusicResults"),musicSheet=d.querySelector("#igMusicSheet"),editor=d.querySelector("#igStoryEditor"),gallery=d.querySelector("#igGalleryGrid");
  let mediaPreviewUrl=null,musicPreviewUrl=null,selectedCatalogTrack=null,currentMusicTab="turkish",selectedTemplateStyle="sunset";
