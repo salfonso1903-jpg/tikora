@@ -655,7 +655,9 @@ function handleTikoraStoryLiveTap(event){
  const button=pathButton||(target instanceof Element?target.closest("#storyLive"):null);
  if(!button)return;
  event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
- if(tikoraLiveStarting){toast("Canlı yayın hazırlanıyor…");return}
+ // Even if a previous start request is still pending, always leave the story picker.
+ // A stuck in-flight flag must never make the only Live button appear dead.
+ const liveStartAlreadyPending= tikoraLiveStarting;
  // Clear stale navigation locks left behind if Android WebView suspended an animation frame.
  window.tikoraStoryLiveTransition=false;window.tikoraLiveNavigationPending=false;window.tikoraLiveTransitionGuardUntil=0;
  clearTimeout(window.tikoraLiveNavigationTimer);
@@ -677,7 +679,13 @@ function handleTikoraStoryLiveTap(event){
      const app=document.getElementById("app"),nav=document.getElementById("nav");
      if(app){app.hidden=false;app.style.display="block"}if(nav){nav.hidden=false;nav.style.setProperty("display","flex","important")}
     };
-    pinLiveScreen();startTikoraLive();setTimeout(pinLiveScreen,180);
+    pinLiveScreen();
+    if(liveStartAlreadyPending){
+     if(status)status.textContent="Canlı yayın isteği zaten hazırlanıyor. Biraz bekle.";
+    }else{
+     startTikoraLive();
+    }
+    setTimeout(pinLiveScreen,180);
    }catch(error){
     console.error("Canlı yayın ekranına geçilemedi:",error);
     if(status)status.textContent="Canlı yayın ekranı açılamadı: "+(error?.message||"Bilinmeyen hata");
