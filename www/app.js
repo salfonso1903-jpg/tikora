@@ -78,6 +78,8 @@ async function shareTikoraInviteLink(){
 function authView(on){document.body.classList.toggle("signed-out",!on);$("auth").hidden=on;$("app").hidden=!on;$("nav").hidden=!on;if(on)initTikoraBackNavigation()}
 function runWhenIdle(task,timeout=1200){if("requestIdleCallback"in window)window.requestIdleCallback(()=>{try{task()}catch(e){console.warn("Arka plan görevi tamamlanamadı",e)}},{timeout});else setTimeout(()=>{try{task()}catch(e){console.warn("Arka plan görevi tamamlanamadı",e)}},Math.min(timeout,700))}
 function showScreen(name,opts={}){
+ // While moving from the story picker into Live, ignore stale dialog/history navigation.
+ if(window.tikoraStoryLiveTransition&&name!=="live")return;
  if(name!=="live"&&!opts.fromPop)window.tikoraLiveNavigationPending=false;
  const target=$(name);
  if(!target)return;
@@ -342,6 +344,13 @@ async function showComments(id){
  if(error){safeErr(error);return}
  const d=document.createElement("dialog");d.className="commentsDialog";
  d.innerHTML=`<div class="commentSheet"><div class="sheetHandle"></div><h2>Yorumlar</h2><div class="commentList">${(data||[]).filter(c=>{const words=(userPrefs.hidden_words||"").split(",").map(w=>w.trim().toLocaleLowerCase("tr")).filter(Boolean);return !userPrefs.comment_filter||!words.some(w=>String(c.body||"").toLocaleLowerCase("tr").includes(w))}).map(c=>`<div class="commentRow"><div class="commentAvatar">${esc((c.profiles?.username||"?")[0].toUpperCase())}</div><div><b>@${esc(c.profiles?.username||"kullanici")}</b><p>${esc(c.body)}</p></div></div>`).join("")||"<p class='empty'>Henüz yorum yok.</p>"}</div><div class="commentComposer"><textarea id="newComment" rows="1" placeholder="Yorum ekle..."></textarea><button type="button" id="sendComment">Paylaş</button></div></div>`;
+ // Keep a button-local listener as a fallback to the document-level delegate.
+ // This survives any other global click handler that may stop propagation.
+ const storyLiveButton=d.querySelector("#storyLive");
+ if(storyLiveButton)storyLiveButton.addEventListener("click",event=>{
+  if(event.defaultPrevented)return;
+  handleTikoraStoryLiveTap(event);
+ },true);
  document.body.appendChild(d);d.showModal();
  d.addEventListener("click",event=>{if(event.target===d)d.close()});
  d.addEventListener("cancel",()=>d.close());
@@ -672,14 +681,12 @@ function handleTikoraStoryLiveTap(event){
   const status=document.getElementById("liveStatus");
   if(status)status.textContent="Canlı yayın başlatılıyor…";
   showScreen("live",{fromPop:true});
-  history.replaceState({tikoraScreen:"live"},"",location.pathname+location.search+"#live");
   if(dialog){
    dialog.__tikoraClosingFromPop=true;
    if(dialog.open)dialog.close();
    if(dialog.isConnected)dialog.remove();
   }
   showScreen("live",{fromPop:true});
-  history.replaceState({tikoraScreen:"live"},"",location.pathname+location.search+"#live");
  }catch(error){
   console.error("Canlı yayın ekranına geçilemedi:",error);
   toast("Canlı yayın ekranı açılamadı: "+(error?.message||"Bilinmeyen hata"));
