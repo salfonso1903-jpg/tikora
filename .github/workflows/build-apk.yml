@@ -61,24 +61,6 @@ jobs:
           # Fail the build if a missing import is compiled into an undefined function call.
           if grep -Eq '\\(void 0\\)\\(\\)' www/app.bundle.js; then echo 'Broken unresolved module import in app.bundle.js'; exit 1; fi
           npx cap add android
-          # Build a side-by-side diagnostic APK so users can test the Live fix
-          # without uninstalling or overwriting their existing TIKORA app/data.
-          cat >> android/app/build.gradle <<'GRADLE'
-
-          android {
-              buildTypes {
-                  debug {
-                      applicationIdSuffix ".livefix"
-                  }
-              }
-          }
-          GRADLE
-          mkdir -p android/app/src/debug/res/values
-          cat > android/app/src/debug/res/values/strings.xml <<'XML'
-          <resources>
-            <string name="app_name">TIKORA Live Test</string>
-          </resources>
-          XML
           # Align the generated native project with Google Play's Android 16 requirement.
           # GitHub-hosted runners install Android command-line tools under ANDROID_HOME,
           # but sdkmanager is not always added to PATH.
