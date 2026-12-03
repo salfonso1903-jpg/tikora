@@ -871,7 +871,23 @@ function settingsInfo(d,t){const p=document.createElement("p");p.className="sett
 function settingsToggle(d,key,label){const r=document.createElement("label");r.className="prefToggle";r.innerHTML='<span>'+esc(label)+'</span><input type="checkbox" '+(userPrefs[key]?"checked":"")+'>';r.querySelector("input").onchange=async e=>{userPrefs[key]=e.target.checked;if(key==="notifications_enabled"){const q=await client.from("user_settings").upsert({user_id:user.id,notifications_enabled:e.target.checked},{onConflict:"user_id"});if(q.error)safeErr(q.error)}await saveUserPrefs()};d.querySelector(".settingsDetailBody").appendChild(r)}
 async function managePeople(key,title){const f=await client.from("follows").select("following_id").eq("follower_id",user.id);if(f.error){safeErr(f.error);return}const ids=(f.data||[]).map(x=>x.following_id);let people=[];if(ids.length){const p=await client.from("profiles").select("id,username").in("id",ids);if(p.error){safeErr(p.error);return}people=p.data||[]}const d=settingsDialog(title),body=d.querySelector(".settingsDetailBody");settingsInfo(d,"Takip ettiğin hesaplardan seçim yap. Değişiklikler hesabına kaydedilir.");people.forEach(p=>{const r=document.createElement("label");r.className="peopleSetting";r.innerHTML='<span>@'+esc(p.username)+'</span><input type="checkbox" '+((userPrefs[key]||[]).map(String).includes(String(p.id))?"checked":"")+'>';r.querySelector("input").onchange=async e=>{const s=new Set((userPrefs[key]||[]).map(String));e.target.checked?s.add(String(p.id)):s.delete(String(p.id));userPrefs[key]=Array.from(s);await saveUserPrefs()};body.appendChild(r)});if(!people.length)settingsInfo(d,"Henüz takip ettiğin hesap yok.")}
 async function archivePost(id){userPrefs.archive_ids=Array.from(new Set(userPrefs.archive_ids.map(String).concat(String(id))));if(await saveUserPrefs()){toast("Gönderi arşivlendi");await loadFeed(true);loadProfile()}}
-async function showArchivedPosts(){const ids=userPrefs.archive_ids.map(String);if(!ids.length){toast("Arşivinde henüz gönderi yok");return}const r=await client.from("posts").select("id,user_id,caption,media_url,media_type,created_at,profiles(username,avatar_url,is_verified)").in("id",ids);if(r.error){safeErr(r.error);return}const box=$("myProfile");box.innerHTML='<h2>Arşiv</h2><button id="archiveBack">Profile dön</button>'+(r.data||[]).map(p=>'<article class="post">'+postCard(p)+'<button data-unarchive="'+p.id+'">Arşivden çıkar</button></article>').join("");$("archiveBack").onclick=()=>showScreen("profile");box.querySelectorAll("[data-unarchive]").forEach(b=>b.onclick=async()=>{userPrefs.archive_ids=userPrefs.archive_ids.filter(x=>String(x)!==String(b.dataset.unarchive));if(await saveUserPrefs())showArchivedPosts()});bindPostActions()}
+async function showArchivedPosts(){
+ if(window.tikoraPrefsReady)await window.tikoraPrefsReady.catch(()=>{});
+ const ids=Array.isArray(userPrefs.archive_ids)?[...new Set(userPrefs.archive_ids.map(String))]:[];
+ const d=settingsDialog("Arşiv"),body=d.querySelector(".settingsDetailBody");
+ settingsInfo(d,"Arşivlediğin gönderiler yalnızca burada görünür.");
+ if(!ids.length){settingsInfo(d,"Arşivinde henüz gönderi yok.");return}
+ const loading=document.createElement("p");loading.className="settingsInfo";loading.textContent="Arşiv yükleniyor…";body.appendChild(loading);
+ try{
+  const r=await client.from("posts").select("id,user_id,caption,media_url,media_type,created_at,profiles(username,avatar_url,is_verified)").in("id",ids);
+  loading.remove();if(r.error){settingsInfo(d,"Arşiv yüklenemedi: "+r.error.message);return}
+  const byId=new Map((r.data||[]).map(p=>[String(p.id),p])),rows=ids.map(id=>byId.get(id)).filter(Boolean);
+  if(!rows.length){settingsInfo(d,"Arşivinde gösterilebilecek gönderi bulunamadı. Gönderiler silinmiş veya erişim izni değişmiş olabilir.");return}
+  rows.forEach(p=>{const wrap=document.createElement("div");wrap.className="settingsCollectionItem";wrap.innerHTML=postCard(p)+'<button type="button" class="settingsSave" data-unarchive="'+esc(p.id)+'">Arşivden çıkar</button>';body.appendChild(wrap)});
+  body.querySelectorAll("[data-unarchive]").forEach(b=>b.onclick=async()=>{b.disabled=true;const id=String(b.dataset.unarchive),previous=userPrefs.archive_ids;userPrefs.archive_ids=previous.filter(x=>String(x)!==id);if(await saveUserPrefs()){b.closest(".settingsCollectionItem")?.remove();toast("Gönderi arşivden çıkarıldı");if(!body.querySelector("[data-unarchive]"))settingsInfo(d,"Arşivin boş.")}else{userPrefs.archive_ids=previous;b.disabled=false}});
+  bindPostActions();await hydrateLikeStates();
+ }catch(error){loading.remove();settingsInfo(d,"Arşiv açılırken hata oluştu: "+(error?.message||"Bilinmeyen hata"))}
+}
 
 async function openAccountCenter(){
  const d=settingsDialog("Hesaplar Merkezi"),body=d.querySelector(".settingsDetailBody");
@@ -949,8 +965,8 @@ async function openBlockedAccounts(){
 }
 async function openSettingsItem(id){
  if(id==="accounts"){await openAccountCenter();return}
- if(id==="saved"){showScreen("profile",{skipProfile:true});await loadProfile();await showSavedPosts();return}
- if(id==="archive"){showScreen("profile",{skipProfile:true});await loadProfile();await showArchivedPosts();return}
+ if(id==="saved"){if(window.tikoraPrefsReady)await window.tikoraPrefsReady.catch(()=>{});await showSavedPosts();return}
+ if(id==="archive"){if(window.tikoraPrefsReady)await window.tikoraPrefsReady.catch(()=>{});await showArchivedPosts();return}
  if(id==="blocked"){await openBlockedAccounts();return}
  const map={favorites:["favorite_ids","Favoriler"],closeFriends:["close_friend_ids","Yakın Arkadaşlar"],muted:["muted_ids","Sessize alınan hesaplar"],restricted:["restricted_ids","Kısıtlananlar"]};
  if(map[id])return managePeople(map[id][0],map[id][1]);
@@ -1170,13 +1186,21 @@ function startNotificationRealtime(){
 }
 
 async function showSavedPosts(){
- const {data,error}=await client.from("saved_posts").select("post_id").eq("user_id",user.id).order("created_at",{ascending:false});
- if(error){safeErr(error);return}
- const ids=(data||[]).map(x=>x.post_id); if(!ids.length){toast("Kaydedilmiş gönderi yok");return}
- const r=await client.from("posts").select("id,user_id,caption,media_url,media_type,created_at,profiles(username,avatar_url,is_verified)").in("id",ids);
- if(r.error){safeErr(r.error);return}
- $("myProfile").innerHTML='<h2>Kaydedilenler</h2>'+((r.data||[]).map(postCard).join("")||'<p>Boş</p>');
- bindPostActions();await hydrateLikeStates();
+ const d=settingsDialog("Kaydedilenler"),body=d.querySelector(".settingsDetailBody");
+ settingsInfo(d,"Kaydettiğin gönderiler burada listelenir.");
+ const loading=document.createElement("p");loading.className="settingsInfo";loading.textContent="Kaydedilen gönderiler yükleniyor…";body.appendChild(loading);
+ try{
+  const saved=await client.from("saved_posts").select("post_id,created_at").eq("user_id",user.id).order("created_at",{ascending:false});
+  loading.remove();if(saved.error){settingsInfo(d,"Kaydedilenler yüklenemedi: "+saved.error.message);return}
+  const ids=[...new Set((saved.data||[]).map(x=>String(x.post_id)).filter(Boolean))];
+  if(!ids.length){settingsInfo(d,"Henüz kaydettiğin gönderi yok.");return}
+  const result=await client.from("posts").select("id,user_id,caption,media_url,media_type,created_at,profiles(username,avatar_url,is_verified)").in("id",ids);
+  if(result.error){settingsInfo(d,"Gönderiler alınamadı: "+result.error.message);return}
+  const byId=new Map((result.data||[]).map(p=>[String(p.id),p])),rows=ids.map(id=>byId.get(id)).filter(Boolean);
+  if(!rows.length){settingsInfo(d,"Kaydedilen gönderiler artık erişilebilir değil veya silinmiş.");return}
+  rows.forEach(p=>{const wrap=document.createElement("div");wrap.className="settingsCollectionItem";wrap.innerHTML=postCard(p);body.appendChild(wrap)});
+  bindPostActions();await hydrateLikeStates();
+ }catch(error){loading.remove();settingsInfo(d,"Kaydedilenler açılırken hata oluştu: "+(error?.message||"Bilinmeyen hata"))}
 }
 async function showFriendRequests(){
  const {data,error}=await client.from("friend_requests").select("id,sender_id,status,created_at").eq("receiver_id",user.id).eq("status","pending").order("created_at",{ascending:false});
