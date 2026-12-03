@@ -647,16 +647,13 @@ async function addStory(){
  d.querySelector("#storyLive").addEventListener("click",event=>{
   event.preventDefault();
   event.stopImmediatePropagation();
-  // Close the picker without invoking history.back(), then synchronously replace
-  // its modal history entry with the live-screen entry. Do not wait for the
-  // asynchronous dialog "close" event: Android WebView may deliver popstate first.
+  // Remove the transient picker before navigating. It has no history entry,
+  // so replacing the current screen can make Android WebView restore the
+  // previous route when the native dialog closes. Push a real Live route.
   d.__tikoraClosingFromPop=true;
   try{d.close()}catch(error){console.warn("Hikâye penceresi kapatılamadı:",error)}
-  openLiveScreen({source:"story-picker",replaceHistory:true});
-  const live=$("live"),app=$("app"),nav=$("nav");
-  if(app){app.hidden=false;app.removeAttribute("hidden");app.style.setProperty("display","block","important")}
-  if(nav){nav.hidden=false;nav.removeAttribute("hidden");nav.style.setProperty("display","flex","important")}
-  if(live){document.querySelectorAll("main .screen").forEach(screen=>{const active=screen===live;screen.hidden=!active;screen.style.setProperty("display",active?"block":"none","important")});live.hidden=false;window.tikoraCurrentScreen="live"}
+  if(d.isConnected)d.remove();
+  openLiveScreen({source:"story-picker"});
 },{capture:true});
  d.querySelector("#storyTemplates").onclick=()=>{templateSheet.hidden=false};
  d.querySelector("#closeTemplateSheet").onclick=()=>{templateSheet.hidden=true};
