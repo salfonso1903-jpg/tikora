@@ -837,7 +837,7 @@ async function openAccountSwitcher(){
  };
  document.body.appendChild(d);draw();d.showModal();d.addEventListener("click",e=>{if(e.target===d)d.close()});d.addEventListener("close",()=>d.remove());
 }
-function renderSettingsHub(filter){filter=filter||"";const hub=$("settingsHub");if(!hub)return;const q=filter.trim().toLocaleLowerCase("tr");let out='<div class="settingsTop"><button id="settingsHubBack">‹</button><h2>Ayarlar ve hareketler</h2></div><input id="settingsSearch" class="settingsSearch" placeholder="Ara" value="'+esc(filter)+'">';SETTINGS_GROUPS.forEach(g=>{const rows=g.items.filter(x=>!q||x[1].toLocaleLowerCase("tr").includes(q));if(!rows.length)return;out+='<section class="settingsGroup"><h3>'+esc(g.title)+'</h3>';rows.forEach(x=>{out+='<button class="settingsRow" data-setting="'+x[0]+'"><span class="settingsGlyph">⚙</span><span class="settingsRowText"><b>'+esc(x[1])+'</b></span><span class="settingsChevron">›</span></button>'});out+='</section>'});out+='<button class="settingsAccountSwitch" id="settingsAccountSwitch" type="button">Hesap değiştir</button><button class="settingsLogout" id="settingsLogout">Çıkış yap</button>';hub.innerHTML=out;$("settingsHubBack").onclick=()=>showScreen("profile");$("settingsSearch").oninput=e=>{const v=e.target.value;renderSettingsHub(v);$("settingsSearch").focus()};hub.querySelectorAll("[data-setting]").forEach(b=>b.onclick=()=>openSettingsItem(b.dataset.setting));$("settingsAccountSwitch").onclick=openAccountSwitcher;$("settingsLogout").onclick=()=>$("logout")&&$("logout").click()}
+function renderSettingsHub(filter){filter=filter||"";const hub=$("settingsHub");if(!hub)return;const q=filter.trim().toLocaleLowerCase("tr");let out='<div class="settingsTop"><button id="settingsHubBack">‹</button><h2>Ayarlar ve hareketler</h2></div><input id="settingsSearch" class="settingsSearch" placeholder="Ara" value="'+esc(filter)+'">';SETTINGS_GROUPS.forEach(g=>{const rows=g.items.filter(x=>!q||x[1].toLocaleLowerCase("tr").includes(q));if(!rows.length)return;out+='<section class="settingsGroup"><h3>'+esc(g.title)+'</h3>';rows.forEach(x=>{out+='<button class="settingsRow" data-setting="'+x[0]+'"><span class="settingsGlyph">⚙</span><span class="settingsRowText"><b>'+esc(x[1])+'</b></span><span class="settingsChevron">›</span></button>'});out+='</section>'});out+='<button class="settingsAccountSwitch" id="settingsAccountSwitch" type="button">Hesap değiştir</button><button class="settingsLogout" id="settingsLogout">Çıkış yap</button>';hub.innerHTML=out;$("settingsHubBack").onclick=()=>showScreen("profile");$("settingsSearch").oninput=e=>{const v=e.target.value;renderSettingsHub(v);$("settingsSearch").focus()};hub.querySelectorAll("[data-setting]").forEach(b=>b.onclick=async()=>{b.disabled=true;try{await openSettingsItem(b.dataset.setting)}catch(error){console.error("Ayar bölümü açılamadı:",error);toast("Bu ayar açılırken hata oluştu. Tekrar deneyebilirsin.");const active=document.querySelector(".settingsDetailDialog[open] .settingsDetailBody");if(active&&!active.childElementCount){const p=document.createElement("p");p.className="settingsInfo";p.textContent="Bu bölüm şu anda yüklenemedi. İnternet bağlantını kontrol edip tekrar dene.";active.appendChild(p)}}finally{b.disabled=false}});$("settingsAccountSwitch").onclick=openAccountSwitcher;$("settingsLogout").onclick=()=>$("logout")&&$("logout").click()}
 function settingsDialog(title){const d=document.createElement("dialog");d.className="settingsDetailDialog";d.innerHTML='<div class="settingsDetailHead"><button type="button" data-close>‹</button><b>'+esc(title)+'</b></div><div class="settingsDetailBody"></div>';document.body.appendChild(d);d.showModal();d.querySelector("[data-close]").onclick=()=>d.close();d.addEventListener("click",e=>{if(e.target===d)d.close()});d.addEventListener("close",()=>d.remove());return d}
 function settingsInfo(d,t){const p=document.createElement("p");p.className="settingsInfo";p.textContent=t;d.querySelector(".settingsDetailBody").appendChild(p)}
 function settingsToggle(d,key,label){const r=document.createElement("label");r.className="prefToggle";r.innerHTML='<span>'+esc(label)+'</span><input type="checkbox" '+(userPrefs[key]?"checked":"")+'>';r.querySelector("input").onchange=async e=>{userPrefs[key]=e.target.checked;if(key==="notifications_enabled"){const q=await client.from("user_settings").upsert({user_id:user.id,notifications_enabled:e.target.checked},{onConflict:"user_id"});if(q.error)safeErr(q.error)}await saveUserPrefs()};d.querySelector(".settingsDetailBody").appendChild(r)}
@@ -1043,8 +1043,9 @@ async function openSettingsItem(id){
   for(const name of ["camera","microphone","geolocation","notifications"]){try{const p=await navigator.permissions.query({name});settingsInfo(d,name+": "+p.state)}catch(e){settingsInfo(d,name+": Bu cihazda sorgulanamıyor")}}return
  }
  if(id==="language"){
-  settingsInfo(d,"TIKORA'nın bu sürümünde arayüz dili Türkçedir. Çeviri dosyaları hazır olmadığı için başka dil seçeneği sunulmuyor.");
-  addButton("Türkçe kullan",async()=>{userPrefs.language="tr";if(await saveUserPrefs())toast("Dil Türkçe olarak kaydedildi")});return
+  settingsInfo(d,"Bu sürümde desteklenen arayüz dili Türkçedir.");
+  settingsInfo(d,"Uygulama dili: Türkçe");
+  settingsInfo(d,"Diğer diller için tüm ekranların çeviri dosyaları henüz hazır değil. Eksik veya yarım çeviri sunmamak için şu anda dil değiştirme seçeneği gösterilmiyor.");return
  }
  if(id==="family"){
   settingsInfo(d,"Aile ve güvenlik araçları: hesabını gizli yapabilir, mesaj almayı kapatabilir ve istenmeyen hesapları engelleyebilirsin.");
@@ -1067,12 +1068,22 @@ async function openSettingsItem(id){
   settingsInfo(d,"Gönderilerin: "+(r[0].count||0));settingsInfo(d,"Beğendiğin gönderiler: "+(r[1].count||0));settingsInfo(d,"Yaptığın yorumlar: "+(r[2].count||0));return
  }
  if(id==="friendsActivity"){
-  const {data,error}=await client.from("follows").select("following_id").eq("follower_id",user.id);
-  if(error){settingsInfo(d,error.message);return}
-  settingsInfo(d,"Takip ettiğin hesap sayısı: "+(data||[]).length);
-  settingsInfo(d,"Arkadaşların için ayrı bir hareket akışı henüz bulunmuyor. Beğeni ve yorum geçmişini Hareketlerin bölümünden görebilirsin.");return
+  settingsInfo(d,"Takip ettiğin hesapların en yeni gönderileri burada gösterilir.");
+  const follows=await client.from("follows").select("following_id").eq("follower_id",user.id);
+  if(follows.error){settingsInfo(d,"Takip listesi yüklenemedi: "+follows.error.message);return}
+  const ids=(follows.data||[]).map(x=>x.following_id).filter(Boolean);
+  if(!ids.length){settingsInfo(d,"Henüz takip ettiğin hesap yok.");return}
+  const result=await client.from("posts").select("id,user_id,caption,media_url,media_type,created_at,profiles(username,avatar_url,is_verified)").in("user_id",ids).order("created_at",{ascending:false}).limit(30);
+  if(result.error){settingsInfo(d,"Arkadaş gönderileri yüklenemedi: "+result.error.message);return}
+  const rows=(result.data||[]).filter(p=>!userPrefs.muted_ids.includes(String(p.user_id)));
+  if(!rows.length){settingsInfo(d,"Takip ettiğin hesaplardan henüz gösterilecek gönderi yok.");return}
+  const list=document.createElement("div");list.className="settingsActivityFeed";list.innerHTML=rows.map(postCard).join("");
+  body.appendChild(list);bindPostActions();await hydrateLikeStates();return
  }
- if(id==="crossShare"){settingsToggle(d,"allow_external_share","TIKORA gönderilerini dış uygulamalarla paylaşmaya izin ver");settingsInfo(d,"Paylaşım, cihazının desteklediği paylaşım menüsü üzerinden yapılır.");return}
+ if(id==="crossShare"){
+  settingsInfo(d,"Dış uygulamalarla paylaşım izni, Paylaşım bölümündeki tek ayardan yönetilir. Buradaki ayar aynı tercihi ikinci kez oluşturmadan ilgili bölüme götürür.");
+  addButton("Paylaşım ayarlarını aç",()=>{d.close();openSettingsItem("sharing")});return
+ }
  if(id==="invite"){
   settingsInfo(d,"TIKORA'yı arkadaşlarınla paylaş. Bağlantı, TIKORA yüklü Android telefonlarda uygulamayı açar.");
   const linkCard=document.createElement("div");linkCard.className="inviteLinkCard";
