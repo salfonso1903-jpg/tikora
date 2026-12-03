@@ -1371,7 +1371,7 @@ async function loadLiveStreams(){
  // Do not show the empty "other broadcasts" notice over the host's own live room.
  const watchableRows=rows.filter(x=>x.user_id!==user.id);
  const hostingOwnLive=!!(tikoraLiveRecord?.user_id===user.id&&tikoraLiveRecord?.status!=="ended");
- if(status){status.textContent=watchableRows.length?"Şu anda "+watchableRows.length+" canlı yayın var.":(hostingOwnLive?"":"Şu anda izlenebilecek başka canlı yayın yok.");status.hidden=hostingOwnLive&&!watchableRows.length;}
+ if(status){status.textContent=watchableRows.length?"Şu anda "+watchableRows.length+" canlı yayın var.":"";status.hidden=!watchableRows.length;}
  if(box){box.innerHTML=watchableRows.map(x=>'<div class="liveCard"><span>🔴 '+esc(x.title||"Canlı yayın")+'</span><button type="button" data-join-live="'+esc(x.id)+'">Katıl</button></div>').join("");box.hidden=hostingOwnLive&&!watchableRows.length;}
 }
 async function notifyLiveFollowers(live){
@@ -1583,7 +1583,7 @@ function mountTikoraJitsi(roomName,isHost,jwt,appId){
    if(!window.JitsiMeetExternalAPI){fail(new Error("Canlı yayın servisi yüklenemedi"));return}
    try{
     if(!jwt||!appId){fail(new Error("JaaS yayın yetkisi eksik"));return}
-    tikoraLiveApi=new window.JitsiMeetExternalAPI("8x8.vc",{roomName:appId+"/"+roomName,jwt,parentNode:room,width:"100%",height:"100%",configOverwrite:{prejoinConfig:{enabled:false},subject:"",hideConferenceSubject:true,disableSelfView:false,disableSelfViewSettings:false,notifications:[],disabledNotifications:["notify.grantedTo","notify.moderator","notify.newDeviceAudioTitle","notify.newDeviceCameraTitle"],startWithAudioMuted:!isHost,startWithVideoMuted:!isHost,disableDeepLinking:true,enableWelcomePage:false,toolbarButtons:[]},interfaceConfigOverwrite:{TOOLBAR_ALWAYS_VISIBLE:false,SHOW_JITSI_WATERMARK:false,SHOW_BRAND_WATERMARK:false,DISABLE_JOIN_LEAVE_NOTIFICATIONS:true}});
+    tikoraLiveApi=new window.JitsiMeetExternalAPI("8x8.vc",{roomName:appId+"/"+roomName,jwt,parentNode:room,width:"100%",height:"100%",configOverwrite:{prejoinConfig:{enabled:false},subject:"",hideConferenceSubject:true,disableSelfView:true,disableSelfViewSettings:true,notifications:[],disabledNotifications:["notify.grantedTo","notify.moderator","notify.newDeviceAudioTitle","notify.newDeviceCameraTitle"],startWithAudioMuted:!isHost,startWithVideoMuted:!isHost,disableDeepLinking:true,enableWelcomePage:false,toolbarButtons:[]},interfaceConfigOverwrite:{TOOLBAR_ALWAYS_VISIBLE:false,SHOW_JITSI_WATERMARK:false,SHOW_BRAND_WATERMARK:false,DISABLE_JOIN_LEAVE_NOTIFICATIONS:true}});
     tikoraLiveApi.addListener("videoConferenceJoined",()=>{window.tikoraLiveJoined=true;if(window.tikoraCurrentScreen!=="live")showScreen("live");document.body.classList.add("tikora-live-mode");const nav=document.getElementById("nav");if(nav){nav.hidden=true;nav.style.setProperty("display","none","important");}const status=document.getElementById("liveStatus");if(status)status.hidden=true;ensureTikoraLiveTapToggle();setTikoraLiveChatMuted(false);setTikoraLiveControlsVisible(true);if(!settled){settled=true;resolve(true)}});
     tikoraLiveApi.addListener("incomingMessage",event=>renderTikoraLiveComment(event));
     tikoraLiveApi.addListener("readyToClose",()=>{if(isHost)endTikoraLive()});
