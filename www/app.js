@@ -654,8 +654,13 @@ function handleTikoraStoryLiveTap(event){
  const button=target instanceof Element?target.closest("#storyLive"):null;
  if(!button)return;
  event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
- if(event.__tikoraLiveTapHandled)return;
+ if(event.__tikoraLiveTapHandled||button.dataset.liveTapBusy==="1")return;
  event.__tikoraLiveTapHandled=true;
+ // Android WebView may miss the synthesized click from a native-backed dialog.
+ // Debounce all input paths so pointerup/touchend/click can safely share one action.
+ button.dataset.liveTapBusy="1";
+ button.disabled=true;
+ setTimeout(()=>{button.dataset.liveTapBusy="0";button.disabled=false},1400);
  const liveStartAlreadyPending=tikoraLiveStarting;
  const dialog=button.closest("dialog"),live=document.getElementById("live");
  if(!live){toast("Canlı yayın ekranı bulunamadı");console.error("TIKORA: #live ekranı bulunamadı");return}
@@ -719,9 +724,13 @@ async function addStory(){
  const storyLiveButton=d.querySelector("#storyLive");
  if(!storyLiveButton)throw new Error("Hikâye Canlı Yayın düğmesi oluşturulamadı");
  storyLiveButton.type="button";
- // Bind the action to the real button itself. This avoids Android WebView
- // intermittently missing delegated clicks on dynamically-created dialog controls.
+ storyLiveButton.setAttribute("aria-label","Canlı yayını başlat");
+ // Listen on the actual button for touch/pointer release as well as click.
+ // Some Android WebView dialog versions fail to synthesize click reliably.
+ storyLiveButton.addEventListener("pointerup",handleTikoraStoryLiveTap,{capture:true});
+ storyLiveButton.addEventListener("touchend",handleTikoraStoryLiveTap,{capture:true,passive:false});
  storyLiveButton.addEventListener("click",handleTikoraStoryLiveTap,{capture:true});
+ storyLiveButton.onclick=handleTikoraStoryLiveTap;
  document.body.appendChild(d);d.showModal();
  const mediaInput=d.querySelector("#storyMediaInput"),cameraInput=d.querySelector("#storyCameraInput"),musicInput=d.querySelector("#storyMusicInput"),textInput=d.querySelector("#storyTextInput"),colorInput=d.querySelector("#storyTextColor"),preview=d.querySelector("#storyPreview"),musicPreview=d.querySelector("#storyMusicPreview"),publish=d.querySelector("#publishStory"),musicSearch=d.querySelector("#storyMusicSearch"),musicResults=d.querySelector("#storyMusicResults"),musicSheet=d.querySelector("#igMusicSheet"),editor=d.querySelector("#igStoryEditor"),gallery=d.querySelector("#igGalleryGrid");
  let mediaPreviewUrl=null,musicPreviewUrl=null,selectedCatalogTrack=null,currentMusicTab="turkish",selectedTemplateStyle="sunset";
