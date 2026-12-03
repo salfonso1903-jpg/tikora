@@ -650,62 +650,40 @@ async function loadStories(){
  document.querySelectorAll("[data-story]").forEach(b=>b.onclick=()=>viewStory(b.dataset.story));
 }
 function handleTikoraStoryLiveTap(event){
- const target=event.target;
- const button=target instanceof Element?target.closest("#storyLive"):null;
+ const rawTarget=event.target;
+ const target=rawTarget instanceof Element?rawTarget:rawTarget?.parentElement;
+ const button=target?.closest?.("#storyLive");
  if(!button||button.dataset.liveTapBusy==="1")return;
  if(event.cancelable)event.preventDefault();
  event.stopPropagation();
  event.stopImmediatePropagation?.();
- // Lock all input paths so pointer, touch and synthesized click cannot start twice.
  button.dataset.liveTapBusy="1";
  button.disabled=true;
  const unlock=()=>{button.dataset.liveTapBusy="0";button.disabled=false};
  setTimeout(unlock,1800);
- const alreadyStarting=tikoraLiveStarting;
- const dialog=button.closest("dialog"),live=document.getElementById("live");
- if(!live){toast("Canlı yayın ekranı bulunamadı");console.error("TIKORA: #live ekranı bulunamadı");return}
+ if(tikoraLiveStarting){
+  const status=document.getElementById("liveStatus");
+  if(status)status.textContent="Canlı yayın isteği zaten hazırlanıyor. Biraz bekle.";
+  return;
+ }
  window.tikoraStoryLiveTransition=true;
  window.tikoraLiveNavigationPending=true;
  window.tikoraLiveTransitionGuardUntil=Date.now()+30000;
  clearTimeout(window.tikoraLiveNavigationTimer);
- const status=document.getElementById("liveStatus");
- if(status)status.textContent="Canlı yayın ekranı açılıyor…";
+ const dialog=button.closest("dialog");
  try{
-  // First force the Live screen visible; only then dismiss the native-backed dialog.
-  try{history.replaceState({tikoraScreen:"live",tikoraRoot:true},"",location.pathname+location.search+"#live")}catch(error){console.warn("Canlı yayın geçmişi sabitlenemedi:",error)}
-  const app=document.getElementById("app"),nav=document.getElementById("nav");
-  document.querySelectorAll("main .screen").forEach(screen=>{
-   const active=screen.id==="live";
-   screen.hidden=!active;
-   screen.style.setProperty("display",active?"block":"none","important");
-  });
-  live.hidden=false;
-  live.style.setProperty("display","block","important");
-  document.body.classList.remove("screen-home","screen-profile");
-  window.tikoraCurrentScreen="live";
-  if(app){app.hidden=false;app.style.display="block"}
-  if(nav){nav.hidden=false;nav.style.setProperty("display","flex","important")}
   if(dialog){
    dialog.__tikoraClosingFromPop=true;
    dialog.addEventListener("close",()=>dialog.remove(),{once:true});
    if(dialog.open)dialog.close();else dialog.remove();
   }
-  showScreen("live",{fromPop:true});
-  if(alreadyStarting){
-   if(status)status.textContent="Canlı yayın isteği zaten hazırlanıyor. Biraz bekle.";
-  }else{
-   void startTikoraLive();
-  }
- }catch(error){
-  console.error("Canlı yayın ekranına geçilemedi:",error);
-  if(status)status.textContent="Canlı yayın ekranı açılamadı: "+(error?.message||"Bilinmeyen hata");
-  toast("Canlı yayın ekranı açılamadı: "+(error?.message||"Bilinmeyen hata"));
-  window.tikoraStoryLiveTransition=false;
-  window.tikoraLiveNavigationPending=false;
-  window.tikoraLiveTransitionGuardUntil=0;
-  unlock();
- }
+ }catch(error){console.warn("Canlı yayın penceresi kapatılamadı; başlatma sürdürülecek:",error)}
+ // Do not put navigation/UI work in front of the network sequence. The
+ // start routine owns navigation and must always get the first chance to run.
+ console.info("TIKORA LIVE: story button accepted; starting live sequence");
+ void startTikoraLive();
 }
+// Live action is bound directly to the actual story button when its dialog is created.
 // Live action is bound directly to the actual story button when its dialog is created.
 
 
@@ -1401,17 +1379,21 @@ async function startTikoraLive(){
   }
   if(!user?.id)throw new Error("Oturum bulunamadı. Hesabından çıkış yapıp tekrar giriş yap.");
   host=user;
-  if(window.tikoraCurrentScreen!=="live")showScreen("live");
+  try{if(window.tikoraCurrentScreen!=="live")showScreen("live")}catch(navigationError){console.warn("Canlı yayın ekranı geçişi başarısız; sunucu istekleri yine de sürdürülecek:",navigationError)}
   if(status)status.textContent="Canlı yayın hazırlanıyor…";
   const roomName="tikora-"+host.id.replace(/-/g,"")+"-"+Date.now().toString(36);
   const title="TIKORA Canlı";
   // Create the live record first; never open a room that is not registered as live.
+  console.info("TIKORA LIVE: sending live_streams insert", {user_id:host.id,roomName});
   const ins=await client.from("live_streams").insert({user_id:host.id,title,stream_url:roomName,status:"live",started_at:new Date().toISOString()}).select("id,title,stream_url,status,user_id").single();
   if(ins.error)throw new Error("Yayın kaydı oluşturulamadı: "+ins.error.message);
   tikoraLiveRecord=ins.data;
+  console.info("TIKORA LIVE: live_streams insert succeeded", {liveId:ins.data?.id});
   if(status)status.textContent="JaaS yayın yetkisi alınıyor…";
+  console.info("TIKORA LIVE: invoking jaas-token", {roomName});
   const tokenResult=await client.functions.invoke("jaas-token",{body:{roomName,displayName:profile?.display_name||profile?.username||host.user_metadata?.username||"TIKORA kullanıcısı"}});
-  if(tokenResult.error)throw new Error(tokenResult.data?.error||tokenResult.error.message||"Canlı yayın yetkisi alınamadı");
+  if(tokenResult.error){console.error("TIKORA LIVE: jaas-token request failed",tokenResult.error);throw new Error(tokenResult.data?.error||tokenResult.error.message||"Canlı yayın yetkisi alınamadı")}
+  console.info("TIKORA LIVE: jaas-token response received", {hasToken:!!tokenResult.data?.token,hasAppId:!!tokenResult.data?.appId});
   if(!tokenResult.data?.token||!tokenResult.data?.appId)throw new Error(tokenResult.data?.error||"JaaS yetkilendirme yanıtı eksik");
   if(status)status.textContent="Yayın kaydedildi. Kamera ve mikrofon bağlantısı kuruluyor…";
   await mountTikoraJitsi(roomName,true,tokenResult.data.token,tokenResult.data.appId);
