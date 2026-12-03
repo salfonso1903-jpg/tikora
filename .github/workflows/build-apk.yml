@@ -62,7 +62,15 @@ jobs:
           if grep -Eq '\\(void 0\\)\\(\\)' www/app.bundle.js; then echo 'Broken unresolved module import in app.bundle.js'; exit 1; fi
           npx cap add android
           # Align the generated native project with Google Play's Android 16 requirement.
-          yes | sdkmanager "platforms;android-36" "build-tools;36.0.0"
+          # GitHub-hosted runners install Android command-line tools under ANDROID_HOME,
+          # but sdkmanager is not always added to PATH.
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          if [ -z "$SDKMANAGER" ] || [ ! -x "$SDKMANAGER" ]; then
+            echo "Android sdkmanager not found under ANDROID_HOME=$ANDROID_HOME"
+            find "$ANDROID_HOME" -maxdepth 4 -type f -name sdkmanager -print || true
+            exit 1
+          fi
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platforms;android-36" "build-tools;36.0.0"
           python3 - <<'PY'
           from pathlib import Path
           import re
