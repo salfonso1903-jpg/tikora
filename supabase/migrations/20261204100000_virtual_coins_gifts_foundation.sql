@@ -126,3 +126,32 @@ grant execute on function public.tikora_send_virtual_gift(uuid,uuid,integer) to 
 comment on table public.coin_wallets is 'Virtual-only TIKORA coin balance. No purchase, cash value, or withdrawal is enabled.';
 comment on table public.coin_ledger is 'Append-only audit ledger for virtual coin movements.';
 comment on table public.creator_gift_events is 'Virtual gift events; does not represent cash earnings or a payable balance.';
+
+
+-- Batched post counters avoid downloading every like/comment row to the phone.
+create or replace function public.tikora_get_post_stats(p_post_ids uuid[])
+returns table(post_id uuid, like_count bigint, comment_count bigint, is_liked boolean)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select p.id,
+         coalesce(l.like_count, 0)::bigint,
+         coalesce(c.comment_count, 0)::bigint,
+         exists (
+           select 1 from public.likes mine
+           where mine.post_id = p.id and mine.user_id = auth.uid()
+         ) as is_liked
+  from unnest(coalesce(p_post_ids, '{}'::uuid[])) as p(id)
+  left join lateral (
+    select count(*) as like_count from public.likes x where x.post_id = p.id
+  ) l on true
+  left join lateral (
+    select count(*) as comment_count from public.comments x where x.post_id = p.id
+  ) c on true
+  where auth.uid() is not null
+  limit 50;
+$$;
+revoke all on function public.tikora_get_post_stats(uuid[]) from public, anon;
+grant execute on function public.tikora_get_post_stats(uuid[]) to authenticated;
