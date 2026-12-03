@@ -1708,3 +1708,35 @@ body.tikora-dark-mode .settingsDetailDialog[open] .settingsDetailBody:has(.accou
   height:auto!important;overflow:auto!important;align-content:start!important;
 }
 .instagramStoryPicker .igStoryEditor{flex:1 1 auto!important;min-height:0!important;height:auto!important}
+
+
+/* Readability fix: keep Account Center fields legible in the dark theme. */
+.settingsDetailDialog .accountCenterField input,
+.settingsDetailDialog .accountCenterField input:focus,
+.settingsDetailDialog .settingsDetailBody input[type="password"],
+.settingsDetailDialog .settingsDetailBody input[type="email"]{
+ background:#22222B!important;
+ color:#F4F4F6!important;
+ -webkit-text-fill-color:#F4F4F6!important;
+ border:1px solid #454552!important;
+ caret-color:#F4F4F6!important;
+}
+.settingsDetailDialog .accountCenterField input::placeholder,
+.settingsDetailDialog .settingsDetailBody input::placeholder,
+.settingsDetailDialog .settingsDetailBody textarea::placeholder{
+ color:#B8BBC6!important;
+ opacity:1!important;
+}
+.settingsDetailDialog .accountCenterField span,
+.settingsDetailDialog .accountCenterHint,
+.settingsDetailDialog .accountCenterSection h3,
+.settingsDetailDialog .accountCenterValue b{
+ color:#F4F4F6!important;
+}
+.settingsDetailDialog .accountCenterValue small,
+.settingsDetailDialog .accountIdentityRow small{
+ color:#B8BBC6!important;
+}
+@media(prefers-reduced-motion:reduce){
+ .screen{transition:none!important}
+}
