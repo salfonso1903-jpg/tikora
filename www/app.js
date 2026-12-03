@@ -651,26 +651,18 @@ async function addStory(){
  d.querySelector("#backToGallery").onclick=()=>{editor.hidden=true;gallery.hidden=false;d.querySelector(".igGalleryHead").hidden=false;d.querySelector(".igGalleryNotice").hidden=false};
  d.querySelector("#openStoryMusic").onclick=showMusicSheet;d.querySelector("#changeStoryMusic").onclick=showMusicSheet;d.querySelector("#closeMusicSheet").onclick=hideMusicSheet;
  const templateSheet=d.querySelector("#igTemplateSheet"),templateText=d.querySelector("#templateText"),collageInput=d.querySelector("#storyCollageInput");
- d.querySelector("#storyLive").onclick=()=>{
-  // Wait until the modal is fully closed before switching screens. Android WebView
-  // can process the dialog close/history event after an immediate screen change.
+ d.querySelector("#storyLive").addEventListener("click",event=>{
+  event.preventDefault();
+  event.stopPropagation();
+  // The dialog's showModal wrapper already pushed a history entry. Replace that
+  // entry with the live screen instead of pushing a second entry or leaving a
+  // stale dialog entry behind. This prevents Android WebView popstate returning home.
   d.__tikoraClosingFromPop=true;
   d.addEventListener("close",()=>{
-   requestAnimationFrame(()=>{
-    openLiveScreen({source:"story-picker"});
-    // Re-assert the destination after the modal has left the top layer.
-    requestAnimationFrame(()=>{
-     const live=$("live"),app=$("app"),nav=$("nav");
-     if(!live)return;
-     if(app){app.hidden=false;app.style.setProperty("display","block","important")}
-     if(nav){nav.hidden=false;nav.style.setProperty("display","flex","important")}
-     document.querySelectorAll("main .screen").forEach(screen=>{const active=screen===live;screen.hidden=!active;screen.style.setProperty("display",active?"block":"none","important")});
-     window.tikoraCurrentScreen="live";
-    });
-   });
+   requestAnimationFrame(()=>openLiveScreen({source:"story-picker",replaceHistory:true}));
   },{once:true});
   d.close();
- };
+},{capture:true});
  d.querySelector("#storyTemplates").onclick=()=>{templateSheet.hidden=false};
  d.querySelector("#closeTemplateSheet").onclick=()=>{templateSheet.hidden=true};
  templateSheet.querySelectorAll("[data-template-style]").forEach(button=>button.onclick=()=>{selectedTemplateStyle=button.dataset.templateStyle;templateSheet.querySelectorAll("[data-template-style]").forEach(x=>x.classList.toggle("active",x===button))});
@@ -1293,7 +1285,10 @@ function openLiveScreen(opts={}){
  const live=$("live");
  if(!live){console.error("Canlı yayın ekranı DOM içinde bulunamadı");toast("Canlı yayın ekranı yüklenemedi");return}
  const previous=window.tikoraCurrentScreen||"home";
- if(!opts.fromPop&&window.tikoraBackReady&&previous!=="live")history.pushState({tikoraScreen:"live"},"","#live");
+ if(window.tikoraBackReady&&previous!=="live"){
+  if(opts.replaceHistory)history.replaceState({tikoraScreen:"live"},"","#live");
+  else if(!opts.fromPop)history.pushState({tikoraScreen:"live"},"","#live");
+ }
  const app=$("app"),nav=$("nav");
  if(app){app.hidden=false;app.removeAttribute("hidden");app.style.setProperty("display","block","important")}
  if(nav){nav.hidden=false;nav.removeAttribute("hidden");nav.style.setProperty("display","flex","important")}
