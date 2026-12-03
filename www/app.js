@@ -1442,7 +1442,7 @@ async function startTikoraLive(){
   if(status)status.textContent="Canlı yayına başla";
   // Keep an explicit end control available even while the Jitsi pre-join
   // screen is waiting for the host to press "Join meeting".
-  if(actions)actions.innerHTML='<button type="button" class="liveControlBtn" data-live-command="toggleAudio" aria-label="Mikrofonu aç veya kapat">🎙 Mikrofon</button><button type="button" class="liveControlBtn" data-live-command="toggleVideo" aria-label="Kamerayı aç veya kapat">📷 Kamera</button><button type="button" class="liveControlBtn" id="liveChatMuteBtn" aria-label="Sohbeti sustur">🔕 Sohbeti sustur</button><button type="button" class="liveControlBtn" data-live-command="toggleTileView" aria-label="Katılımcıları göster">▦ Katılımcılar</button><button type="button" class="liveControlBtn liveInviteBtn" id="liveInviteBtn" aria-label="Arkadaş davet et">＋ Arkadaş davet et</button><button type="button" id="liveEndBtn" class="secondary liveEndControl">Yayını bitir</button>';
+  if(actions)actions.innerHTML='<button type="button" class="liveControlBtn" data-live-command="toggleAudio" aria-label="Mikrofonu aç veya kapat">🎙 Mikrofon</button><button type="button" class="liveControlBtn" data-live-command="toggleVideo" aria-label="Kamerayı aç veya kapat">📷 Kamera</button><button type="button" class="liveControlBtn" id="liveCameraFlipBtn" aria-label="Kamerayı çevir">🔄 Kamerayı çevir</button><button type="button" class="liveControlBtn" id="liveChatMuteBtn" aria-label="Sohbeti sustur">🔕 Sohbeti sustur</button><button type="button" class="liveControlBtn" data-live-command="toggleTileView" aria-label="Katılımcıları göster">▦ Katılımcılar</button><button type="button" class="liveControlBtn liveInviteBtn" id="liveInviteBtn" aria-label="Arkadaş davet et">＋ Arkadaş davet et</button><button type="button" id="liveEndBtn" class="secondary liveEndControl">Yayını bitir</button>';
   await mountTikoraJitsi(roomName,true,tokenResult.data.token,tokenResult.data.appId);
   // Notifications are best-effort: a notification/RPC outage must never
   // terminate an already-connected live broadcast.
@@ -1485,6 +1485,24 @@ function preloadTikoraJitsi(){
   if(!existing)document.head.appendChild(script);
  });
  return window.tikoraJitsiLoadPromise;
+}
+async function switchTikoraLiveCamera(){
+ if(!tikoraLiveApi||!window.tikoraLiveJoined){toast("Kamera bağlantısı henüz hazır değil");return}
+ try{
+  if(typeof tikoraLiveApi.getAvailableDevices!=="function"||typeof tikoraLiveApi.setVideoInputDevice!=="function")throw new Error("Bu Jitsi sürümünde kamera değiştirme desteklenmiyor");
+  const devices=await tikoraLiveApi.getAvailableDevices();
+  const cameras=(devices?.devices||devices||[]).filter(device=>device.kind==="videoinput"||device.type==="video");
+  if(cameras.length<2){toast("Arka kamera bulunamadı veya telefon tarafından kullanılamıyor");return}
+  let current=null;
+  if(typeof tikoraLiveApi.getCurrentDevices==="function"){
+   const active=await tikoraLiveApi.getCurrentDevices();
+   current=active?.videoInput?.deviceId||active?.videoInput?.deviceID||null;
+  }
+  const index=cameras.findIndex(device=>device.deviceId===current);
+  const next=cameras[(index+1+cameras.length)%cameras.length];
+  await tikoraLiveApi.setVideoInputDevice(next.deviceId,next.label||"",next.groupId||"");
+  toast((next.label||"Kamera")+" seçildi");
+ }catch(error){console.error("Kamera değiştirilemedi:",error);toast("Kamera değiştirilemedi: "+(error?.message||"Cihaz iznini kontrol et"))}
 }
 function renderTikoraLiveComment(event){
  const feed=document.getElementById("liveChatFeed");if(!feed||!event||event.privateMessage)return;
@@ -1530,7 +1548,7 @@ function mountTikoraJitsi(roomName,isHost,jwt,appId){
    try{
     if(!jwt||!appId){fail(new Error("JaaS yayın yetkisi eksik"));return}
     tikoraLiveApi=new window.JitsiMeetExternalAPI("8x8.vc",{roomName:appId+"/"+roomName,jwt,parentNode:room,width:"100%",height:"100%",configOverwrite:{prejoinConfig:{enabled:false},startWithAudioMuted:!isHost,startWithVideoMuted:!isHost,disableDeepLinking:true,enableWelcomePage:false,toolbarButtons:[]},interfaceConfigOverwrite:{TOOLBAR_ALWAYS_VISIBLE:false,SHOW_JITSI_WATERMARK:false,SHOW_BRAND_WATERMARK:false}});
-    tikoraLiveApi.addListener("videoConferenceJoined",()=>{window.tikoraLiveJoined=true;ensureTikoraLiveTapToggle();setTikoraLiveChatMuted(false);setTikoraLiveControlsVisible(true);if(!settled){settled=true;resolve(true)}});
+    tikoraLiveApi.addListener("videoConferenceJoined",()=>{window.tikoraLiveJoined=true;if(window.tikoraCurrentScreen!=="live")showScreen("live");document.body.classList.add("tikora-live-mode");const nav=document.getElementById("nav");if(nav){nav.hidden=true;nav.style.setProperty("display","none","important");}const status=document.getElementById("liveStatus");if(status)status.hidden=true;ensureTikoraLiveTapToggle();setTikoraLiveChatMuted(false);setTikoraLiveControlsVisible(true);if(!settled){settled=true;resolve(true)}});
     tikoraLiveApi.addListener("incomingMessage",event=>renderTikoraLiveComment(event));
     tikoraLiveApi.addListener("readyToClose",()=>{if(isHost)endTikoraLive()});
     tikoraLiveApi.addListener("errorOccurred",event=>{console.error("Jitsi hata olayı:",event);if(!settled)fail(new Error(event?.message||"Canlı yayın bağlantısı kurulamadı"))});
@@ -1596,6 +1614,7 @@ document.addEventListener("click",event=>{const ma=event.target.closest("[data-m
  if(event.target.closest("#notificationsBtn")){event.preventDefault();if(user)showScreen("notifications");return;}
  if(event.target.closest("#liveStartBtn")){event.preventDefault();event.stopPropagation();startTikoraLive();return;}
  if(event.target.closest("#liveInviteBtn")){event.preventDefault();shareTikoraInviteLink().catch(error=>toast("Davet açılamadı: "+(error?.message||"Tekrar dene")));return;}
+ if(event.target.closest("#liveCameraFlipBtn")){event.preventDefault();switchTikoraLiveCamera();return;}
  if(event.target.closest("#liveChatMuteBtn")){event.preventDefault();setTikoraLiveChatMuted(!window.tikoraLiveChatMuted);return;}
  if(event.target.closest("#liveChatComposer")){event.preventDefault();sendTikoraLiveComment();return;}
  const liveCommand=event.target.closest("[data-live-command]");
