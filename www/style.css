@@ -1511,3 +1511,45 @@ body>header #feedModeMenu button{
 /* Critical: the feed dropdown must remain hidden on signed-out/login screens too.
    The base dropdown uses display:flex!important, which otherwise overrides [hidden]. */
 body>header #feedModeMenu[hidden]{display:none!important}
+
+
+/* ALTIN KURAL: Account Center contrast fix for dark mode.
+   Scope is limited to the Account Center dialog; other screens retain their existing theme. */
+body.tikora-dark-mode .settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection),
+body.tikora-dark-mode .settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterSection{
+  background:#171a20!important;
+  color:#f3f4f6!important;
+}
+body.tikora-dark-mode .settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterSection{
+  border-bottom-color:#303640!important;
+}
+body.tikora-dark-mode .settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterSection h3,
+body.tikora-dark-mode .settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterValue b,
+body.tikora-dark-mode .settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountIdentityRow b{
+  color:#f3f4f6!important;
+  opacity:1!important;
+}
+body.tikora-dark-mode .settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterValue small,
+body.tikora-dark-mode .settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterField span,
+body.tikora-dark-mode .settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterHint,
+body.tikora-dark-mode .settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountIdentityRow small{
+  color:#c1c8d2!important;
+  opacity:1!important;
+}
+body.tikora-dark-mode .settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterStatus{
+  color:#7dd3fc!important;
+  opacity:1!important;
+}
+body.tikora-dark-mode .settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterStatus.isError{
+  color:#fca5a5!important;
+}
+body.tikora-dark-mode .settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterField input{
+  background:#20252d!important;
+  color:#f3f4f6!important;
+  border-color:#46505e!important;
+  -webkit-text-fill-color:#f3f4f6!important;
+}
+body.tikora-dark-mode .settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterField input::placeholder{
+  color:#aeb7c4!important;
+  opacity:1!important;
+}
