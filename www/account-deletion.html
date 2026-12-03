@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TIKORA Hesap Silme Talebi</title><style>body{font:16px/1.6 system-ui,sans-serif;max-width:640px;margin:40px auto;padding:0 18px;color:#20242a}input,button{font:inherit;padding:12px;width:100%;box-sizing:border-box;margin:8px 0}button{background:#1677d2;color:white;border:0;border-radius:8px}#confirm{display:none}#status{white-space:pre-wrap}</style></head><body>
+<h1>TIKORA Hesap Silme</h1><p>Hesabınızla ilişkili e-posta adresini girin. Hesabınıza erişimi doğrulamak için e-posta bağlantısı gönderilir. Bağlantıyı açtıktan sonra silme işlemini ayrıca onaylamanız gerekir.</p>
+<form id="request"><label for="email">Kayıtlı e-posta</label><input id="email" type="email" autocomplete="email" required><button>Doğrulama bağlantısı gönder</button></form>
+<button id="confirm">Hesabımı ve ilişkili verileri kalıcı olarak sil</button><p id="status" role="status"></p>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script>
+const cfg=window.TIKORA_CONFIG||{};const status=document.getElementById("status");
+const client=window.supabase&&cfg.supabaseUrl&&cfg.supabaseAnonKey?window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey):null;
+const form=document.getElementById("request"),confirmButton=document.getElementById("confirm");
+async function checkSession(){if(!client)return;const {data}=await client.auth.getSession();if(data.session){form.style.display="none";confirmButton.style.display="block";status.textContent="E-posta doğrulandı. Hesabı silmek için aşağıdaki düğmeye basın."}}
+form.addEventListener("submit",async e=>{e.preventDefault();if(!client){status.textContent="Hesap silme servisine şu anda ulaşılamıyor.";return}status.textContent="Bağlantı gönderiliyor…";const {error}=await client.auth.signInWithOtp({email:document.getElementById("email").value.trim(),options:{shouldCreateUser:false,emailRedirectTo:location.href}});status.textContent=error?"Bağlantı gönderilemedi: "+error.message:"Eğer bu e-posta kayıtlı bir TIKORA hesabına aitse doğrulama bağlantısı gönderildi. Gelen kutunuzu kontrol edin."});
+confirmButton.addEventListener("click",async()=>{if(!client)return; if(!confirm("Bu işlem geri alınamaz. Hesabınız silinsin mi?"))return;confirmButton.disabled=true;status.textContent="Hesap siliniyor…";const {error}=await client.functions.invoke("delete-account",{body:{confirm:true}});if(error){let msg=error.message;try{const body=await error.context?.json();if(body?.error)msg=body.error}catch{}status.textContent="Hesap silinemedi: "+msg;confirmButton.disabled=false;return}await client.auth.signOut();confirmButton.style.display="none";status.textContent="Hesabınız silindi."});
+checkSession();
+</script></body></html>
