@@ -687,6 +687,26 @@ function handleTikoraStoryLiveTap(event){
    if(dialog.isConnected)dialog.remove();
   }
   showScreen("live",{fromPop:true});
+  // Pin the destination after the modal closes; Android WebView can emit a
+  // delayed history event while dismissing a native HTML dialog.
+  const pinLiveScreen=()=>{
+   if(!window.tikoraStoryLiveTransition)return;
+   document.querySelectorAll("main .screen").forEach(screen=>{
+    const active=screen.id==="live";
+    screen.hidden=!active;
+    screen.style.setProperty("display",active?"block":"none","important");
+   });
+   live.hidden=false;
+   live.style.setProperty("display","block","important");
+   document.body.classList.remove("screen-home","screen-profile");
+   window.tikoraCurrentScreen="live";
+   const app=document.getElementById("app"),nav=document.getElementById("nav");
+   if(app){app.hidden=false;app.style.display="block";}
+   if(nav){nav.hidden=false;nav.style.setProperty("display","flex","important");}
+  };
+  pinLiveScreen();
+  requestAnimationFrame(pinLiveScreen);
+  setTimeout(pinLiveScreen,120);
  }catch(error){
   console.error("Canlı yayın ekranına geçilemedi:",error);
   toast("Canlı yayın ekranı açılamadı: "+(error?.message||"Bilinmeyen hata"));
