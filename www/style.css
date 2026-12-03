@@ -1610,3 +1610,8 @@ body.tikora-live-mode #liveActions .liveEndControl{
  grid-column:1/-1!important;width:100%!important;min-height:52px!important;margin:0!important;
 }
 body.tikora-live-mode #liveList{display:none!important}
+
+
+/* ALTIN KURAL: remove duplicate Jitsi self-preview and toolbar; TIKORA controls remain the single control surface. */
+body.tikora-live-mode #liveTapToggle{display:block!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;opacity:0!important;z-index:20!important;cursor:pointer!important;}
+body.tikora-live-mode #liveActions.live-controls-hidden{display:none!important;}
