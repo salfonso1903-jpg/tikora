@@ -139,6 +139,9 @@ function initTikoraBackNavigation(){
  // Android hardware/system back button: close the top dialog or return to the previous in-app screen.
  try{
   App.addListener("backButton",()=>{
+   // The Android back callback can be emitted as a side effect of dismissing
+   // the story picker. Ignore it while the story-to-Live transition is active.
+   if(window.tikoraLiveNavigationPending||window.tikoraStoryLiveTransition)return;
    const openDialogs=Array.from(document.querySelectorAll("dialog[open]"));
    if(openDialogs.length){openDialogs[openDialogs.length-1].close();return;}
    const current=window.tikoraCurrentScreen||"home";
