@@ -665,53 +665,44 @@ async function addStory(){
   if(window.tikoraStoryLiveTransition)return;
   window.tikoraStoryLiveTransition=true;
   window.tikoraLiveNavigationPending=true;
+
+  // Close the story picker first, then use the app's single screen router.
+  // Avoid manually changing hidden/display styles, which can leave Android
+  // WebView's modal layer covering the destination screen.
   d.__tikoraClosingFromPop=true;
+  try{if(d.open)d.close()}catch(error){console.warn("Hikâye penceresi kapatılamadı:",error)}
+  if(d.isConnected)d.remove();
 
-  // Do not wait for the dialog "close" event: Android WebView can delay it
-  // or dispatch it after a history navigation. Route synchronously instead.
-  const enterLive=()=>{
-   const live=document.getElementById("live");
-   const app=document.getElementById("app");
-   const nav=document.getElementById("nav");
-   if(!live){
-    console.error("TIKORA: #live ekranı bulunamadı");
-    window.tikoraStoryLiveTransition=false;
-    window.tikoraLiveNavigationPending=false;
-    return;
-   }
-   try{if(d.open)d.close();}catch(error){console.warn("Hikâye penceresi kapatılamadı:",error)}
-   if(d.isConnected)d.remove();
+  const live=document.getElementById("live");
+  if(!live){
+   console.error("TIKORA: #live ekranı bulunamadı");
+   window.tikoraStoryLiveTransition=false;
+   window.tikoraLiveNavigationPending=false;
+   return;
+  }
 
-   document.querySelectorAll("main .screen").forEach(screen=>{
-    const active=screen===live;
-    screen.hidden=!active;
-    screen.style.setProperty("display",active?"block":"none","important");
-   });
-   live.hidden=false;
-   live.style.setProperty("display","block","important");
-   if(app){app.hidden=false;app.style.setProperty("display","block","important");}
-   if(nav){nav.hidden=false;nav.style.setProperty("display","flex","important");}
-   window.tikoraCurrentScreen="live";
-   document.body.classList.remove("screen-home","screen-profile");
-   document.querySelectorAll("#nav [data-screen]").forEach(button=>button.classList.remove("active"));
-   // Replace the stale story/home route instead of stacking another route.
-   try{history.replaceState({tikoraScreen:"live"},"",location.pathname+location.search+"#live");}catch(error){console.warn("Canlı yayın geçmişi güncellenemedi:",error)}
-   try{updateTikoraAdsForScreen("live").catch(error=>console.warn("Canlı yayın reklamları güncellenemedi:",error));}catch(error){console.warn(error)}
+  try{
+   showScreen("live");
+   history.replaceState({tikoraScreen:"live"}, "", location.pathname+location.search+"#live");
+  }catch(error){
+   console.error("Canlı yayın ekranına geçilemedi:",error);
+   window.tikoraStoryLiveTransition=false;
+   window.tikoraLiveNavigationPending=false;
+   return;
+  }
+
+  // Start only after the screen router has rendered the live view.
+  requestAnimationFrame(()=>{
    requestAnimationFrame(()=>{
-    if(window.tikoraCurrentScreen==="live"){
-     // Hikâyedeki tek Canlı Yayın tuşu hem ekranı açar hem yayını başlatır.
-     startTikoraLive().catch(error=>console.error("Canlı yayın başlatma çağrısı başarısız:",error));
-    }
+    if(window.tikoraCurrentScreen!=="live")showScreen("live");
+    startTikoraLive().catch(error=>console.error("Canlı yayın başlatma çağrısı başarısız:",error));
    });
-   clearTimeout(window.tikoraLiveNavigationTimer);
-   window.tikoraLiveNavigationTimer=setTimeout(()=>{
-    window.tikoraLiveNavigationPending=false;
-    window.tikoraStoryLiveTransition=false;
-   },1200);
-  };
-
-  // Close and navigate in the same click task; no close-event/fallback race.
-  enterLive();
+  });
+  clearTimeout(window.tikoraLiveNavigationTimer);
+  window.tikoraLiveNavigationTimer=setTimeout(()=>{
+   window.tikoraLiveNavigationPending=false;
+   window.tikoraStoryLiveTransition=false;
+  },1500);
  },{capture:true});
  d.querySelector("#storyTemplates").onclick=()=>{templateSheet.hidden=false};
  d.querySelector("#closeTemplateSheet").onclick=()=>{templateSheet.hidden=true};
