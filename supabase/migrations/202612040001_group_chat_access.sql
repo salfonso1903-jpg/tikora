@@ -1,5 +1,7 @@
 -- Additive group-chat permissions and Realtime publication.
 -- Existing tables, rows, and current one-to-one messaging policies remain untouched.
+-- Group membership is controlled by the group creator; users cannot self-join arbitrary groups.
+drop policy if exists tikora_group_members_join_self on public.group_members;
 alter table public.chat_groups enable row level security;
 alter table public.group_members enable row level security;
 alter table public.group_messages enable row level security;
