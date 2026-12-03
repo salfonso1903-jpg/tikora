@@ -1740,3 +1740,44 @@ body.tikora-dark-mode .settingsDetailDialog[open] .settingsDetailBody:has(.accou
 @media(prefers-reduced-motion:reduce){
  .screen{transition:none!important}
 }
+
+
+/* Account Center readability: high-contrast fields on the white settings sheet */
+.accountCenterSection,
+.accountCenterSection h3,
+.accountCenterField,
+.accountCenterField span,
+.accountCenterHint,
+.accountCenterValue,
+.accountCenterValue small,
+.accountCenterValue b,
+.accountCenterStatus {
+  color: #262626 !important;
+}
+.accountCenterField input,
+.accountCenterField textarea,
+.accountCenterSection input,
+.accountCenterSection textarea {
+  background: #ffffff !important;
+  color: #262626 !important;
+  -webkit-text-fill-color: #262626 !important;
+  border: 1px solid #bdbdbd !important;
+  caret-color: #262626 !important;
+}
+.accountCenterField input::placeholder,
+.accountCenterSection input::placeholder,
+.accountCenterSection textarea::placeholder {
+  color: #737373 !important;
+  opacity: 1 !important;
+  -webkit-text-fill-color: #737373 !important;
+}
+.accountCenterField input:focus,
+.accountCenterSection input:focus,
+.accountCenterSection textarea:focus {
+  outline: 2px solid #8b5cf6 !important;
+  outline-offset: 1px !important;
+  border-color: #8b5cf6 !important;
+}
+.accountCenterSection button:disabled {
+  opacity: .65 !important;
+}
