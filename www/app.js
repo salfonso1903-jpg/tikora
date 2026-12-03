@@ -653,15 +653,17 @@ async function addStory(){
  const templateSheet=d.querySelector("#igTemplateSheet"),templateText=d.querySelector("#templateText"),collageInput=d.querySelector("#storyCollageInput");
  d.querySelector("#storyLive").addEventListener("click",event=>{
   event.preventDefault();
-  event.stopPropagation();
-  // The dialog's showModal wrapper already pushed a history entry. Replace that
-  // entry with the live screen instead of pushing a second entry or leaving a
-  // stale dialog entry behind. This prevents Android WebView popstate returning home.
+  event.stopImmediatePropagation();
+  // Close the picker without invoking history.back(), then synchronously replace
+  // its modal history entry with the live-screen entry. Do not wait for the
+  // asynchronous dialog "close" event: Android WebView may deliver popstate first.
   d.__tikoraClosingFromPop=true;
-  d.addEventListener("close",()=>{
-   requestAnimationFrame(()=>openLiveScreen({source:"story-picker",replaceHistory:true}));
-  },{once:true});
-  d.close();
+  try{d.close()}catch(error){console.warn("Hikâye penceresi kapatılamadı:",error)}
+  openLiveScreen({source:"story-picker",replaceHistory:true});
+  const live=$("live"),app=$("app"),nav=$("nav");
+  if(app){app.hidden=false;app.removeAttribute("hidden");app.style.setProperty("display","block","important")}
+  if(nav){nav.hidden=false;nav.removeAttribute("hidden");nav.style.setProperty("display","flex","important")}
+  if(live){document.querySelectorAll("main .screen").forEach(screen=>{const active=screen===live;screen.hidden=!active;screen.style.setProperty("display",active?"block":"none","important")});live.hidden=false;window.tikoraCurrentScreen="live"}
 },{capture:true});
  d.querySelector("#storyTemplates").onclick=()=>{templateSheet.hidden=false};
  d.querySelector("#closeTemplateSheet").onclick=()=>{templateSheet.hidden=true};
