@@ -78,6 +78,7 @@ async function shareTikoraInviteLink(){
 function authView(on){document.body.classList.toggle("signed-out",!on);$("auth").hidden=on;$("app").hidden=!on;$("nav").hidden=!on;if(on)initTikoraBackNavigation()}
 function runWhenIdle(task,timeout=1200){if("requestIdleCallback"in window)window.requestIdleCallback(()=>{try{task()}catch(e){console.warn("Arka plan görevi tamamlanamadı",e)}},{timeout});else setTimeout(()=>{try{task()}catch(e){console.warn("Arka plan görevi tamamlanamadı",e)}},Math.min(timeout,700))}
 function showScreen(name,opts={}){
+ if(name!=="live"&&!opts.fromPop)window.tikoraLiveNavigationPending=false;
  const target=$(name);
  if(!target)return;
  const previous=window.tikoraCurrentScreen;
@@ -148,8 +149,13 @@ function initTikoraBackNavigation(){
  }catch(error){console.warn("Android geri tuşu desteği yüklenemedi",error)}
  window.addEventListener("popstate",function(event){
   if(window.tikoraLiveNavigationPending){
-   showScreen("live",{fromPop:true});
-   history.replaceState({tikoraScreen:"live"},"",location.pathname+location.search+"#live");
+   // Android WebView may dispatch the dialog-related popstate after the
+   // story picker was removed. Keep the Live route pinned through that
+   // delayed event instead of restoring the stale Home history entry.
+   try{showScreen("live",{fromPop:true});}catch(error){console.error("Canlı yayın ekranı geri dönüşten korunamadı:",error)}
+   try{history.replaceState({tikoraScreen:"live"},"",location.pathname+location.search+"#live");}catch(error){console.warn("Canlı yayın geçmişi güncellenemedi:",error)}
+   clearTimeout(window.tikoraLiveNavigationTimer);
+   window.tikoraLiveNavigationTimer=setTimeout(()=>{window.tikoraLiveNavigationPending=false},2200);
    return;
   }
   const openDialogs=Array.from(document.querySelectorAll("dialog[open]"));
@@ -684,7 +690,10 @@ async function addStory(){
    document.querySelectorAll("#nav button").forEach(button=>button.classList.toggle("active",button.dataset.screen==="home"?false:button.dataset.screen==="live"));
    try{history.replaceState({tikoraScreen:"live"},"",location.pathname+location.search+"#live");}
    catch(error){console.warn("Canlı yayın geçmişi güncellenemedi:",error);}
-   window.tikoraLiveNavigationPending=false;
+   // Keep the guard alive briefly: WebView can emit popstate after the
+   // dialog has already been removed and the Live screen has been displayed.
+   clearTimeout(window.tikoraLiveNavigationTimer);
+   window.tikoraLiveNavigationTimer=setTimeout(()=>{window.tikoraLiveNavigationPending=false},2200);
    window.tikoraStoryLiveTransition=false;
   };
   d.addEventListener("close",enterLive,{once:true});
