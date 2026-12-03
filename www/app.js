@@ -1272,22 +1272,14 @@ async function loadLiveStreams(){
 }
 async function notifyLiveFollowers(live){
  try{
-  const f=await client.from("follows").select("follower_id").eq("following_id",user.id);
-  if(f.error)throw f.error;
-  const ids=[...new Set((f.data||[]).map(x=>x.follower_id).filter(Boolean))];
-  if(!ids.length)return;
-  const prefs=await client.from("user_settings").select("user_id,notifications_enabled,preferences").in("user_id",ids);
-  if(prefs.error)throw prefs.error;
-  const byId=new Map((prefs.data||[]).map(x=>[String(x.user_id),x]));
-  const recipients=ids.filter(id=>{
-   const row=byId.get(String(id));
-   return row?.notifications_enabled!==false && row?.preferences?.notifications_enabled!==false && row?.preferences?.live_notifications_enabled!==false;
-  });
-  if(!recipients.length)return;
-  const payload=recipients.map(id=>({user_id:id,actor_id:user.id,type:"live",reference_id:live.id,content:(profile?.username||user.user_metadata?.username||"Takip ettiğin hesap")+" canlı yayında"}));
-  const sent=await client.from("notifications").insert(payload);
-  if(sent.error)throw sent.error;
- }catch(error){console.error("Canlı yayın takipçi bildirimleri gönderilemedi:",error);toast("Yayın başladı ancak bazı takipçi bildirimleri gönderilemedi")}
+  const result=await client.rpc("notify_live_followers",{p_live_id:live.id});
+  if(result.error)throw result.error;
+  return Number(result.data||0);
+ }catch(error){
+  console.error("Canlı yayın takipçi bildirimleri gönderilemedi:",error);
+  toast("Yayın başladı ancak takipçi bildirimleri gönderilemedi");
+  return 0;
+ }
 }
 async function startTikoraLive(){
  const status=$("liveStatus"),room=$("liveRoom"),actions=$("liveActions");
