@@ -110,7 +110,7 @@ function showScreen(name,opts={}){
  document.body.classList.toggle("tikora-live-mode",liveMode);
  if(app){app.hidden=false;app.style.display="block";}
  if(nav){nav.hidden=liveMode;nav.style.setProperty("display",liveMode?"none":"flex","important");}
- updateTikoraAdsForScreen(name).catch(error=>console.warn("Reklam ekranı güncellenemedi:",error));
+ // Keep optional ad work off the navigation critical path so the destination paints first.\n runWhenIdle(()=>{if(window.tikoraCurrentScreen===name)updateTikoraAdsForScreen(name).catch(error=>console.warn("Reklam ekranı güncellenemedi:",error))},900);
  document.body.classList.toggle("screen-home",name==="home");
  document.body.classList.toggle("screen-profile",name==="profile");
  const activeNav=document.querySelector("#nav button.active");
