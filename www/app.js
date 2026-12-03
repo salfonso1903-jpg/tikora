@@ -1417,12 +1417,14 @@ async function startTikoraLive(){
   console.info("TIKORA LIVE: jaas-token response received", {hasToken:!!tokenResult.data?.token,hasAppId:!!tokenResult.data?.appId});
   if(!tokenResult.data?.token||!tokenResult.data?.appId)throw new Error(tokenResult.data?.error||"JaaS yetkilendirme yanıtı eksik");
   if(status)status.textContent="Yayın kaydedildi. Kamera ve mikrofon bağlantısı kuruluyor…";
+  // Keep an explicit end control available even while the Jitsi pre-join
+  // screen is waiting for the host to press "Join meeting".
+  if(actions)actions.innerHTML='<button type="button" id="liveEndBtn" class="secondary">Yayını bitir</button>';
   await mountTikoraJitsi(roomName,true,tokenResult.data.token,tokenResult.data.appId);
   // Notifications are best-effort: a notification/RPC outage must never
   // terminate an already-connected live broadcast.
   try{await notifyLiveFollowers(ins.data)}catch(notificationError){console.warn("Canlı yayın başladı ancak takipçi bildirimi gönderilemedi:",notificationError)}
   if(status)status.textContent="Yayındasın. Yayını bitirmek için Yayını bitir düğmesine bas.";
-  if(actions)actions.innerHTML='<button type="button" id="liveEndBtn" class="secondary">Yayını bitir</button>';
   loadLiveStreams().catch(error=>console.error("Canlı yayın listesi yenilenemedi:",error));
  }catch(e){
   console.error("Canlı yayın başlatılamadı",e);
@@ -1463,8 +1465,17 @@ function mountTikoraJitsi(roomName,isHost,jwt,appId){
     tikoraLiveApi.addListener("videoConferenceJoined",()=>{if(!settled){settled=true;resolve(true)}});
     tikoraLiveApi.addListener("readyToClose",()=>{if(isHost)endTikoraLive()});
     tikoraLiveApi.addListener("errorOccurred",event=>{console.error("Jitsi hata olayı:",event);if(!settled)fail(new Error(event?.message||"Canlı yayın bağlantısı kurulamadı"))});
-    // Bağlantı olayını beklerken Jitsi iframe'i görünür bırak.
-    setTimeout(()=>{if(!settled)fail(new Error("Jitsi odasına bağlanılamadı. İnternet, kamera ve mikrofon izinlerini kontrol et."))},20000);
+    // JaaS may show its camera preview and a "Join meeting" button first.
+    // That is a valid pre-join state, not a connection failure. Never dispose
+    // the working camera/iframe or end the live record just because the host
+    // has not pressed Join yet.
+    const joinHintTimer=setTimeout(()=>{
+     if(!settled){
+      const status=document.getElementById("liveStatus");
+      if(status)status.textContent="Kamera hazır. Yayına katılmak için Jitsi ekranındaki Join meeting düğmesine bas. Yayını bitirmek istersen Yayını bitir düğmesini kullan.";
+     }
+    },20000);
+    tikoraLiveApi.addListener("videoConferenceJoined",()=>clearTimeout(joinHintTimer));
    }catch(error){fail(error)}
   };
   if(window.JitsiMeetExternalAPI){launch();return}
