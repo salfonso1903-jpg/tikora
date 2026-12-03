@@ -10,16 +10,6 @@ if(!cfg.supabaseUrl || !cfg.supabaseAnonKey) {
 }
 const client=createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);
 const $=id=>document.getElementById(id);
-// The live button gets a direct capture-phase handler so no delegated navigation
-// handler can swallow its tap or route it back to the home screen.
-const liveTopButtonEarly=$("liveTopBtn");
-if(liveTopButtonEarly){
- liveTopButtonEarly.addEventListener("click",event=>{
-  event.preventDefault();
-  event.stopImmediatePropagation();
-  openLiveScreen({source:"top-button"});
- },{capture:true});
-}
 // Bind bottom navigation immediately, before optional screen initializers.
 // This keeps navigation alive even if a later feature initializer throws.
 document.querySelectorAll('#nav [data-screen]').forEach(button=>{
