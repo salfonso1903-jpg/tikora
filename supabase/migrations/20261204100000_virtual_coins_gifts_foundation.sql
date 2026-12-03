@@ -1,3 +1,4 @@
+begin;
 -- TIKORA virtual coin foundation (no payment provider, no cash redemption).
 -- Source-only migration: intentionally NOT applied to the connected production database.
 create table if not exists public.coin_wallets (
@@ -162,3 +163,29 @@ as $$
 $$;
 revoke all on function public.tikora_get_post_stats(uuid[]) from public, anon;
 grant execute on function public.tikora_get_post_stats(uuid[]) to authenticated;
+
+
+-- Existing blue-tick workflow: add review metadata and a private audit trail.
+alter table public.verification_requests
+  add column if not exists reviewed_by uuid references auth.users(id) on delete set null,
+  add column if not exists reviewed_at timestamptz,
+  add column if not exists admin_note text;
+create index if not exists verification_requests_status_created_idx
+  on public.verification_requests(status, created_at desc);
+
+create table if not exists public.verification_audit_log (
+  id uuid primary key default gen_random_uuid(),
+  request_id uuid references public.verification_requests(id) on delete set null,
+  subject_user_id uuid not null references auth.users(id) on delete cascade,
+  action text not null check (action in ('approved','rejected','revoked','reinstated')),
+  actor_user_id uuid references auth.users(id) on delete set null,
+  note text,
+  created_at timestamptz not null default now()
+);
+create index if not exists verification_audit_subject_created_idx
+  on public.verification_audit_log(subject_user_id, created_at desc);
+alter table public.verification_audit_log enable row level security;
+revoke all on public.verification_audit_log from anon, authenticated;
+
+
+commit;
