@@ -1033,6 +1033,7 @@ async function openSettingsItem(id){
  if(id==="notifications"){
   settingsToggle(d,"quiet_notifications","Uygulama içi bildirim seslerini/sunumunu sessize al");
   settingsToggle(d,"notifications_enabled","Bildirim rozetlerini ve uygulama içi uyarıları göster");
+  settingsToggle(d,"live_notifications_enabled","Takip ettiğim hesaplar canlı yayın açtığında bildirim al");
   addButton("Bildirim kutusunu aç",()=>{d.close();showScreen("notifications")});
   addButton("Cihaz bildirim iznini yönet",async()=>{if(!("Notification"in window)){toast("Bu cihazda web bildirim izni kullanılamıyor");return}const p=await Notification.requestPermission();toast("Cihaz bildirim izni: "+p)},"settingsSecondary");return
  }
@@ -1203,8 +1204,8 @@ async function loadNotifications(){
  const rows=data||[]; const ids=[...new Set(rows.map(x=>x.actor_id).filter(Boolean))];
  let people=[]; if(ids.length){const r=await client.from("profiles").select("id,username,is_verified").in("id",ids);people=r.data||[]}
  const names=Object.fromEntries(people.map(p=>[p.id,p]));
- box.innerHTML=rows.map(n=>{const actor=names[n.actor_id];const label=n.type==="message"?"sana mesaj gönderdi":n.type==="like"?"gönderini beğendi":n.type==="comment"?"gönderine yorum yaptı":n.type==="follow"?"seni takip etmeye başladı":n.type==="friend_request"?"sana arkadaşlık isteği gönderdi":esc(n.type);return `<button class="card notificationItem" data-notice="${n.id}" data-actor="${n.actor_id}" data-type="${n.type}"><b>@${esc(actor?.username||"TIKORA")} ${verifiedBadge(actor?.is_verified)}${founderBadge(n.actor_id)}</b> ${label} <small>${new Date(n.created_at).toLocaleString("tr-TR")}</small> ${n.is_read?"":"• Yeni"}</button>`}).join("")||'<p class="empty">Henüz bildirimin yok.</p>';
- box.querySelectorAll("[data-notice]").forEach(b=>b.onclick=async()=>{const {error}=await client.from("notifications").update({is_read:true}).eq("id",b.dataset.notice).eq("user_id",user.id);if(error)safeErr(error);else{refreshNotificationCount();if(b.dataset.type==="message"&&b.dataset.actor)openChat(b.dataset.actor);else b.classList.add("read")}});
+ box.innerHTML=rows.map(n=>{const actor=names[n.actor_id];const label=n.type==="message"?"sana mesaj gönderdi":n.type==="like"?"gönderini beğendi":n.type==="comment"?"gönderine yorum yaptı":n.type==="follow"?"seni takip etmeye başladı":n.type==="friend_request"?"sana arkadaşlık isteği gönderdi":n.type==="live"?"canlı yayın başlattı":esc(n.type);return `<button class="card notificationItem" data-notice="${n.id}" data-actor="${n.actor_id}" data-type="${n.type}"><b>@${esc(actor?.username||"TIKORA")} ${verifiedBadge(actor?.is_verified)}${founderBadge(n.actor_id)}</b> ${label} <small>${new Date(n.created_at).toLocaleString("tr-TR")}</small> ${n.is_read?"":"• Yeni"}</button>`}).join("")||'<p class="empty">Henüz bildirimin yok.</p>';
+ box.querySelectorAll("[data-notice]").forEach(b=>b.onclick=async()=>{const {error}=await client.from("notifications").update({is_read:true}).eq("id",b.dataset.notice).eq("user_id",user.id);if(error)safeErr(error);else{refreshNotificationCount();if(b.dataset.type==="message"&&b.dataset.actor)openChat(b.dataset.actor);else if(b.dataset.type==="live"&&b.dataset.actor)openLiveScreen();else b.classList.add("read")}});
 }
 async function refreshNotificationCount(){
  const [noticeR,requestR]=await Promise.all([client.from("notifications").select("id",{count:"exact",head:true}).eq("user_id",user.id).eq("is_read",false),client.from("friend_requests").select("id",{count:"exact",head:true}).eq("receiver_id",user.id).eq("status","pending")]);
@@ -1268,6 +1269,25 @@ async function loadLiveStreams(){
  if(status)status.textContent=rows.length?"Şu anda "+rows.length+" canlı yayın var.":"Şu anda aktif yayın yok.";
  if(box)box.innerHTML=rows.filter(x=>x.user_id!==user.id).map(x=>'<div class="liveCard"><span>🔴 '+esc(x.title||"Canlı yayın")+'</span><button type="button" data-join-live="'+esc(x.id)+'">Katıl</button></div>').join("")||'<p class="empty">Şu anda izleyebileceğin yayın yok.</p>';
 }
+async function notifyLiveFollowers(live){
+ try{
+  const f=await client.from("follows").select("follower_id").eq("following_id",user.id);
+  if(f.error)throw f.error;
+  const ids=[...new Set((f.data||[]).map(x=>x.follower_id).filter(Boolean))];
+  if(!ids.length)return;
+  const prefs=await client.from("user_settings").select("user_id,notifications_enabled,preferences").in("user_id",ids);
+  if(prefs.error)throw prefs.error;
+  const byId=new Map((prefs.data||[]).map(x=>[String(x.user_id),x]));
+  const recipients=ids.filter(id=>{
+   const row=byId.get(String(id));
+   return row?.notifications_enabled!==false && row?.preferences?.notifications_enabled!==false && row?.preferences?.live_notifications_enabled!==false;
+  });
+  if(!recipients.length)return;
+  const payload=recipients.map(id=>({user_id:id,actor_id:user.id,type:"live",reference_id:live.id,content:(profile?.username||user.user_metadata?.username||"Takip ettiğin hesap")+" canlı yayında"}));
+  const sent=await client.from("notifications").insert(payload);
+  if(sent.error)throw sent.error;
+ }catch(error){console.error("Canlı yayın takipçi bildirimleri gönderilemedi:",error);toast("Yayın başladı ancak bazı takipçi bildirimleri gönderilemedi")}
+}
 async function startTikoraLive(){
  const status=$("liveStatus"),room=$("liveRoom"),actions=$("liveActions");
  if(!user)return;
@@ -1282,7 +1302,9 @@ async function startTikoraLive(){
   const title=(prompt("Canlı yayın başlığı","TIKORA Canlı")||"TIKORA Canlı").slice(0,80);
   const ins=await client.from("live_streams").insert({user_id:user.id,title,stream_url:roomName,status:"live",started_at:new Date().toISOString()}).select("id,title,stream_url,status").single();
   if(ins.error)throw ins.error;
-  tikoraLiveRecord=ins.data;await mountTikoraJitsi(roomName,true);
+  tikoraLiveRecord=ins.data;
+  await notifyLiveFollowers(ins.data);
+  await mountTikoraJitsi(roomName,true);
   if(status)status.textContent="Yayındasın. Yayını bitirmek için Yayını bitir düğmesini kullan.";
   if(actions)actions.innerHTML='<button type="button" id="liveEndBtn" class="secondary">Yayını bitir</button>';
   loadLiveStreams();
@@ -1345,6 +1367,12 @@ document.addEventListener("click",event=>{const ma=event.target.closest("[data-m
  if(navButton){event.preventDefault();document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b===navButton));showScreen(navButton.dataset.screen);return;}
  if(event.target.closest("#addBtn")){event.preventDefault();if(user&&$("postDialog")&&!$("postDialog").open)$("postDialog").showModal();return;}
  if(event.target.closest("#notificationsBtn")){event.preventDefault();if(user)showScreen("notifications");return;}
+ if(event.target.closest("#liveTopBtn")){event.preventDefault();openLiveScreen();return;}
+ if(event.target.closest("#liveStartBtn")){event.preventDefault();startTikoraLive();return;}
+ if(event.target.closest("#liveEndBtn")){event.preventDefault();endTikoraLive();return;}
+ if(event.target.closest("#liveLeaveBtn")){event.preventDefault();if(tikoraLiveApi){try{tikoraLiveApi.dispose()}catch{}tikoraLiveApi=null}$("liveRoom").hidden=true;$("liveActions").innerHTML='<button type="button" id="liveStartBtn">Canlı yayın başlat</button>';loadLiveStreams();return;}
+ const liveJoin=event.target.closest("[data-join-live]");
+ if(liveJoin){event.preventDefault();joinTikoraLive(liveJoin.dataset.joinLive);return;}
 });
 $("publish").onclick=publish;$("storyAdd").onclick=addStory;
 // Login button was missing its click binding: connect the visible button to the real login flow.
