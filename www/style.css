@@ -1648,4 +1648,5 @@ body.tikora-live-mode #liveActions .liveEndControl{grid-column:1/-1!important;mi
 body.tikora-live-mode #liveActions.live-controls-hidden{display:none!important;}
 body.tikora-live-mode #liveTapToggle{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;z-index:10010!important;}
 body.tikora-live-mode #liveChatFeed{bottom:calc(env(safe-area-inset-bottom) + 180px)!important;z-index:10012!important;}
-body.tikora-live-mode #liveChatComposer{bottom:calc(env(safe-area-inset-bottom) + 135px)!important;z-index:10025!important;}
+body.tikora-live-mode #liveChatComposer{bottom:calc(env(safe-area-inset-bottom) + 18px)!important;z-index:10025!important;}
+body.tikora-live-mode #liveChatComposer.live-chat-above-controls{bottom:calc(env(safe-area-inset-bottom) + var(--tikora-live-actions-offset, 220px))!important;}
