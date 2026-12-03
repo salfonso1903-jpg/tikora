@@ -1522,7 +1522,9 @@ async function endTikoraLive(){
  }
  tikoraLiveRecord=null;if($("liveRoom")){$("liveRoom").hidden=true;$("liveRoom").innerHTML=""}
  if($("liveActions"))$("liveActions").innerHTML='';
- if($("liveStatus"))$("liveStatus").textContent="Yayın sona erdi.";
+ if($("liveStatus")){$("liveStatus").hidden=false;$("liveStatus").textContent="Yayın sona erdi.";}
+ document.body.classList.remove("tikora-live-mode");
+ const liveNav=$("nav");if(liveNav){liveNav.hidden=false;liveNav.style.setProperty("display","flex","important");}
  loadLiveStreams();
 }
 
@@ -1554,7 +1556,7 @@ document.addEventListener("click",event=>{const ma=event.target.closest("[data-m
  const liveCommand=event.target.closest("[data-live-command]");
  if(liveCommand){event.preventDefault();const command=liveCommand.dataset.liveCommand;if(!tikoraLiveApi){toast("Yayın kontrolleri henüz hazır değil");return}try{tikoraLiveApi.executeCommand(command);if(command==="invite")toast("Jitsi arkadaş davet etme penceresi açılıyor");}catch(commandError){console.error("Canlı yayın kontrolü çalıştırılamadı:",command,commandError);toast("Bu yayın kontrolü şu anda kullanılamıyor")}return;}
  if(event.target.closest("#liveEndBtn")){event.preventDefault();endTikoraLive();return;}
- if(event.target.closest("#liveLeaveBtn")){event.preventDefault();if(tikoraLiveApi){try{tikoraLiveApi.dispose()}catch{}tikoraLiveApi=null}$("liveRoom").hidden=true;$("liveActions").innerHTML='<button type="button" id="liveStartBtn">Canlı yayın başlat</button>';loadLiveStreams();return;}
+ if(event.target.closest("#liveLeaveBtn")){event.preventDefault();if(tikoraLiveApi){try{tikoraLiveApi.dispose()}catch{}tikoraLiveApi=null}$("liveRoom").hidden=true;$("liveActions").innerHTML='<button type="button" id="liveStartBtn">Canlı yayın başlat</button>';document.body.classList.remove("tikora-live-mode");const liveNav=$("nav");if(liveNav){liveNav.hidden=false;liveNav.style.setProperty("display","flex","important");}loadLiveStreams();return;}
  const liveJoin=event.target.closest("[data-join-live]");
  if(liveJoin){event.preventDefault();joinTikoraLive(liveJoin.dataset.joinLive);return;}
 });
