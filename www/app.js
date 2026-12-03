@@ -665,20 +665,19 @@ async function addStory(){
   if(window.tikoraStoryLiveTransition)return;
   window.tikoraStoryLiveTransition=true;
   window.tikoraLiveNavigationPending=true;
-  // Do not call HTMLDialogElement.close() here. On Android WebView, closing
-  // a modal dialog can trigger history restoration and override the route.
-  // Remove the transient picker from the top layer first, then navigate.
   d.__tikoraClosingFromPop=true;
   let entered=false;
   const enterLive=()=>{
    if(entered)return;
    entered=true;
+   clearTimeout(window.tikoraStoryLiveCloseFallback);
+   // The native dialog must finish closing before the destination is shown.
+   // On Android WebView, removing an open dialog directly can leave its
+   // top-layer/back state alive and restore the previous Home screen.
    if(d.isConnected)d.remove();
-   const live=$("live");
    try{showScreen("live",{fromPop:true});}
    catch(error){console.error("Canlı yayın ekranı açılamadı:",error);}
-   // Explicitly enforce the destination even if another WebView callback
-   // races with the normal screen helper.
+   const live=$("live");
    if(live){
     document.querySelectorAll("main .screen").forEach(screen=>{
      const active=screen===live;
@@ -689,20 +688,23 @@ async function addStory(){
     live.style.setProperty("display","block","important");
    }
    window.tikoraCurrentScreen="live";
-   document.body.classList.remove("screen-home");
-   document.querySelectorAll("#nav button").forEach(button=>button.classList.toggle("active",button.dataset.screen==="home"?false:button.dataset.screen==="live"));
+   document.body.classList.remove("screen-home","screen-profile");
    try{history.replaceState({tikoraScreen:"live"},"",location.pathname+location.search+"#live");}
    catch(error){console.warn("Canlı yayın geçmişi güncellenemedi:",error);}
-   // Keep the guard alive briefly: WebView can emit popstate after the
-   // dialog has already been removed and the Live screen has been displayed.
    clearTimeout(window.tikoraLiveNavigationTimer);
    window.tikoraLiveNavigationTimer=setTimeout(()=>{window.tikoraLiveNavigationPending=false},2200);
    window.tikoraStoryLiveTransition=false;
   };
+  // Wait for the real native close event; the existing close listener then
+  // performs picker cleanup after this route transition callback.
   d.addEventListener("close",enterLive,{once:true});
-  // Removing an open dialog avoids the native close/history-back sequence.
-  try{d.remove();}catch(error){console.warn("Hikâye penceresi kaldırılamadı:",error);}
-  enterLive();
+  try{d.close();}
+  catch(error){
+   console.warn("Hikâye penceresi kapatılamadı:",error);
+   enterLive();
+  }
+  // Fallback for WebViews that do not dispatch the close event reliably.
+  window.tikoraStoryLiveCloseFallback=setTimeout(enterLive,600);
  },{capture:true});
  d.querySelector("#storyTemplates").onclick=()=>{templateSheet.hidden=false};
  d.querySelector("#closeTemplateSheet").onclick=()=>{templateSheet.hidden=true};
