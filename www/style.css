@@ -1569,3 +1569,44 @@ body.tikora-dark-mode .settingsDetailDialog[open] .settingsDetailBody:has(.accou
 #liveRoom.liveRoom{position:relative!important;min-height:360px!important;height:min(66dvh,620px)!important;overflow:hidden!important}
 #liveRoom iframe{display:block!important;visibility:visible!important;opacity:1!important}
 @media(max-width:420px){#liveActions .liveControlBtn{flex:1 1 calc(33.333% - 8px)!important;padding:9px 6px!important;font-size:12px!important}#liveActions .liveInviteBtn{flex:1 1 calc(50% - 8px)!important}#liveActions .liveEndControl{flex:1 1 calc(50% - 8px)!important;margin-left:0!important}}
+
+
+/* TIKORA live mode: immersive full-screen room with app controls at the bottom. */
+body.tikora-live-mode{padding-bottom:0!important;overflow:hidden!important;background:#000!important}
+body.tikora-live-mode>header,
+body.tikora-live-mode main>.stories,
+body.tikora-live-mode>#nav{display:none!important}
+body.tikora-live-mode #app{position:static!important;padding:0!important;margin:0!important}
+body.tikora-live-mode #live{
+ display:block!important;position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;
+ min-height:100dvh!important;margin:0!important;padding:0!important;overflow:hidden!important;
+ background:#000!important;z-index:10000!important;border:0!important;border-radius:0!important;
+}
+body.tikora-live-mode #live .liveHeader,
+body.tikora-live-mode #live .liveNotice{display:none!important}
+body.tikora-live-mode #liveStatus{
+ position:absolute!important;top:calc(env(safe-area-inset-top) + 8px)!important;left:12px!important;right:12px!important;
+ z-index:30!important;margin:0!important;padding:8px 12px!important;border-radius:10px!important;
+ background:#111c!important;color:#fff!important;font-size:13px!important;
+}
+body.tikora-live-mode #liveRoom.liveRoom{
+ display:block!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+ min-height:0!important;max-height:none!important;margin:0!important;border:0!important;border-radius:0!important;
+ background:#000!important;overflow:hidden!important;z-index:1!important;
+}
+body.tikora-live-mode #liveRoom iframe{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;border:0!important}
+body.tikora-live-mode #liveActions.liveActions{
+ display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;
+ position:absolute!important;left:12px!important;right:12px!important;bottom:calc(env(safe-area-inset-bottom) + 12px)!important;
+ width:auto!important;margin:0!important;padding:10px!important;border-radius:18px!important;
+ background:#101116eF!important;z-index:40!important;box-shadow:0 4px 24px #0008!important;
+}
+body.tikora-live-mode #liveActions .liveControlBtn{
+ display:flex!important;min-width:0!important;width:100%!important;min-height:48px!important;
+ white-space:normal!important;font-size:13px!important;padding:8px 5px!important;
+}
+body.tikora-live-mode #liveActions .liveInviteBtn{grid-column:span 2!important}
+body.tikora-live-mode #liveActions .liveEndControl{
+ grid-column:1/-1!important;width:100%!important;min-height:52px!important;margin:0!important;
+}
+body.tikora-live-mode #liveList{display:none!important}
