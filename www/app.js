@@ -718,7 +718,11 @@ async function addStory(){
  storyLiveButton.type="button";
  storyLiveButton.setAttribute("aria-label","Canlı yayını başlat");
  storyLiveButton.style.touchAction="manipulation";
- storyLiveButton.addEventListener("click",handleTikoraStoryLiveTap);
+ // Android WebView can miss a synthesized click on buttons inside a native-backed dialog.
+ // Start on the first completed touch/pointer gesture; the handler lock prevents duplicates.
+ storyLiveButton.addEventListener("pointerup",handleTikoraStoryLiveTap,{capture:true});
+ storyLiveButton.addEventListener("touchend",handleTikoraStoryLiveTap,{capture:true,passive:false});
+ storyLiveButton.addEventListener("click",handleTikoraStoryLiveTap,{capture:true});
  document.body.appendChild(d);d.showModal();
  const mediaInput=d.querySelector("#storyMediaInput"),cameraInput=d.querySelector("#storyCameraInput"),musicInput=d.querySelector("#storyMusicInput"),textInput=d.querySelector("#storyTextInput"),colorInput=d.querySelector("#storyTextColor"),preview=d.querySelector("#storyPreview"),musicPreview=d.querySelector("#storyMusicPreview"),publish=d.querySelector("#publishStory"),musicSearch=d.querySelector("#storyMusicSearch"),musicResults=d.querySelector("#storyMusicResults"),musicSheet=d.querySelector("#igMusicSheet"),editor=d.querySelector("#igStoryEditor"),gallery=d.querySelector("#igGalleryGrid");
  let mediaPreviewUrl=null,musicPreviewUrl=null,selectedCatalogTrack=null,currentMusicTab="turkish",selectedTemplateStyle="sunset";
