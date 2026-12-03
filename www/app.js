@@ -1351,42 +1351,49 @@ async function notifyLiveFollowers(live){
 let tikoraLiveStarting=false;
 async function startTikoraLive(){
  const status=$("liveStatus"),room=$("liveRoom"),actions=$("liveActions");
- if(!user){toast("Canlı yayın başlatmak için giriş yapmalısın");return}
  if(tikoraLiveStarting)return;
  tikoraLiveStarting=true;
  const btn=$("liveStartBtn");if(btn)btn.disabled=true;
+ let host=null;
  try{
-  // Canlı yayın ekranında kal: Android WebView'de yerel prompt/back davranışı
-  // önceki ekrana dönmeye neden olabildiğinden yayın başlığını otomatik kullan.
+  // Auth state may still be restoring when the story picker is tapped.
+  // Rehydrate the signed-in user from Supabase before deciding the host is logged out.
+  if(!user){
+   const sessionResult=await client.auth.getSession();
+   if(sessionResult.error)throw sessionResult.error;
+   if(sessionResult.data?.session?.user)user=sessionResult.data.session.user;
+  }
+  if(!user?.id)throw new Error("Oturum bulunamadı. Hesabından çıkış yapıp tekrar giriş yap.");
+  host=user;
   if(window.tikoraCurrentScreen!=="live")showScreen("live");
   if(status)status.textContent="Canlı yayın hazırlanıyor…";
-  const roomName="tikora-"+user.id.replace(/-/g,"")+"-"+Date.now().toString(36);
+  const roomName="tikora-"+host.id.replace(/-/g,"")+"-"+Date.now().toString(36);
   const title="TIKORA Canlı";
-  const ins=await client.from("live_streams").insert({user_id:user.id,title,stream_url:roomName,status:"live",started_at:new Date().toISOString()}).select("id,title,stream_url,status,user_id").single();
-  if(ins.error)throw ins.error;
+  // Create the live record first; never open a room that is not registered as live.
+  const ins=await client.from("live_streams").insert({user_id:host.id,title,stream_url:roomName,status:"live",started_at:new Date().toISOString()}).select("id,title,stream_url,status,user_id").single();
+  if(ins.error)throw new Error("Yayın kaydı oluşturulamadı: "+ins.error.message);
   tikoraLiveRecord=ins.data;
-  if(status)status.textContent="Kamera ve mikrofon bağlantısı kuruluyor…";
+  if(status)status.textContent="Yayın kaydedildi. Kamera ve mikrofon bağlantısı kuruluyor…";
   await mountTikoraJitsi(roomName,true);
   await notifyLiveFollowers(ins.data);
   if(status)status.textContent="Yayındasın. Yayını bitirmek için Yayını bitir düğmesine bas.";
   if(actions)actions.innerHTML='<button type="button" id="liveEndBtn" class="secondary">Yayını bitir</button>';
-  loadLiveStreams();
+  loadLiveStreams().catch(error=>console.error("Canlı yayın listesi yenilenemedi:",error));
  }catch(e){
   console.error("Canlı yayın başlatılamadı",e);
   if(tikoraLiveApi){try{tikoraLiveApi.dispose()}catch{}tikoraLiveApi=null}
-  if(tikoraLiveRecord?.id&&tikoraLiveRecord.user_id===user.id){
-   await client.from("live_streams").update({status:"ended",ended_at:new Date().toISOString()}).eq("id",tikoraLiveRecord.id).eq("user_id",user.id);
+  if(tikoraLiveRecord?.id&&host?.id&&tikoraLiveRecord.user_id===host.id){
+   const cleanup=await client.from("live_streams").update({status:"ended",ended_at:new Date().toISOString()}).eq("id",tikoraLiveRecord.id).eq("user_id",host.id);
+   if(cleanup.error)console.error("Başarısız yayın kaydı kapatılamadı:",cleanup.error);
    tikoraLiveRecord=null;
   }
   if(room){room.hidden=true;room.innerHTML=""}
   if(status)status.textContent="Yayın başlatılamadı: "+(e?.message||"Kamera, mikrofon veya bağlantı hatası");
-  toast("Canlı yayın açılamadı. Ekrandaki hata mesajını kontrol et.");
+  toast("Canlı yayın açılamadı: "+(e?.message||"Bilinmeyen hata"));
   if(actions)actions.innerHTML='';
  }finally{
   tikoraLiveStarting=false;
   const currentBtn=$("liveStartBtn");if(currentBtn)currentBtn.disabled=false;
-  // Ignore delayed Android WebView back/popstate events caused by closing
-  // the story picker or opening the camera permission prompt.
   clearTimeout(window.tikoraLiveNavigationTimer);
   window.tikoraLiveNavigationTimer=setTimeout(()=>{
    window.tikoraLiveNavigationPending=false;
