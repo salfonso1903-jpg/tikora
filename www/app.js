@@ -656,42 +656,41 @@ async function addStory(){
   if(window.tikoraStoryLiveTransition)return;
   window.tikoraStoryLiveTransition=true;
   window.tikoraLiveNavigationPending=true;
-  // Wait for the native Android WebView dialog close event before changing
-  // screens. Navigating while a modal dialog is still closing caused the
-  // WebView to restore the Home screen over the Live screen.
+  // Do not call HTMLDialogElement.close() here. On Android WebView, closing
+  // a modal dialog can trigger history restoration and override the route.
+  // Remove the transient picker from the top layer first, then navigate.
   d.__tikoraClosingFromPop=true;
   let entered=false;
   const enterLive=()=>{
    if(entered)return;
    entered=true;
    if(d.isConnected)d.remove();
-   // Do not let a WebView history exception prevent the actual screen change.
-   // fromPop skips showScreen's pushState call; history is only cosmetic here.
+   const live=$("live");
    try{showScreen("live",{fromPop:true});}
-   catch(error){
-    console.error("Canlı yayın ekranı açılamadı:",error);
-    const live=$("live");
-    if(live){
-     document.querySelectorAll("main .screen").forEach(screen=>{
-      screen.hidden=screen!==live;
-      screen.style.setProperty("display",screen===live?"block":"none","important");
-     });
-     live.hidden=false;
-     window.tikoraCurrentScreen="live";
-    }
+   catch(error){console.error("Canlı yayın ekranı açılamadı:",error);}
+   // Explicitly enforce the destination even if another WebView callback
+   // races with the normal screen helper.
+   if(live){
+    document.querySelectorAll("main .screen").forEach(screen=>{
+     const active=screen===live;
+     screen.hidden=!active;
+     screen.style.setProperty("display",active?"block":"none","important");
+    });
+    live.hidden=false;
+    live.style.setProperty("display","block","important");
    }
+   window.tikoraCurrentScreen="live";
+   document.body.classList.remove("screen-home");
+   document.querySelectorAll("#nav button").forEach(button=>button.classList.toggle("active",button.dataset.screen==="home"?false:button.dataset.screen==="live"));
    try{history.replaceState({tikoraScreen:"live"},"",location.pathname+location.search+"#live");}
-   catch(error){console.warn("Canlı yayın geçmişi güncellenemedi:",error)}
+   catch(error){console.warn("Canlı yayın geçmişi güncellenemedi:",error);}
    window.tikoraLiveNavigationPending=false;
    window.tikoraStoryLiveTransition=false;
   };
   d.addEventListener("close",enterLive,{once:true});
-  try{d.close()}catch(error){
-   console.warn("Hikâye penceresi kapatılamadı:",error);
-   enterLive();
-  }
-  // Defensive fallback for Android WebViews that fail to dispatch close.
-  setTimeout(enterLive,350);
+  // Removing an open dialog avoids the native close/history-back sequence.
+  try{d.remove();}catch(error){console.warn("Hikâye penceresi kaldırılamadı:",error);}
+  enterLive();
  },{capture:true});
  d.querySelector("#storyTemplates").onclick=()=>{templateSheet.hidden=false};
  d.querySelector("#closeTemplateSheet").onclick=()=>{templateSheet.hidden=true};
