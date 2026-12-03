@@ -1559,3 +1559,13 @@ body.tikora-dark-mode .settingsDetailDialog[open] .settingsDetailBody:has(.accou
 .liveStatus{padding:14px;background:#f1f5f9;border-radius:14px;margin:14px 0;color:#222}
 .liveActions{display:flex;gap:10px;margin:12px 0}.liveRoom{width:100%;height:min(72vh,680px);min-height:440px;background:#000;border-radius:14px;overflow:hidden}.liveRoom iframe{width:100%;height:100%;border:0}
 .liveList{display:grid;gap:10px;margin-top:16px}.liveCard{padding:14px;border:1px solid #ddd;border-radius:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;color:#222;background:#fff}.liveNotice{display:block;margin-top:18px;color:#777}
+
+
+/* Live room controls: keep actions visible outside the embedded Jitsi frame on Android. */
+#liveActions.liveActions{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:8px!important;margin:12px 0!important;position:relative!important;z-index:5!important}
+#liveActions .liveControlBtn{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;min-height:44px!important;padding:10px 12px!important;border:1px solid #555!important;border-radius:12px!important;background:#24252b!important;color:#fff!important;font-size:13px!important;font-weight:600!important;line-height:1.2!important;white-space:nowrap!important;visibility:visible!important;opacity:1!important}
+#liveActions .liveInviteBtn{background:#1677d2!important;border-color:#1677d2!important;color:#fff!important}
+#liveActions .liveEndControl{min-height:44px!important;margin-left:auto!important;background:#c91f36!important;color:#fff!important}
+#liveRoom.liveRoom{position:relative!important;min-height:360px!important;height:min(66dvh,620px)!important;overflow:hidden!important}
+#liveRoom iframe{display:block!important;visibility:visible!important;opacity:1!important}
+@media(max-width:420px){#liveActions .liveControlBtn{flex:1 1 calc(33.333% - 8px)!important;padding:9px 6px!important;font-size:12px!important}#liveActions .liveInviteBtn{flex:1 1 calc(50% - 8px)!important}#liveActions .liveEndControl{flex:1 1 calc(50% - 8px)!important;margin-left:0!important}}
