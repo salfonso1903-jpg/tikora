@@ -1391,8 +1391,12 @@ async function startTikoraLive(){
   const ins=await client.from("live_streams").insert({user_id:host.id,title,stream_url:roomName,status:"live",started_at:new Date().toISOString()}).select("id,title,stream_url,status,user_id").single();
   if(ins.error)throw new Error("Yayın kaydı oluşturulamadı: "+ins.error.message);
   tikoraLiveRecord=ins.data;
+  if(status)status.textContent="JaaS yayın yetkisi alınıyor…";
+  const tokenResult=await client.functions.invoke("jaas-token",{body:{roomName,displayName:profile?.display_name||profile?.username||host.user_metadata?.username||"TIKORA kullanıcısı"}});
+  if(tokenResult.error)throw new Error(tokenResult.data?.error||tokenResult.error.message||"Canlı yayın yetkisi alınamadı");
+  if(!tokenResult.data?.token||!tokenResult.data?.appId)throw new Error(tokenResult.data?.error||"JaaS yetkilendirme yanıtı eksik");
   if(status)status.textContent="Yayın kaydedildi. Kamera ve mikrofon bağlantısı kuruluyor…";
-  await mountTikoraJitsi(roomName,true);
+  await mountTikoraJitsi(roomName,true,tokenResult.data.token,tokenResult.data.appId);
   // Notifications are best-effort: a notification/RPC outage must never
   // terminate an already-connected live broadcast.
   try{await notifyLiveFollowers(ins.data)}catch(notificationError){console.warn("Canlı yayın başladı ancak takipçi bildirimi gönderilemedi:",notificationError)}
@@ -1422,7 +1426,7 @@ async function startTikoraLive(){
   },12000);
  }
 }
-function mountTikoraJitsi(roomName,isHost){
+function mountTikoraJitsi(roomName,isHost,jwt,appId){
  const room=$("liveRoom");
  if(!room)return Promise.reject(new Error("Canlı yayın alanı bulunamadı"));
  room.hidden=false;room.innerHTML="";
@@ -1433,7 +1437,8 @@ function mountTikoraJitsi(roomName,isHost){
    if(settled)return;
    if(!window.JitsiMeetExternalAPI){fail(new Error("Canlı yayın servisi yüklenemedi"));return}
    try{
-    tikoraLiveApi=new window.JitsiMeetExternalAPI("meet.jit.si",{roomName,parentNode:room,width:"100%",height:"100%",configOverwrite:{prejoinPageEnabled:false,startWithAudioMuted:!isHost,startWithVideoMuted:!isHost,disableDeepLinking:true,enableWelcomePage:false},interfaceConfigOverwrite:{TOOLBAR_BUTTONS:isHost?["microphone","camera","desktop","chat","raisehand","tileview","hangup"]:["chat","raisehand","tileview","hangup"],SHOW_JITSI_WATERMARK:false,SHOW_BRAND_WATERMARK:false}});
+    if(!jwt||!appId){fail(new Error("JaaS yayın yetkisi eksik"));return}
+    tikoraLiveApi=new window.JitsiMeetExternalAPI("8x8.vc",{roomName:appId+"/"+roomName,jwt,parentNode:room,width:"100%",height:"100%",configOverwrite:{prejoinPageEnabled:false,startWithAudioMuted:!isHost,startWithVideoMuted:!isHost,disableDeepLinking:true,enableWelcomePage:false},interfaceConfigOverwrite:{TOOLBAR_BUTTONS:isHost?["microphone","camera","desktop","chat","raisehand","tileview","hangup"]:["chat","raisehand","tileview","hangup"],SHOW_JITSI_WATERMARK:false,SHOW_BRAND_WATERMARK:false}});
     tikoraLiveApi.addListener("videoConferenceJoined",()=>{if(!settled){settled=true;resolve(true)}});
     tikoraLiveApi.addListener("readyToClose",()=>{if(isHost)endTikoraLive()});
     tikoraLiveApi.addListener("errorOccurred",event=>{console.error("Jitsi hata olayı:",event);if(!settled)fail(new Error(event?.message||"Canlı yayın bağlantısı kurulamadı"))});
@@ -1445,7 +1450,7 @@ function mountTikoraJitsi(roomName,isHost){
   if(window.tikoraJitsiLoadPromise){window.tikoraJitsiLoadPromise.then(launch).catch(fail);return}
   const existing=document.querySelector('script[data-tikora-jitsi="1"]');
   if(existing){existing.addEventListener("load",launch,{once:true});existing.addEventListener("error",()=>fail(new Error("Jitsi dosyası indirilemedi")),{once:true});return}
-  const script=document.createElement("script");script.src="https://meet.jit.si/external_api.js";script.async=true;script.dataset.tikoraJitsi="1";
+  const script=document.createElement("script");script.src="https://8x8.vc/vpaas-magic-cookie-f02a298607a746de8295b787d67a195c/external_api.js";script.async=true;script.dataset.tikoraJitsi="1";
   window.tikoraJitsiLoadPromise=new Promise((ok,bad)=>{
    script.onload=ok;
    script.onerror=()=>{
@@ -1466,9 +1471,12 @@ async function joinTikoraLive(id){
  if(q.error||!q.data){toast("Bu yayın artık aktif değil");loadLiveStreams();return}
  const ins=await client.from("live_viewers").insert({live_id:id,user_id:user.id});
  if(ins.error&&!String(ins.error.code||"").includes("23505"))console.warn("İzleyici kaydı:",ins.error.message);
- tikoraLiveRecord=q.data;const status=$("liveStatus");if(status)status.textContent="Şu an "+(q.data.title||"canlı yayın")+" izliyorsun.";
+ tikoraLiveRecord=q.data;const status=$("liveStatus");if(status)status.textContent="Canlı yayın yetkisi alınıyor…";
+ const tokenResult=await client.functions.invoke("jaas-token",{body:{roomName:q.data.stream_url,displayName:profile?.display_name||profile?.username||"TIKORA kullanıcısı"}});
+ if(tokenResult.error||!tokenResult.data?.token||!tokenResult.data?.appId){if(status)status.textContent="Yayına katılınamadı: "+(tokenResult.data?.error||tokenResult.error?.message||"Yetki alınamadı");return}
+ if(status)status.textContent="Şu an "+(q.data.title||"canlı yayın")+" izliyorsun.";
  $("liveActions").innerHTML='<button type="button" id="liveLeaveBtn" class="secondary">Yayından ayrıl</button>';
- mountTikoraJitsi(q.data.stream_url,false);
+ await mountTikoraJitsi(q.data.stream_url,false,tokenResult.data.token,tokenResult.data.appId);
 }
 async function endTikoraLive(){
  if(tikoraLiveApi){try{tikoraLiveApi.dispose()}catch{}tikoraLiveApi=null}
