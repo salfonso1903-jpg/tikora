@@ -1271,7 +1271,6 @@ function startChatRealtime(peer){
 /* TIKORA Live: Jitsi Meet room integration */
 let tikoraLiveRoom=null, tikoraLiveApi=null, tikoraLiveRecord=null;
 function openLiveScreen(opts={}){
- if(!user){toast("Canlı yayın için giriş yapmalısın");return}
  const live=$("live");
  if(!live){console.error("Canlı yayın ekranı DOM içinde bulunamadı");toast("Canlı yayın ekranı yüklenemedi");return}
  const previous=window.tikoraCurrentScreen||"home";
@@ -1297,6 +1296,7 @@ function openLiveScreen(opts={}){
 }
 async function loadLiveStreams(){
  const box=$("liveList"),status=$("liveStatus");if(box)box.innerHTML="";
+ if(!user){if(status)status.textContent="Canlı yayınları görmek ve yayın açmak için giriş yapmalısın.";return}
  if(status)status.textContent="Canlı yayınlar kontrol ediliyor…";
  const own=await client.from("live_streams").select("id,title,stream_url,status,started_at,user_id").eq("status","live").order("started_at",{ascending:false}).limit(30);
  if(own.error){if(status)status.textContent="Canlı yayın listesi alınamadı: "+own.error.message;return}
@@ -1318,7 +1318,8 @@ async function notifyLiveFollowers(live){
 let tikoraLiveStarting=false;
 async function startTikoraLive(){
  const status=$("liveStatus"),room=$("liveRoom"),actions=$("liveActions");
- if(!user||tikoraLiveStarting)return;
+ if(!user){toast("Canlı yayın başlatmak için giriş yapmalısın");return}
+ if(tikoraLiveStarting)return;
  tikoraLiveStarting=true;
  const btn=$("liveStartBtn");if(btn)btn.disabled=true;
  try{
