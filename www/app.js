@@ -1437,7 +1437,14 @@ async function startTikoraLive(){
   if(!user?.id)throw new Error("Oturum bulunamadı. Hesabından çıkış yapıp tekrar giriş yap.");
   host=user;
   try{if(window.tikoraCurrentScreen!=="live")showScreen("live")}catch(navigationError){console.warn("Canlı yayın ekranı geçişi başarısız; sunucu istekleri yine de sürdürülecek:",navigationError)}
-  if(status){status.hidden=false;status.textContent="Canlı yayın hazırlanıyor…";}
+  // The Live screen may already be open from the manual-start page, which
+  // deliberately removed live mode. Re-enter immersive mode immediately,
+  // before any network/Jitsi wait, so the control panel never flashes at top.
+  document.body.classList.add("tikora-live-mode");
+  const liveNav=document.getElementById("nav");
+  if(liveNav){liveNav.hidden=true;liveNav.style.setProperty("display","none","important");}
+  if(status){status.hidden=true;status.textContent="";}
+
   // Download Jitsi while the existing secure record/token setup is running.
   preloadTikoraJitsi().catch(error=>console.warn("Jitsi ön yüklemesi başarısız; normal bağlantı denenecek:",error));
   const roomName="tikora-"+host.id.replace(/-/g,"")+"-"+Date.now().toString(36);
@@ -1473,7 +1480,10 @@ async function startTikoraLive(){
    tikoraLiveRecord=null;
   }
   if(room){room.hidden=true;room.innerHTML=""}
-  if(status)status.textContent="Yayın başlatılamadı: "+(e?.message||"Kamera, mikrofon veya bağlantı hatası");
+  document.body.classList.remove("tikora-live-mode");
+  const failedLiveNav=document.getElementById("nav");
+  if(failedLiveNav){failedLiveNav.hidden=false;failedLiveNav.style.setProperty("display","flex","important");}
+  if(status){status.hidden=false;status.textContent="Yayın başlatılamadı: "+(e?.message||"Kamera, mikrofon veya bağlantı hatası");}
   toast("Canlı yayın açılamadı: "+(e?.message||"Bilinmeyen hata"));
   if(actions)actions.innerHTML='';
  }finally{
