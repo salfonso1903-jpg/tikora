@@ -1362,9 +1362,30 @@ async function notifyLiveFollowers(live){
   return 0;
  }
 }
+function ensureTikoraLiveDom(){
+ let screen=document.getElementById("live");
+ const main=document.querySelector("main")||document.getElementById("app");
+ if(!screen){
+  if(!main)throw new Error("Canlı yayın ekranı oluşturulamadı");
+  screen=document.createElement("section");
+  screen.id="live";screen.className="screen";screen.hidden=true;
+  main.appendChild(screen);
+ }
+ let status=document.getElementById("liveStatus");
+ if(!status){status=document.createElement("div");status.id="liveStatus";status.className="liveStatus";status.textContent="Canlı yayın hazırlanıyor…";screen.appendChild(status)}
+ let actions=document.getElementById("liveActions");
+ if(!actions){actions=document.createElement("div");actions.id="liveActions";actions.className="liveActions";screen.appendChild(actions)}
+ let room=document.getElementById("liveRoom");
+ if(!room){room=document.createElement("div");room.id="liveRoom";room.className="liveRoom";room.hidden=true;screen.appendChild(room)}
+ let list=document.getElementById("liveList");
+ if(!list){list=document.createElement("div");list.id="liveList";list.className="liveList";screen.appendChild(list)}
+ return {screen,status,actions,room,list};
+}
 let tikoraLiveStarting=false;
 async function startTikoraLive(){
- const status=$("liveStatus"),room=$("liveRoom"),actions=$("liveActions");
+ let liveDom;
+ try{liveDom=ensureTikoraLiveDom()}catch(domError){toast("Canlı yayın alanı oluşturulamadı: "+(domError?.message||"Bilinmeyen hata"));console.error(domError);return}
+ let status=liveDom.status,room=liveDom.room,actions=liveDom.actions;
  if(tikoraLiveStarting)return;
  tikoraLiveStarting=true;
  const btn=$("liveStartBtn");if(btn)btn.disabled=true;
@@ -1427,8 +1448,8 @@ async function startTikoraLive(){
  }
 }
 function mountTikoraJitsi(roomName,isHost,jwt,appId){
- const room=$("liveRoom");
- if(!room)return Promise.reject(new Error("Canlı yayın alanı bulunamadı"));
+ const room=ensureTikoraLiveDom().room;
+ if(!room)return Promise.reject(new Error("Canlı yayın alanı oluşturulamadı"));
  room.hidden=false;room.innerHTML="";
  return new Promise((resolve,reject)=>{
   let settled=false;
