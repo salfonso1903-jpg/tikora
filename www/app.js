@@ -75,6 +75,21 @@ async function shareTikoraInviteLink(){
  try{if(navigator.share){await navigator.share(data);return}}catch(webError){if(webError?.name==="AbortError"||/cancel/i.test(String(webError?.message||""))){toast("Paylaşım iptal edildi");return}}
  const copied=await copyTikoraInviteLink();if(copied)toast("Paylaşım menüsü açılamadı; bağlantı panoya kopyalandı.");
 }
+async function shareTikoraLiveInvite(){
+ const live=tikoraLiveRecord;
+ if(!live?.stream_url){toast("Aktif canlı yayın davet bilgisi bulunamadı");return}
+ const hostName=profile?.display_name||profile?.username||"Bir TIKORA kullanıcısı";
+ const liveTitle=live.title||"Canlı yayın";
+ const text=hostName+" seni TIKORA canlı yayınına davet ediyor: "+liveTitle+". Katılmak için TIKORA uygulamasını açıp Canlı Yayınlar bölümünden bu yayını seç. Yayın kodu: "+live.stream_url;
+ const data={title:"TIKORA canlı yayın daveti",text};
+ try{await Share.share({...data,dialogTitle:"Canlı yayına arkadaş davet et"});return}
+ catch(nativeError){if(nativeError?.name==="AbortError"||/cancel/i.test(String(nativeError?.message||""))){toast("Davet paylaşımı iptal edildi");return}console.warn("Yerel paylaşım menüsü açılamadı:",nativeError)}
+ try{if(navigator.share){await navigator.share(data);return}}
+ catch(webError){if(webError?.name==="AbortError"||/cancel/i.test(String(webError?.message||""))){toast("Davet paylaşımı iptal edildi");return}console.warn("Web paylaşımı açılamadı:",webError)}
+ try{await Clipboard.write({string:text});toast("Davet metni kopyalandı; arkadaşına gönderebilirsin");return}
+ catch(clipboardError){console.error("Canlı yayın daveti paylaşılamadı:",clipboardError)}
+ toast("Davet paylaşılamadı. Tekrar dene.");
+}
 function authView(on){document.body.classList.toggle("signed-out",!on);$("auth").hidden=on;$("app").hidden=!on;$("nav").hidden=!on;if(on)initTikoraBackNavigation()}
 function runWhenIdle(task,timeout=1200){if("requestIdleCallback"in window)window.requestIdleCallback(()=>{try{task()}catch(e){console.warn("Arka plan görevi tamamlanamadı",e)}},{timeout});else setTimeout(()=>{try{task()}catch(e){console.warn("Arka plan görevi tamamlanamadı",e)}},Math.min(timeout,700))}
 function showScreen(name,opts={}){
@@ -1489,20 +1504,23 @@ function preloadTikoraJitsi(){
 async function switchTikoraLiveCamera(){
  if(!tikoraLiveApi||!window.tikoraLiveJoined){toast("Kamera bağlantısı henüz hazır değil");return}
  try{
-  if(typeof tikoraLiveApi.getAvailableDevices!=="function"||typeof tikoraLiveApi.setVideoInputDevice!=="function")throw new Error("Bu Jitsi sürümünde kamera değiştirme desteklenmiyor");
-  const devices=await tikoraLiveApi.getAvailableDevices();
-  const cameras=(devices?.devices||devices||[]).filter(device=>device.kind==="videoinput"||device.type==="video");
-  if(cameras.length<2){toast("Arka kamera bulunamadı veya telefon tarafından kullanılamıyor");return}
-  let current=null;
+  if(typeof tikoraLiveApi.getAvailableDevices!=="function"||typeof tikoraLiveApi.setVideoInputDevice!=="function")throw new Error("Jitsi kamera değiştirme desteği bulunamadı");
+  const available=await tikoraLiveApi.getAvailableDevices();
+  const cameras=Array.isArray(available?.videoInput)?available.videoInput:[];
+  if(cameras.length<2){toast("Arka kamera bulunamadı veya kamera izni verilmedi");return}
+  let currentId=window.tikoraLiveSelectedCameraId||null;
   if(typeof tikoraLiveApi.getCurrentDevices==="function"){
-   const active=await tikoraLiveApi.getCurrentDevices();
-   current=active?.videoInput?.deviceId||active?.videoInput?.deviceID||null;
+   try{const active=await tikoraLiveApi.getCurrentDevices();currentId=active?.videoInput?.deviceId||currentId}catch(deviceError){console.warn("Aktif kamera bilgisi alınamadı:",deviceError)}
   }
-  const index=cameras.findIndex(device=>device.deviceId===current);
-  const next=cameras[(index+1+cameras.length)%cameras.length];
-  await tikoraLiveApi.setVideoInputDevice(next.deviceId,next.label||"",next.groupId||"");
-  toast((next.label||"Kamera")+" seçildi");
- }catch(error){console.error("Kamera değiştirilemedi:",error);toast("Kamera değiştirilemedi: "+(error?.message||"Cihaz iznini kontrol et"))}
+  let index=cameras.findIndex(device=>device.deviceId===currentId);
+  if(index<0)index=0;
+  const next=cameras[(index+1)%cameras.length];
+  if(!next?.deviceId)throw new Error("Seçilen kameranın cihaz kimliği alınamadı");
+  await tikoraLiveApi.setVideoInputDevice(next.label||next.deviceId,next.deviceId);
+  window.tikoraLiveSelectedCameraId=next.deviceId;
+  const backCamera=/back|rear|environment|arka/i.test(String(next.label||""));
+  toast(backCamera?"Arka kameraya geçildi":"Ön kamera seçildi");
+ }catch(error){console.error("Kamera değiştirilemedi:",error);toast("Kamera değiştirilemedi: "+(error?.message||"Kamera iznini kontrol et"))}
 }
 function renderTikoraLiveComment(event){
  const feed=document.getElementById("liveChatFeed");if(!feed||!event||event.privateMessage)return;
@@ -1527,7 +1545,15 @@ async function sendTikoraLiveComment(){
 }
 function setTikoraLiveControlsVisible(visible){
  const actions=document.getElementById("liveActions");
+ const composer=document.getElementById("liveChatComposer");
  if(actions){actions.classList.toggle("live-controls-hidden",!visible);actions.setAttribute("aria-hidden",String(!visible));}
+ if(composer){
+  composer.classList.toggle("live-chat-above-controls",!!visible);
+  if(visible&&actions){
+   const height=Math.ceil(actions.getBoundingClientRect().height||actions.offsetHeight||0);
+   document.getElementById("live")?.style.setProperty("--tikora-live-actions-offset",(height+22)+"px");
+  }
+ }
 }
 function ensureTikoraLiveTapToggle(){
  const screen=document.getElementById("live");if(!screen)return null;
@@ -1613,7 +1639,7 @@ document.addEventListener("click",event=>{const ma=event.target.closest("[data-m
  if(event.target.closest("#addBtn")){event.preventDefault();if(user&&$("postDialog")&&!$("postDialog").open)$("postDialog").showModal();return;}
  if(event.target.closest("#notificationsBtn")){event.preventDefault();if(user)showScreen("notifications");return;}
  if(event.target.closest("#liveStartBtn")){event.preventDefault();event.stopPropagation();startTikoraLive();return;}
- if(event.target.closest("#liveInviteBtn")){event.preventDefault();shareTikoraInviteLink().catch(error=>toast("Davet açılamadı: "+(error?.message||"Tekrar dene")));return;}
+ if(event.target.closest("#liveInviteBtn")){event.preventDefault();event.stopPropagation();shareTikoraLiveInvite().catch(error=>{console.error("Canlı yayın daveti açılamadı:",error);toast("Davet açılamadı: "+(error?.message||"Tekrar dene"))});return;}
  if(event.target.closest("#liveCameraFlipBtn")){event.preventDefault();switchTikoraLiveCamera();return;}
  if(event.target.closest("#liveChatMuteBtn")){event.preventDefault();setTikoraLiveChatMuted(!window.tikoraLiveChatMuted);return;}
  if(event.target.closest("#liveChatComposer")){event.preventDefault();sendTikoraLiveComment();return;}
