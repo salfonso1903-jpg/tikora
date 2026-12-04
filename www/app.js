@@ -3,12 +3,14 @@ import { App } from "@capacitor/app";
 import { Share } from "@capacitor/share";
 import { Clipboard } from "@capacitor/clipboard";
 import { initializeTikoraAds, updateTikoraAdsForScreen, onTikoraReelCompleted } from "./ads.js";
+import { initTikoraAssistant } from "./ai-assistant.js";
 const cfg=window.TIKORA_CONFIG||{};
 if(!cfg.supabaseUrl || !cfg.supabaseAnonKey) {
   document.addEventListener("DOMContentLoaded",()=>{const a=document.getElementById("authMsg");if(a)a.textContent="Supabase ayarı bulunamadı. www/config.js dosyasını kontrol edin.";});
   throw new Error("TIKORA Supabase config missing");
 }
 const client=createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);
+initTikoraAssistant(client);
 const $=id=>document.getElementById(id);
 // Bind bottom navigation immediately, before optional screen initializers.
 // This keeps navigation alive even if a later feature initializer throws.
