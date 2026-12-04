@@ -1650,3 +1650,34 @@ body.tikora-live-mode #liveTapToggle{position:fixed!important;inset:0!important;
 body.tikora-live-mode #liveChatFeed{bottom:calc(env(safe-area-inset-bottom) + 180px)!important;z-index:10012!important;}
 body.tikora-live-mode #liveChatComposer{bottom:calc(env(safe-area-inset-bottom) + 18px)!important;z-index:10025!important;}
 body.tikora-live-mode #liveChatComposer.live-chat-above-controls{bottom:calc(env(safe-area-inset-bottom) + var(--tikora-live-actions-offset, 220px))!important;}
+
+
+/* Account Center readability: keep its light surface and text colors paired in light mode. */
+body:not(.tikora-dark-mode) .settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection),
+body:not(.tikora-dark-mode) .settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterSection{
+  background:#fff!important;
+  color:#262626!important;
+}
+body:not(.tikora-dark-mode) .settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterSection h3,
+body:not(.tikora-dark-mode) .settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterValue b,
+body:not(.tikora-dark-mode) .settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountIdentityRow b{
+  color:#262626!important;
+  opacity:1!important;
+}
+body:not(.tikora-dark-mode) .settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterValue small,
+body:not(.tikora-dark-mode) .settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterField span,
+body:not(.tikora-dark-mode) .settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterHint,
+body:not(.tikora-dark-mode) .settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountIdentityRow small{
+  color:#666!important;
+  opacity:1!important;
+}
+body:not(.tikora-dark-mode) .settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterField input{
+  background:#fff!important;
+  color:#262626!important;
+  -webkit-text-fill-color:#262626!important;
+  border-color:#b8b8b8!important;
+}
+body:not(.tikora-dark-mode) .settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterField input::placeholder{
+  color:#737373!important;
+  opacity:1!important;
+}
