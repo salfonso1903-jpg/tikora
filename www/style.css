@@ -1650,3 +1650,23 @@ body.tikora-live-mode #liveTapToggle{position:fixed!important;inset:0!important;
 body.tikora-live-mode #liveChatFeed{bottom:calc(env(safe-area-inset-bottom) + 180px)!important;z-index:10012!important;}
 body.tikora-live-mode #liveChatComposer{bottom:calc(env(safe-area-inset-bottom) + 18px)!important;z-index:10025!important;}
 body.tikora-live-mode #liveChatComposer.live-chat-above-controls{bottom:calc(env(safe-area-inset-bottom) + var(--tikora-live-actions-offset, 220px))!important;}
+
+
+/* TIKORA AI assistant: isolated styles; existing screens and controls are untouched. */
+.aiAssistantEntry{display:block;width:100%;margin-top:10px;background:linear-gradient(110deg,#38bdf8,#7dd3fc);color:#062334;text-align:left}
+.aiAssistantDialog{width:min(560px,calc(100% - 24px));max-height:min(82vh,760px);padding:20px;border:1px solid #31566a;border-radius:22px;background:#0b1d29;color:#f4fbff;box-shadow:0 24px 80px #0009}
+.aiAssistantDialog::backdrop{background:#000a;backdrop-filter:blur(4px)}
+.aiAssistantHeader{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.aiAssistantHeader h2{margin:4px 0 0;font-size:21px}
+.aiAssistantEyebrow{font-size:11px;letter-spacing:2px;color:#7dd3fc;font-weight:800}
+.aiAssistantIntro{color:#bdd0dc;font-size:13px;line-height:1.5}
+.aiAssistantMessages{display:flex;flex-direction:column;gap:10px;min-height:180px;max-height:42vh;overflow:auto;padding:12px 2px}
+.aiMessage{max-width:92%;padding:12px 14px;border-radius:16px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;font-size:14px}
+.aiMessageAssistant{align-self:flex-start;background:#173448;color:#effaff;border-bottom-left-radius:5px}
+.aiMessageUser{align-self:flex-end;background:#38bdf8;color:#062334;border-bottom-right-radius:5px}
+.aiAssistantForm{display:flex;align-items:flex-end;gap:8px}
+.aiAssistantForm textarea{flex:1;min-width:0;min-height:48px;max-height:120px;resize:vertical;margin:0;background:#102b3b;border-color:#426174;color:#fff}
+.aiAssistantForm button{min-height:48px}
+.aiAssistantStatus{display:block;margin-top:10px;color:#9fb8c7;font-size:11px}
+.aiAssistantDialog button:disabled{opacity:.55;cursor:wait}
+@media(max-width:420px){.aiAssistantDialog{padding:15px}.aiAssistantForm{gap:6px}.aiAssistantForm button{padding:12px}}
