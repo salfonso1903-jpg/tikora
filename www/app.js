@@ -301,7 +301,8 @@ async function loadFeed(force=false){
    needsFollowing?client.from("follows").select("following_id").eq("follower_id",user.id):Promise.resolve({data:[],error:null})
   ];
   const feed=$("feed");
-  if(feed)feed.innerHTML='<p class="empty" role="status">Akış yükleniyor…</p>';
+  // Keep the last rendered feed visible while refreshing in the background; only show a loader on first visit.
+  if(feed&&feed.dataset.loaded!=="1")feed.innerHTML='<p class="empty" role="status">Akış yükleniyor…</p>';
   let timeoutId;
   const timeout=new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(new Error("Akış sunucudan zamanında yanıt vermedi. İnternet bağlantını kontrol edip Yeniden dene.")),15000)});
   let results;
