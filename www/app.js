@@ -1578,7 +1578,7 @@ async function startTikoraLive(){
   const prepared=window.tikoraPreparedLiveAuth;
   const usePrepared=!!(prepared&&prepared.userId===host.id&&Date.now()-prepared.createdAt<90000);
   const roomName=usePrepared?prepared.roomName:"tikora-"+host.id.replace(/-/g,"")+"-"+Date.now().toString(36);
-  const tokenPromise=usePrepared?prepared.promise:client.functions.invoke("jaas-token",{body:{roomName,displayName:profile?.display_name||profile?.username||host.user_metadata?.username||"TIKORA kullanıcısı"}});
+  const requestLiveToken=()=>client.functions.invoke("jaas-token",{body:{roomName,displayName:profile?.display_name||profile?.username||host.user_metadata?.username||"TIKORA kullanıcısı"}});const tokenPromise=usePrepared?prepared.promise.then(result=>result?.error?requestLiveToken():result).catch(()=>requestLiveToken()):requestLiveToken();
   window.tikoraPreparedLiveAuth=null;
   const title="TIKORA Canlı";
   // Create the live record first; never open a room that is not registered as live.
