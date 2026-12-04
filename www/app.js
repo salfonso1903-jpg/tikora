@@ -54,7 +54,7 @@ window.addEventListener("unhandledrejection",event=>{
  if(authMessage && !$("auth")?.hidden) authMessage.textContent="Giriş ekranı hatası: "+(reason?.message||String(reason||"Bilinmeyen hata"));
 });
 let user=null,profile=null,activePeer=null,posts=[];
-let userPrefs={archive_ids:[],favorite_ids:[],muted_ids:[],restricted_ids:[],close_friend_ids:[],hide_like_counts:false,notifications_enabled:true,live_notifications_enabled:true,reduce_motion:false,large_text:false,high_contrast:false,data_saver:false,auto_save_media:false,quiet_notifications:false,story_replies:true,allow_tags:'everyone',allow_mentions:'everyone',comment_filter:false,hidden_words:'',language:'tr',daily_limit_minutes:0};
+let userPrefs={archive_ids:[],favorite_ids:[],muted_ids:[],muted_live_user_ids:[],restricted_ids:[],close_friend_ids:[],hide_like_counts:false,notifications_enabled:true,live_notifications_enabled:true,reduce_motion:false,large_text:false,high_contrast:false,data_saver:false,auto_save_media:false,quiet_notifications:false,story_replies:true,allow_tags:'everyone',allow_mentions:'everyone',comment_filter:false,hidden_words:'',language:'tr',daily_limit_minutes:0};
 const loadState={feedPromise:null,videoPromise:null,inboxPromise:null,feedLoadedAt:0,feedCacheKey:"",videoLoadedAt:0,inboxLoadedAt:0};
 window.tikoraFeedMode=window.tikoraFeedMode||"forYou";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1334,13 +1334,36 @@ async function openSettingsItem(id){
 }
 async function loadNotifications(){
  const box=$("notificationList"); if(!box)return;
- const {data,error}=await client.from("notifications").select("id,type,actor_id,reference_id,is_read,created_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(60);
+ const {data,error}=await client.from("notifications").select("id,type,actor_id,reference_id,is_read,created_at,dismissed_at").eq("user_id",user.id).is("dismissed_at",null).order("created_at",{ascending:false}).limit(60);
  if(error){box.innerHTML=`<p>${esc(error.message)}</p>`;return}
  const rows=data||[]; const ids=[...new Set(rows.map(x=>x.actor_id).filter(Boolean))];
  let people=[]; if(ids.length){const r=await client.from("profiles").select("id,username,is_verified").in("id",ids);people=r.data||[]}
  const names=Object.fromEntries(people.map(p=>[p.id,p]));
- box.innerHTML=rows.map(n=>{const actor=names[n.actor_id];const label=n.type==="message"?"sana mesaj gönderdi":n.type==="like"?"gönderini beğendi":n.type==="comment"?"gönderine yorum yaptı":n.type==="follow"?"seni takip etmeye başladı":n.type==="friend_request"?"sana arkadaşlık isteği gönderdi":n.type==="live"?"canlı yayın başlattı":esc(n.type);return `<button class="card notificationItem" data-notice="${n.id}" data-actor="${n.actor_id}" data-type="${n.type}" data-reference="${esc(n.reference_id||"")}"><b>@${esc(actor?.username||"TIKORA")} ${verifiedBadge(actor?.is_verified)}${founderBadge(n.actor_id)}</b> ${label} <small>${new Date(n.created_at).toLocaleString("tr-TR")}</small> ${n.is_read?"":"• Yeni"}</button>`}).join("")||'<p class="empty">Henüz bildirimin yok.</p>';
- box.querySelectorAll("[data-notice]").forEach(b=>b.onclick=async()=>{const {error}=await client.from("notifications").update({is_read:true}).eq("id",b.dataset.notice).eq("user_id",user.id);if(error)safeErr(error);else{refreshNotificationCount();if(b.dataset.type==="message"&&b.dataset.actor)openChat(b.dataset.actor);else if(b.dataset.type==="live"&&b.dataset.reference){openLiveScreen();joinTikoraLive(b.dataset.reference);}else b.classList.add("read")}});
+ box.innerHTML=rows.map(n=>{const actor=names[n.actor_id];const label=n.type==="message"?"sana mesaj gönderdi":n.type==="like"?"gönderini beğendi":n.type==="comment"?"gönderine yorum yaptı":n.type==="follow"?"seni takip etmeye başladı":n.type==="friend_request"?"sana arkadaşlık isteği gönderdi":n.type==="live"?"canlı yayın başlattı":esc(n.type);const live=n.type==="live"&&n.reference_id;return `<div class="card notificationItem" data-notification-row="${n.id}"><button type="button" class="notificationOpen" data-notice-open="${n.id}" data-actor="${esc(n.actor_id||"")}" data-type="${esc(n.type)}" data-reference="${esc(n.reference_id||"")}"><b>@${esc(actor?.username||"TIKORA")} ${verifiedBadge(actor?.is_verified)}${founderBadge(n.actor_id)}</b> ${label} <small>${new Date(n.created_at).toLocaleString("tr-TR")}</small> ${n.is_read?"":"• Yeni"}</button><div class="notificationActions"><button type="button" data-notice-ignore="${n.id}">Görmezden gel</button>${live?`<button type="button" data-notice-mute="${esc(n.actor_id||"")}" data-notice-id="${n.id}">Bu hesabı sustur</button>`:""}</div></div>`}).join("")||'<p class="empty">Henüz bildirimin yok.</p>';
+ box.querySelectorAll("[data-notice-open]").forEach(b=>b.onclick=async()=>{
+  const {error}=await client.from("notifications").update({is_read:true}).eq("id",b.dataset.noticeOpen).eq("user_id",user.id);
+  if(error){safeErr(error);return}
+  refreshNotificationCount();
+  if(b.dataset.type==="message"&&b.dataset.actor)openChat(b.dataset.actor);
+  else if(b.dataset.type==="live"&&b.dataset.reference){try{openLiveScreen();await joinTikoraLive(b.dataset.reference)}catch(e){console.error("Canlı yayın bildirimi açılamadı:",e);toast("Canlı yayına girilemedi: "+(e?.message||"Yayın artık aktif olmayabilir"))}}
+  else b.closest("[data-notification-row]")?.classList.add("read");
+ });
+ box.querySelectorAll("[data-notice-ignore]").forEach(b=>b.onclick=async()=>{
+  b.disabled=true;
+  const {error}=await client.from("notifications").update({is_read:true,dismissed_at:new Date().toISOString()}).eq("id",b.dataset.noticeIgnore).eq("user_id",user.id);
+  if(error){b.disabled=false;safeErr(error);return}
+  b.closest("[data-notification-row]")?.remove();refreshNotificationCount();
+ });
+ box.querySelectorAll("[data-notice-mute]").forEach(b=>b.onclick=async()=>{
+  const actorId=b.dataset.noticeMute;if(!actorId)return;
+  b.disabled=true;
+  const previous=[...(userPrefs.muted_live_user_ids||[])].map(String);
+  userPrefs.muted_live_user_ids=Array.from(new Set(previous.concat(actorId)));
+  if(!await saveUserPrefs()){userPrefs.muted_live_user_ids=previous;b.disabled=false;return}
+  const {error}=await client.from("notifications").update({is_read:true,dismissed_at:new Date().toISOString()}).eq("id",b.dataset.noticeId).eq("user_id",user.id);
+  if(error){safeErr(error);b.disabled=false;return}
+  b.closest("[data-notification-row]")?.remove();refreshNotificationCount();toast("Bu hesabın canlı yayın bildirimleri susturuldu");
+ });
 }
 async function refreshNotificationCount(){
  const [noticeR,requestR]=await Promise.all([client.from("notifications").select("id",{count:"exact",head:true}).eq("user_id",user.id).eq("is_read",false),client.from("friend_requests").select("id",{count:"exact",head:true}).eq("receiver_id",user.id).eq("status","pending")]);
