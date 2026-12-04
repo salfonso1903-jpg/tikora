@@ -1807,3 +1807,20 @@ body.tikora-dark-mode .settingsDetailDialog[open] .settingsDetailBody:has(.accou
   color: #555D6B !important;
   opacity: 1 !important;
 }
+
+/* Targeted readability fix: account type label and statistics in Account Tools. */
+body:not(.tikora-dark-mode) .settingsDetailDialog[open] .settingsDetailBody .accountCenterField>span,
+body:not(.tikora-dark-mode) .settingsDetailDialog[open] .settingsDetailBody .settingsInfo{
+ color:#262626!important;
+ -webkit-text-fill-color:#262626!important;
+ opacity:1!important;
+}
+body.tikora-dark-mode .settingsDetailDialog[open] .settingsDetailBody .accountCenterField>span,
+body.tikora-dark-mode .settingsDetailDialog[open] .settingsDetailBody .settingsInfo{
+ color:#f3f4f6!important;
+ -webkit-text-fill-color:#f3f4f6!important;
+ opacity:1!important;
+}
+.settingsDetailDialog[open] .settingsDetailBody .accountCenterField>span{
+ display:block!important;font-size:14px!important;line-height:1.4!important;
+}
