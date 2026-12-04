@@ -642,11 +642,46 @@ function bindInboxThreadActions(box){
   row.dataset.longPressBound="1";
   let timer=null;
   const cancel=()=>{if(timer!==null){clearTimeout(timer);timer=null}};
-  const runDelete=()=>{row.dataset.longPressTriggered="1";if(navigator.vibrate)navigator.vibrate(25);void clearInboxConversationForMe(row.dataset.peer)};
-  row.addEventListener("pointerdown",event=>{if(event.pointerType==="mouse"&&event.button!==0)return;cancel();timer=setTimeout(()=>{timer=null;runDelete()},550)});
-  ["pointerup","pointerleave","pointercancel"].forEach(type=>row.addEventListener(type,cancel,{passive:true}));
-  row.addEventListener("contextmenu",event=>{event.preventDefault();if(row.dataset.longPressTriggered!=="1")runDelete()});
-  row.addEventListener("click",event=>{if(row.dataset.longPressTriggered==="1"){delete row.dataset.longPressTriggered;event.preventDefault();event.stopImmediatePropagation();return}openChat(row.dataset.peer)});
+  const runDelete=()=>{
+   row.dataset.longPressTriggered="1";
+   if(navigator.vibrate)navigator.vibrate(25);
+   void clearInboxConversationForMe(row.dataset.peer);
+  };
+  row.addEventListener("pointerdown",event=>{
+   if(event.pointerType==="mouse"&&event.button!==0)return;
+   cancel();
+   timer=setTimeout(()=>{timer=null;runDelete()},550);
+  });
+  row.addEventListener("pointerup",event=>{
+   const longPressed=row.dataset.longPressTriggered==="1";
+   cancel();
+   if(longPressed)return;
+   // Android WebView can occasionally lose the synthetic click after a touch.
+   // Open directly on touch pointerup and suppress the duplicate click fallback.
+   if(event.pointerType==="touch"){
+    event.preventDefault();
+    event.stopPropagation();
+    row.dataset.touchOpenedAt=String(Date.now());
+    openChat(row.dataset.peer);
+   }
+  });
+  ["pointerleave","pointercancel"].forEach(type=>row.addEventListener(type,cancel,{passive:true}));
+  row.addEventListener("contextmenu",event=>{
+   event.preventDefault();
+   if(row.dataset.longPressTriggered!=="1")runDelete();
+  });
+  row.addEventListener("click",event=>{
+   if(row.dataset.longPressTriggered==="1"){
+    delete row.dataset.longPressTriggered;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    return;
+   }
+   const lastTouchOpen=Number(row.dataset.touchOpenedAt||0);
+   if(Date.now()-lastTouchOpen<900)return;
+   event.preventDefault();
+   openChat(row.dataset.peer);
+  });
  });
 }
 async function loadInbox(force=false){const box=$("inboxList");if(!box)return;if(!force&&box.dataset.loaded==="1"&&Date.now()-loadState.inboxLoadedAt<20000)return;if(loadState.inboxPromise)return loadState.inboxPromise;loadState.inboxPromise=(async()=>{const {data,error}=await client.from("messages").select("id,sender_id,receiver_id,body,created_at").or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`).order("created_at",{ascending:false}).limit(150);if(error){box.innerHTML=`<p class="empty">Mesajlar yüklenemedi: ${esc(error.message)}</p>`;return}const rawRows=data||[];const [hiddenResult,clearResult]=await Promise.all([client.from("message_hidden_for_user").select("message_id").eq("user_id",user.id),client.from("conversation_clears").select("peer_id,cleared_at").eq("user_id",user.id)]);if(hiddenResult.error||clearResult.error){box.innerHTML="<p class=\"empty\">Mesajlar yüklenemedi.</p>";return}const hiddenIds=new Set((hiddenResult.data||[]).map(x=>x.message_id)),cleared=Object.fromEntries((clearResult.data||[]).map(x=>[x.peer_id,x.cleared_at]));const rows=rawRows.filter(m=>{const peer=m.sender_id===user.id?m.receiver_id:m.sender_id;return !hiddenIds.has(m.id)&&(!cleared[peer]||new Date(m.created_at)>new Date(cleared[peer]))}),ids=[...new Set(rows.map(m=>m.sender_id===user.id?m.receiver_id:m.sender_id))];if(!ids.length){box.innerHTML="<div class='dmEmpty'><div>✉</div><b>Mesajların</b><p>Arkadaşlarına fotoğraf, video ve mesaj gönder.</p></div>";box.dataset.loaded="1";return}const {data:people}=await client.from("profiles").select("id,username,avatar_url").in("id",ids);const peopleById=Object.fromEntries((people||[]).map(p=>[p.id,p]));const latest={};rows.forEach(m=>{const id=m.sender_id===user.id?m.receiver_id:m.sender_id;if(!latest[id])latest[id]=m});box.innerHTML=Object.entries(latest).map(([id,m])=>{const p=peopleById[id]||{},name=p.username||"kullanici",av=p.avatar_url?`<img class="dmAvatar" src="${esc(p.avatar_url)}">`:`<span class="dmAvatar dmInitial">${esc(name[0]?.toUpperCase()||"?")}</span>`;return `<button class="dmThread" data-peer="${id}">${av}<span class="dmThreadText"><b>@${esc(name)} ${founderBadge(id)}</b><small>${esc(m.body||"Medya")}</small></span><time>${new Date(m.created_at).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"})}</time></button>`}).join("");bindInboxThreadActions(box);box.dataset.loaded="1";loadState.inboxLoadedAt=Date.now();})().finally(()=>loadState.inboxPromise=null);return loadState.inboxPromise}
