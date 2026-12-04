@@ -3,6 +3,7 @@ import { App } from "@capacitor/app";
 import { Share } from "@capacitor/share";
 import { Clipboard } from "@capacitor/clipboard";
 import { initializeTikoraAds, updateTikoraAdsForScreen, onTikoraReelCompleted } from "./ads.js";
+import { createGroupChat } from "./group-chat.js";
 const cfg=window.TIKORA_CONFIG||{};
 if(!cfg.supabaseUrl || !cfg.supabaseAnonKey) {
   document.addEventListener("DOMContentLoaded",()=>{const a=document.getElementById("authMsg");if(a)a.textContent="Supabase ayarı bulunamadı. www/config.js dosyasını kontrol edin.";});
@@ -53,12 +54,13 @@ window.addEventListener("unhandledrejection",event=>{
  if(authMessage && !$("auth")?.hidden) authMessage.textContent="Giriş ekranı hatası: "+(reason?.message||String(reason||"Bilinmeyen hata"));
 });
 let user=null,profile=null,activePeer=null,posts=[];
-let userPrefs={archive_ids:[],favorite_ids:[],muted_ids:[],restricted_ids:[],close_friend_ids:[],hide_like_counts:false,notifications_enabled:true,live_notifications_enabled:true,reduce_motion:false,large_text:false,high_contrast:false,data_saver:false,auto_save_media:false,quiet_notifications:false,story_replies:true,allow_tags:'everyone',allow_mentions:'everyone',comment_filter:false,hidden_words:'',language:'tr',daily_limit_minutes:0};
+let userPrefs={archive_ids:[],favorite_ids:[],muted_ids:[],muted_live_user_ids:[],restricted_ids:[],close_friend_ids:[],hide_like_counts:false,notifications_enabled:true,live_notifications_enabled:true,reduce_motion:false,large_text:false,high_contrast:false,data_saver:false,auto_save_media:false,quiet_notifications:false,story_replies:true,allow_tags:'everyone',allow_mentions:'everyone',comment_filter:false,hidden_words:'',language:'tr',daily_limit_minutes:0};
 const loadState={feedPromise:null,videoPromise:null,inboxPromise:null,feedLoadedAt:0,feedCacheKey:"",videoLoadedAt:0,inboxLoadedAt:0};
 window.tikoraFeedMode=window.tikoraFeedMode||"forYou";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function chatBodyHtml(body){const m=String(body||"").match(/^\[TIKORA_MEDIA:(image|video|audio)\](https?:\/\/\S+)$/);if(!m)return esc(body).replace(/\n/g,"<br>");const url=esc(m[2]);return m[1]==="image"?`<img class="dmMedia" src="${url}" alt="Paylaşılan fotoğraf">`:m[1]==="video"?`<video class="dmMedia" controls playsinline src="${url}"></video>`:`<audio controls src="${url}"></audio>`;}
 function toast(s){$("toast").textContent=s;$("toast").style.display="block";setTimeout(()=>$("toast").style.display="none",3000)}
+const tikoraGroupChat = createGroupChat({client,$,esc,toast,getUser:()=>user,showScreen});
 const TIKORA_PUBLIC_URL="tikora://invite";
 async function copyTikoraInviteLink(){
  const value=TIKORA_PUBLIC_URL;
@@ -123,7 +125,7 @@ function showScreen(name,opts={}){
   if(name==="home")loadFeed();
   else if(name==="reels")loadVideos();
   else if(name==="explore"){if($("search"))$("search").value="";if($("searchResults"))$("searchResults").innerHTML="";}
-  else if(name==="messages"&&!opts.skipInbox)loadInbox();
+  else if(name==="messages"&&!opts.skipInbox){tikoraGroupChat.cleanup();loadInbox();tikoraGroupChat.loadGroupInbox();}
   else if(name==="notifications")loadNotifications();
   else if(name==="live"&&!tikoraLiveStarting){preloadTikoraJitsi().catch(error=>console.warn("Canlı yayın servisi önceden yüklenemedi:",error));loadLiveStreams().catch(error=>console.error("Canlı yayın listesi yüklenemedi:",error));}
   else if(name==="profile"&&!opts.skipProfile)loadProfile().catch(error=>{console.error("Profil yüklenemedi:",error);const box=$("myProfile");if(box)box.innerHTML='<div class="profileGridEmpty"><b>Profil yüklenemedi</b><span>Bağlantını kontrol edip profili yeniden aç.</span><button type="button" id="retryProfileLoad">Tekrar dene</button></div>';$("retryProfileLoad")?.addEventListener("click",()=>loadProfile().catch(e=>{console.error(e);toast("Profil yüklenemedi: "+(e?.message||"Bilinmeyen hata"))}))});
@@ -640,15 +642,50 @@ function bindInboxThreadActions(box){
   row.dataset.longPressBound="1";
   let timer=null;
   const cancel=()=>{if(timer!==null){clearTimeout(timer);timer=null}};
-  const runDelete=()=>{row.dataset.longPressTriggered="1";if(navigator.vibrate)navigator.vibrate(25);void clearInboxConversationForMe(row.dataset.peer)};
-  row.addEventListener("pointerdown",event=>{if(event.pointerType==="mouse"&&event.button!==0)return;cancel();timer=setTimeout(()=>{timer=null;runDelete()},550)});
-  ["pointerup","pointerleave","pointercancel"].forEach(type=>row.addEventListener(type,cancel,{passive:true}));
-  row.addEventListener("contextmenu",event=>{event.preventDefault();if(row.dataset.longPressTriggered!=="1")runDelete()});
-  row.addEventListener("click",event=>{if(row.dataset.longPressTriggered==="1"){delete row.dataset.longPressTriggered;event.preventDefault();event.stopImmediatePropagation();return}openChat(row.dataset.peer)});
+  const runDelete=()=>{
+   row.dataset.longPressTriggered="1";
+   if(navigator.vibrate)navigator.vibrate(25);
+   void clearInboxConversationForMe(row.dataset.peer);
+  };
+  row.addEventListener("pointerdown",event=>{
+   if(event.pointerType==="mouse"&&event.button!==0)return;
+   cancel();
+   timer=setTimeout(()=>{timer=null;runDelete()},550);
+  });
+  row.addEventListener("pointerup",event=>{
+   const longPressed=row.dataset.longPressTriggered==="1";
+   cancel();
+   if(longPressed)return;
+   // Android WebView can occasionally lose the synthetic click after a touch.
+   // Open directly on touch pointerup and suppress the duplicate click fallback.
+   if(event.pointerType==="touch"){
+    event.preventDefault();
+    event.stopPropagation();
+    row.dataset.touchOpenedAt=String(Date.now());
+    openChat(row.dataset.peer);
+   }
+  });
+  ["pointerleave","pointercancel"].forEach(type=>row.addEventListener(type,cancel,{passive:true}));
+  row.addEventListener("contextmenu",event=>{
+   event.preventDefault();
+   if(row.dataset.longPressTriggered!=="1")runDelete();
+  });
+  row.addEventListener("click",event=>{
+   if(row.dataset.longPressTriggered==="1"){
+    delete row.dataset.longPressTriggered;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    return;
+   }
+   const lastTouchOpen=Number(row.dataset.touchOpenedAt||0);
+   if(Date.now()-lastTouchOpen<900)return;
+   event.preventDefault();
+   openChat(row.dataset.peer);
+  });
  });
 }
 async function loadInbox(force=false){const box=$("inboxList");if(!box)return;if(!force&&box.dataset.loaded==="1"&&Date.now()-loadState.inboxLoadedAt<20000)return;if(loadState.inboxPromise)return loadState.inboxPromise;loadState.inboxPromise=(async()=>{const {data,error}=await client.from("messages").select("id,sender_id,receiver_id,body,created_at").or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`).order("created_at",{ascending:false}).limit(150);if(error){box.innerHTML=`<p class="empty">Mesajlar yüklenemedi: ${esc(error.message)}</p>`;return}const rawRows=data||[];const [hiddenResult,clearResult]=await Promise.all([client.from("message_hidden_for_user").select("message_id").eq("user_id",user.id),client.from("conversation_clears").select("peer_id,cleared_at").eq("user_id",user.id)]);if(hiddenResult.error||clearResult.error){box.innerHTML="<p class=\"empty\">Mesajlar yüklenemedi.</p>";return}const hiddenIds=new Set((hiddenResult.data||[]).map(x=>x.message_id)),cleared=Object.fromEntries((clearResult.data||[]).map(x=>[x.peer_id,x.cleared_at]));const rows=rawRows.filter(m=>{const peer=m.sender_id===user.id?m.receiver_id:m.sender_id;return !hiddenIds.has(m.id)&&(!cleared[peer]||new Date(m.created_at)>new Date(cleared[peer]))}),ids=[...new Set(rows.map(m=>m.sender_id===user.id?m.receiver_id:m.sender_id))];if(!ids.length){box.innerHTML="<div class='dmEmpty'><div>✉</div><b>Mesajların</b><p>Arkadaşlarına fotoğraf, video ve mesaj gönder.</p></div>";box.dataset.loaded="1";return}const {data:people}=await client.from("profiles").select("id,username,avatar_url").in("id",ids);const peopleById=Object.fromEntries((people||[]).map(p=>[p.id,p]));const latest={};rows.forEach(m=>{const id=m.sender_id===user.id?m.receiver_id:m.sender_id;if(!latest[id])latest[id]=m});box.innerHTML=Object.entries(latest).map(([id,m])=>{const p=peopleById[id]||{},name=p.username||"kullanici",av=p.avatar_url?`<img class="dmAvatar" src="${esc(p.avatar_url)}">`:`<span class="dmAvatar dmInitial">${esc(name[0]?.toUpperCase()||"?")}</span>`;return `<button class="dmThread" data-peer="${id}">${av}<span class="dmThreadText"><b>@${esc(name)} ${founderBadge(id)}</b><small>${esc(m.body||"Medya")}</small></span><time>${new Date(m.created_at).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"})}</time></button>`}).join("");bindInboxThreadActions(box);box.dataset.loaded="1";loadState.inboxLoadedAt=Date.now();})().finally(()=>loadState.inboxPromise=null);return loadState.inboxPromise}
-async function openChat(id){if(!user||!id||id===user.id)return;activePeer=id;showScreen("messages",{skipInbox:true});const box=$("chatArea");if(!box)return;box.innerHTML="<p class='empty'>Sohbet yükleniyor…</p>";const [profileResult,messagesResult]=await Promise.all([client.from("profiles").select("username,avatar_url,is_verified").eq("id",id).maybeSingle(),client.from("messages").select("id,sender_id,receiver_id,body,created_at").or(`and(sender_id.eq.${user.id},receiver_id.eq.${id}),and(sender_id.eq.${id},receiver_id.eq.${user.id})`).order("created_at",{ascending:true}).limit(100)]);const p=profileResult.data,profileError=profileResult.error,rawMessages=messagesResult.data,error=messagesResult.error;if(profileError){box.innerHTML=`<p class='empty'>Kullanıcı bilgisi alınamadı: ${esc(profileError.message)}</p>`;return}if(error){box.innerHTML=`<p class='empty'>Sohbet açılamadı: ${esc(error.message)}</p>`;return}const [hiddenResult,clearResult]=await Promise.all([client.from("message_hidden_for_user").select("message_id").eq("user_id",user.id),client.from("conversation_clears").select("cleared_at").eq("user_id",user.id).eq("peer_id",id).maybeSingle()]);if(hiddenResult.error||clearResult.error){box.innerHTML="<p class=\"empty\">Sohbet bilgileri alınamadı.</p>";return}const hiddenIds=new Set((hiddenResult.data||[]).map(x=>x.message_id)),clearedAt=clearResult.data?.cleared_at;const data=(rawMessages||[]).filter(m=>!hiddenIds.has(m.id)&&(!clearedAt||new Date(m.created_at)>new Date(clearedAt)));const av=p?.avatar_url?`<img class="dmAvatar" src="${esc(p.avatar_url)}">`:`<span class="dmAvatar dmInitial">${esc((p?.username||"?")[0].toUpperCase())}</span>`;const history=(data||[]).map(renderChatMessage).join('');box.innerHTML=`<div class="chatHead dmChatHead"><button id="backInbox" type="button">‹</button>${av}<div><b>@${esc(p?.username||"kullanici")} ${verifiedBadge(p?.is_verified)}${founderBadge(id)}</b><small>TIKORA mesajları</small><button id="clearChatForMe" type="button" class="dmClearChat">Sohbeti temizle</button></div></div><div id="chatHistory" class="dmChatHistory">${history||"<p class='empty'>Henüz mesaj yok. Merhaba de!</p>"}</div><div class="chatComposer dmComposer"><button id="attachChat" type="button" aria-label="Fotoğraf veya video ekle">＋</button><input id="chatFile" type="file" accept="image/*,video/*" hidden><button id="recordVoice" type="button" aria-label="Sesli mesaj kaydet">🎙</button><textarea id="chatText" placeholder="Mesaj..." rows="1"></textarea><button id="sendChat" type="button" aria-label="Gönder">➤</button></div>`;$("backInbox").onclick=()=>{activePeer=null;box.innerHTML="";loadInbox(true)};$("clearChatForMe").onclick=clearChatForMe;$("clearChatForMe").onclick=clearChatForMe;$("sendChat").onclick=sendChat;$("chatText").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendChat()}});$("attachChat").onclick=()=>$("chatFile").click();$("chatFile").onchange=sendChatMedia;$("recordVoice").onclick=recordVoiceMessage;startChatRealtime(id);const hist=$("chatHistory");if(hist)hist.scrollTop=hist.scrollHeight;box.scrollIntoView({behavior:"auto",block:"start"})}
+async function openChat(id){if(!user||!id||id===user.id)return;tikoraGroupChat.cleanup();$("groupInboxList").hidden=true;$("newGroupBtn").hidden=true;$("inboxList").hidden=false;activePeer=id;showScreen("messages",{skipInbox:true});const box=$("chatArea");if(!box)return;box.innerHTML="<p class='empty'>Sohbet yükleniyor…</p>";const [profileResult,messagesResult]=await Promise.all([client.from("profiles").select("username,avatar_url,is_verified").eq("id",id).maybeSingle(),client.from("messages").select("id,sender_id,receiver_id,body,created_at").or(`and(sender_id.eq.${user.id},receiver_id.eq.${id}),and(sender_id.eq.${id},receiver_id.eq.${user.id})`).order("created_at",{ascending:true}).limit(100)]);const p=profileResult.data,profileError=profileResult.error,rawMessages=messagesResult.data,error=messagesResult.error;if(profileError){box.innerHTML=`<p class='empty'>Kullanıcı bilgisi alınamadı: ${esc(profileError.message)}</p>`;return}if(error){box.innerHTML=`<p class='empty'>Sohbet açılamadı: ${esc(error.message)}</p>`;return}const [hiddenResult,clearResult]=await Promise.all([client.from("message_hidden_for_user").select("message_id").eq("user_id",user.id),client.from("conversation_clears").select("cleared_at").eq("user_id",user.id).eq("peer_id",id).maybeSingle()]);if(hiddenResult.error||clearResult.error){box.innerHTML="<p class=\"empty\">Sohbet bilgileri alınamadı.</p>";return}const hiddenIds=new Set((hiddenResult.data||[]).map(x=>x.message_id)),clearedAt=clearResult.data?.cleared_at;const data=(rawMessages||[]).filter(m=>!hiddenIds.has(m.id)&&(!clearedAt||new Date(m.created_at)>new Date(clearedAt)));const av=p?.avatar_url?`<img class="dmAvatar" src="${esc(p.avatar_url)}">`:`<span class="dmAvatar dmInitial">${esc((p?.username||"?")[0].toUpperCase())}</span>`;const history=(data||[]).map(renderChatMessage).join('');box.innerHTML=`<div class="chatHead dmChatHead"><button id="backInbox" type="button">‹</button>${av}<div><b>@${esc(p?.username||"kullanici")} ${verifiedBadge(p?.is_verified)}${founderBadge(id)}</b><small>TIKORA mesajları</small><button id="clearChatForMe" type="button" class="dmClearChat">Sohbeti temizle</button></div></div><div id="chatHistory" class="dmChatHistory">${history||"<p class='empty'>Henüz mesaj yok. Merhaba de!</p>"}</div><div class="chatComposer dmComposer"><button id="attachChat" type="button" aria-label="Fotoğraf veya video ekle">＋</button><input id="chatFile" type="file" accept="image/*,video/*" hidden><button id="recordVoice" type="button" aria-label="Sesli mesaj kaydet">🎙</button><textarea id="chatText" placeholder="Mesaj..." rows="1"></textarea><button id="sendChat" type="button" aria-label="Gönder">➤</button></div>`;$("backInbox").onclick=()=>{activePeer=null;box.innerHTML="";$("groupInboxList").hidden=false;$("newGroupBtn").hidden=false;loadInbox(true);tikoraGroupChat.loadGroupInbox()};$("clearChatForMe").onclick=clearChatForMe;$("clearChatForMe").onclick=clearChatForMe;$("sendChat").onclick=sendChat;$("chatText").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendChat()}});$("attachChat").onclick=()=>$("chatFile").click();$("chatFile").onchange=sendChatMedia;$("recordVoice").onclick=recordVoiceMessage;startChatRealtime(id);const hist=$("chatHistory");if(hist)hist.scrollTop=hist.scrollHeight;box.scrollIntoView({behavior:"auto",block:"start"})}
 
 function renderChatMessage(m){const out=m.sender_id===user.id,unsent=m.body==='Bu mesaj gönderimden geri alındı.';let html='<div class="dmMessageRow '+(out?'outgoing':'incoming')+'" data-message-id="'+m.id+'"><p class="bubble '+(out?'mine':'theirs')+'">'+(unsent?esc(m.body):chatBodyHtml(m.body))+'</p><time>'+new Date(m.created_at).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})+'</time><div class="dmMessageActions"><button type="button" data-message-action="hide" data-message-id="'+m.id+'">Kendim için sil</button>'+(out&&!unsent?'<button type="button" data-message-action="unsend" data-message-id="'+m.id+'">Herkesten geri al</button>':'')+'</div></div>';return html}
 async function chatMessageAction(action,id){if(action==='unsend'&&!confirm('Mesaj iki taraftan geri alınacak. Emin misin?'))return;const {error}=await client.rpc(action==='hide'?'tikora_delete_message_for_me':'tikora_unsend_message',{p_message_id:id});if(error){toast(error.message);return}if(activePeer)await openChat(activePeer);loadInbox(true)}
@@ -1297,13 +1334,36 @@ async function openSettingsItem(id){
 }
 async function loadNotifications(){
  const box=$("notificationList"); if(!box)return;
- const {data,error}=await client.from("notifications").select("id,type,actor_id,reference_id,is_read,created_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(60);
+ const {data,error}=await client.from("notifications").select("id,type,actor_id,reference_id,is_read,created_at,dismissed_at").eq("user_id",user.id).is("dismissed_at",null).order("created_at",{ascending:false}).limit(60);
  if(error){box.innerHTML=`<p>${esc(error.message)}</p>`;return}
  const rows=data||[]; const ids=[...new Set(rows.map(x=>x.actor_id).filter(Boolean))];
  let people=[]; if(ids.length){const r=await client.from("profiles").select("id,username,is_verified").in("id",ids);people=r.data||[]}
  const names=Object.fromEntries(people.map(p=>[p.id,p]));
- box.innerHTML=rows.map(n=>{const actor=names[n.actor_id];const label=n.type==="message"?"sana mesaj gönderdi":n.type==="like"?"gönderini beğendi":n.type==="comment"?"gönderine yorum yaptı":n.type==="follow"?"seni takip etmeye başladı":n.type==="friend_request"?"sana arkadaşlık isteği gönderdi":n.type==="live"?"canlı yayın başlattı":esc(n.type);return `<button class="card notificationItem" data-notice="${n.id}" data-actor="${n.actor_id}" data-type="${n.type}" data-reference="${esc(n.reference_id||"")}"><b>@${esc(actor?.username||"TIKORA")} ${verifiedBadge(actor?.is_verified)}${founderBadge(n.actor_id)}</b> ${label} <small>${new Date(n.created_at).toLocaleString("tr-TR")}</small> ${n.is_read?"":"• Yeni"}</button>`}).join("")||'<p class="empty">Henüz bildirimin yok.</p>';
- box.querySelectorAll("[data-notice]").forEach(b=>b.onclick=async()=>{const {error}=await client.from("notifications").update({is_read:true}).eq("id",b.dataset.notice).eq("user_id",user.id);if(error)safeErr(error);else{refreshNotificationCount();if(b.dataset.type==="message"&&b.dataset.actor)openChat(b.dataset.actor);else if(b.dataset.type==="live"&&b.dataset.reference){openLiveScreen();joinTikoraLive(b.dataset.reference);}else b.classList.add("read")}});
+ box.innerHTML=rows.map(n=>{const actor=names[n.actor_id];const label=n.type==="message"?"sana mesaj gönderdi":n.type==="like"?"gönderini beğendi":n.type==="comment"?"gönderine yorum yaptı":n.type==="follow"?"seni takip etmeye başladı":n.type==="friend_request"?"sana arkadaşlık isteği gönderdi":n.type==="live"?"canlı yayın başlattı":esc(n.type);const live=n.type==="live"&&n.reference_id;return `<div class="card notificationItem" data-notification-row="${n.id}"><button type="button" class="notificationOpen" data-notice-open="${n.id}" data-actor="${esc(n.actor_id||"")}" data-type="${esc(n.type)}" data-reference="${esc(n.reference_id||"")}"><b>@${esc(actor?.username||"TIKORA")} ${verifiedBadge(actor?.is_verified)}${founderBadge(n.actor_id)}</b> ${label} <small>${new Date(n.created_at).toLocaleString("tr-TR")}</small> ${n.is_read?"":"• Yeni"}</button><div class="notificationActions"><button type="button" data-notice-ignore="${n.id}">Görmezden gel</button>${live?`<button type="button" data-notice-mute="${esc(n.actor_id||"")}" data-notice-id="${n.id}">Bu hesabı sustur</button>`:""}</div></div>`}).join("")||'<p class="empty">Henüz bildirimin yok.</p>';
+ box.querySelectorAll("[data-notice-open]").forEach(b=>b.onclick=async()=>{
+  const {error}=await client.from("notifications").update({is_read:true}).eq("id",b.dataset.noticeOpen).eq("user_id",user.id);
+  if(error){safeErr(error);return}
+  refreshNotificationCount();
+  if(b.dataset.type==="message"&&b.dataset.actor)openChat(b.dataset.actor);
+  else if(b.dataset.type==="live"&&b.dataset.reference){try{openLiveScreen();await joinTikoraLive(b.dataset.reference)}catch(e){console.error("Canlı yayın bildirimi açılamadı:",e);toast("Canlı yayına girilemedi: "+(e?.message||"Yayın artık aktif olmayabilir"))}}
+  else b.closest("[data-notification-row]")?.classList.add("read");
+ });
+ box.querySelectorAll("[data-notice-ignore]").forEach(b=>b.onclick=async()=>{
+  b.disabled=true;
+  const {error}=await client.from("notifications").update({is_read:true,dismissed_at:new Date().toISOString()}).eq("id",b.dataset.noticeIgnore).eq("user_id",user.id);
+  if(error){b.disabled=false;safeErr(error);return}
+  b.closest("[data-notification-row]")?.remove();refreshNotificationCount();
+ });
+ box.querySelectorAll("[data-notice-mute]").forEach(b=>b.onclick=async()=>{
+  const actorId=b.dataset.noticeMute;if(!actorId)return;
+  b.disabled=true;
+  const previous=[...(userPrefs.muted_live_user_ids||[])].map(String);
+  userPrefs.muted_live_user_ids=Array.from(new Set(previous.concat(actorId)));
+  if(!await saveUserPrefs()){userPrefs.muted_live_user_ids=previous;b.disabled=false;return}
+  const {error}=await client.from("notifications").update({is_read:true,dismissed_at:new Date().toISOString()}).eq("id",b.dataset.noticeId).eq("user_id",user.id);
+  if(error){safeErr(error);b.disabled=false;return}
+  b.closest("[data-notification-row]")?.remove();refreshNotificationCount();toast("Bu hesabın canlı yayın bildirimleri susturuldu");
+ });
 }
 async function refreshNotificationCount(){
  const [noticeR,requestR]=await Promise.all([client.from("notifications").select("id",{count:"exact",head:true}).eq("user_id",user.id).eq("is_read",false),client.from("friend_requests").select("id",{count:"exact",head:true}).eq("receiver_id",user.id).eq("status","pending")]);

@@ -79,6 +79,8 @@
 
 <section id="messages" class="screen" hidden>
 <h2>Mesajlar</h2>
+<button type="button" id="newGroupBtn" class="newGroupBtn">＋ Yeni grup</button>
+<div id="groupInboxList" class="groupInboxList"></div>
 <div id="inboxList"></div>
 <div id="chatArea"></div>
 </section>
@@ -153,6 +155,15 @@
 <button type="button" data-screen="profile" aria-label="Profil"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></button>
 </nav>
 
+
+<dialog id="groupComposerDialog" class="groupComposerDialog">
+ <div class="groupDialogHead"><h3 id="groupDialogTitle">Yeni grup oluştur</h3><button type="button" id="groupDialogClose" aria-label="Kapat">×</button></div>
+ <label id="groupNameField" class="groupField">Grup adı<input id="groupNameInput" maxlength="60" placeholder="Örn. Arkadaşlar"></label>
+ <label class="groupField">Kullanıcı ara<input id="groupUserSearch" placeholder="Kullanıcı adı yaz…" autocomplete="off"></label>
+ <div id="groupSelectedUsers" class="groupSelectedUsers"></div>
+ <div id="groupUserResults" class="groupUserResults"><p class="groupPickerHint">Üye eklemek için kullanıcı adı ara.</p></div>
+ <button type="button" id="groupSaveBtn" class="groupSaveBtn">Grubu oluştur</button>
+</dialog>
 <dialog id="postDialog">
 <form method="dialog" id="postForm">
 <h2>Yeni gönderi</h2>
