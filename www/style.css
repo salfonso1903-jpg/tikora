@@ -1650,3 +1650,177 @@ body.tikora-live-mode #liveTapToggle{position:fixed!important;inset:0!important;
 body.tikora-live-mode #liveChatFeed{bottom:calc(env(safe-area-inset-bottom) + 180px)!important;z-index:10012!important;}
 body.tikora-live-mode #liveChatComposer{bottom:calc(env(safe-area-inset-bottom) + 18px)!important;z-index:10025!important;}
 body.tikora-live-mode #liveChatComposer.live-chat-above-controls{bottom:calc(env(safe-area-inset-bottom) + var(--tikora-live-actions-offset, 220px))!important;}
+
+
+/* 2026-12 UI readability and viewport-fit fixes (scoped; existing behavior unchanged). */
+/* Account Center: force readable contrast in both light and dark themes. */
+.settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterSection h3,
+.settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterValue b,
+.settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountIdentityRow b{
+  color:#171923!important;opacity:1!important;text-shadow:none!important;
+}
+.settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterValue small,
+.settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterField span,
+.settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterHint,
+.settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountIdentityRow small{
+  color:#555d6b!important;opacity:1!important;
+}
+.settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterField input{
+  color:#171923!important;-webkit-text-fill-color:#171923!important;opacity:1!important;
+}
+.settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterField input::placeholder{
+  color:#687080!important;opacity:1!important;
+}
+body.tikora-dark-mode .settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterSection h3,
+body.tikora-dark-mode .settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterValue b,
+body.tikora-dark-mode .settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountIdentityRow b{
+  color:#f3f4f6!important;opacity:1!important;
+}
+body.tikora-dark-mode .settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterValue small,
+body.tikora-dark-mode .settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterField span,
+body.tikora-dark-mode .settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterHint,
+body.tikora-dark-mode .settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountIdentityRow small{
+  color:#c1c8d2!important;opacity:1!important;
+}
+/* Privacy detail: size the dialog to its controls instead of stretching a blank page. */
+.settingsDetailDialog[open]:has(#detPrivate){
+  height:auto!important;min-height:0!important;max-height:86dvh!important;
+  align-self:center!important;overflow:auto!important;
+}
+.settingsDetailDialog[open] .settingsDetailBody:has(#detPrivate){
+  min-height:0!important;padding-bottom:18px!important;
+}
+.settingsDetailDialog[open] .settingsDetailBody:has(#detPrivate) .prefToggle{
+  min-height:64px!important;margin:0 0 8px!important;
+}
+/* Story picker: let the gallery consume remaining viewport height, including safe areas. */
+.instagramStoryPicker{
+  display:flex!important;flex-direction:column!important;
+  height:100dvh!important;min-height:100dvh!important;
+  padding-bottom:env(safe-area-inset-bottom)!important;
+}
+.instagramStoryPicker .igStoryTop,
+.instagramStoryPicker .igStoryShortcuts,
+.instagramStoryPicker .igGalleryHead,
+.instagramStoryPicker .igGalleryNotice{flex:0 0 auto!important}
+.instagramStoryPicker .igGalleryGrid{
+  flex:1 1 auto!important;min-height:120px!important;max-height:none!important;
+  height:auto!important;overflow:auto!important;align-content:start!important;
+}
+.instagramStoryPicker .igStoryEditor{flex:1 1 auto!important;min-height:0!important;height:auto!important}
+
+
+/* Readability fix: keep Account Center fields legible in the dark theme. */
+.settingsDetailDialog .accountCenterField input,
+.settingsDetailDialog .accountCenterField input:focus,
+.settingsDetailDialog .settingsDetailBody input[type="password"],
+.settingsDetailDialog .settingsDetailBody input[type="email"]{
+ background:#22222B!important;
+ color:#F4F4F6!important;
+ -webkit-text-fill-color:#F4F4F6!important;
+ border:1px solid #454552!important;
+ caret-color:#F4F4F6!important;
+}
+.settingsDetailDialog .accountCenterField input::placeholder,
+.settingsDetailDialog .settingsDetailBody input::placeholder,
+.settingsDetailDialog .settingsDetailBody textarea::placeholder{
+ color:#B8BBC6!important;
+ opacity:1!important;
+}
+.settingsDetailDialog .accountCenterField span,
+.settingsDetailDialog .accountCenterHint,
+.settingsDetailDialog .accountCenterSection h3,
+.settingsDetailDialog .accountCenterValue b{
+ color:#F4F4F6!important;
+}
+.settingsDetailDialog .accountCenterValue small,
+.settingsDetailDialog .accountIdentityRow small{
+ color:#B8BBC6!important;
+}
+@media(prefers-reduced-motion:reduce){
+ .screen{transition:none!important}
+}
+
+
+/* Account Center readability: high-contrast fields on the white settings sheet */
+.accountCenterSection,
+.accountCenterSection h3,
+.accountCenterField,
+.accountCenterField span,
+.accountCenterHint,
+.accountCenterValue,
+.accountCenterValue small,
+.accountCenterValue b,
+.accountCenterStatus {
+  color: #262626 !important;
+}
+.accountCenterField input,
+.accountCenterField textarea,
+.accountCenterSection input,
+.accountCenterSection textarea {
+  background: #ffffff !important;
+  color: #262626 !important;
+  -webkit-text-fill-color: #262626 !important;
+  border: 1px solid #bdbdbd !important;
+  caret-color: #262626 !important;
+}
+.accountCenterField input::placeholder,
+.accountCenterSection input::placeholder,
+.accountCenterSection textarea::placeholder {
+  color: #737373 !important;
+  opacity: 1 !important;
+  -webkit-text-fill-color: #737373 !important;
+}
+.accountCenterField input:focus,
+.accountCenterSection input:focus,
+.accountCenterSection textarea:focus {
+  outline: 2px solid #8b5cf6 !important;
+  outline-offset: 1px !important;
+  border-color: #8b5cf6 !important;
+}
+.accountCenterSection button:disabled {
+  opacity: .65 !important;
+}
+
+
+/* Final scoped Account Center field contrast override (matches the existing dark input surface). */
+.settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterField input,
+.settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterSection input,
+.settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterSection textarea {
+  background-color: #22222B !important;
+  color: #F4F4F6 !important;
+  -webkit-text-fill-color: #F4F4F6 !important;
+  border: 1px solid #555563 !important;
+  caret-color: #F4F4F6 !important;
+  opacity: 1 !important;
+}
+.settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterField input::placeholder,
+.settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterSection input::placeholder,
+.settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterSection textarea::placeholder {
+  color: #B8BBC6 !important;
+  -webkit-text-fill-color: #B8BBC6 !important;
+  opacity: 1 !important;
+}
+.settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterField span,
+.settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterHint,
+.settingsDetailDialog[open] .settingsDetailBody:has(.accountCenterSection) .accountCenterSection h3 {
+  color: #555D6B !important;
+  opacity: 1 !important;
+}
+
+/* Targeted readability fix: account type label and statistics in Account Tools. */
+body:not(.tikora-dark-mode) .settingsDetailDialog[open] .settingsDetailBody .accountCenterField>span,
+body:not(.tikora-dark-mode) .settingsDetailDialog[open] .settingsDetailBody .settingsInfo{
+ color:#262626!important;
+ -webkit-text-fill-color:#262626!important;
+ opacity:1!important;
+}
+body.tikora-dark-mode .settingsDetailDialog[open] .settingsDetailBody .accountCenterField>span,
+body.tikora-dark-mode .settingsDetailDialog[open] .settingsDetailBody .settingsInfo{
+ color:#f3f4f6!important;
+ -webkit-text-fill-color:#f3f4f6!important;
+ opacity:1!important;
+}
+.settingsDetailDialog[open] .settingsDetailBody .accountCenterField>span{
+ display:block!important;font-size:14px!important;line-height:1.4!important;
+}
