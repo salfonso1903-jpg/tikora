@@ -1688,3 +1688,12 @@ body.tikora-live-mode #liveChatComposer.live-chat-above-controls{bottom:calc(env
 .groupUserResult>span:last-child{color:#0877a7;font-size:12px}
 .groupUserResult .groupAvatar{width:36px;height:36px;flex-basis:36px;font-size:18px}
 .groupSaveBtn{width:100%;margin-top:14px;padding:12px;border-radius:10px;background:#38bdf8;color:#052116;font-weight:800}
+
+.notificationItem{padding:12px 8px!important}
+.notificationOpen{display:block!important;width:100%!important;padding:4px 0 10px!important;text-align:left!important;background:transparent!important;border:0!important;border-radius:0!important;color:inherit!important}
+.notificationOpen b{color:inherit!important}
+.notificationOpen small{display:block!important;color:#737373!important;margin-top:5px!important}
+.notificationActions{display:flex!important;flex-wrap:wrap!important;gap:8px!important}
+.notificationActions button{padding:7px 11px!important;border:1px solid #d8dce2!important;border-radius:8px!important;background:#f7f8fa!important;color:#343a40!important;font-size:12px!important}
+body.tikora-dark-mode .notificationOpen small{color:#aeb7c4!important}
+body.tikora-dark-mode .notificationActions button{background:#242a33!important;color:#e7ebf0!important;border-color:#414a57!important}
