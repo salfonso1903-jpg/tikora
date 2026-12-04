@@ -463,7 +463,7 @@ async function loadSettings(){
 }
 async function loadProfile(){
  if(!user?.id){toast("Profil için oturum bilgisi bulunamadı.");return}
- const profileBox=$("myProfile");if(profileBox)profileBox.innerHTML='<div class="profileGridEmpty"><b>Profil yükleniyor…</b></div>';
+ const profileBox=$("myProfile");if(profileBox&&profileBox.dataset.loaded!=="1")profileBox.innerHTML='<div class="profileGridEmpty"><b>Profil yükleniyor…</b></div>';
  const [profileR,followersR,followingR,mineR]=await Promise.all([
   client.from("profiles").select("*").eq("id",user.id).maybeSingle(),
   client.from("follows").select("follower_id",{count:"exact",head:true}).eq("following_id",user.id),
@@ -500,7 +500,7 @@ async function loadProfile(){
  $("profilePostsStat").onclick=()=>{renderProfileGrid("grid");$("ownPosts")?.scrollIntoView({behavior:"smooth",block:"start"})};
  $("profileFollowersStat").onclick=()=>showProfilePeople("followers");
  $("profileFollowingStat").onclick=()=>showProfilePeople("following");
- window.tikoraProfilePosts=visibleOwnRows;window.tikoraProfileReposts=[];window.tikoraProfileTagged=[];
+ window.tikoraProfilePosts=visibleOwnRows;window.tikoraProfileReposts=[];window.tikoraProfileTagged=[];if(profileBox)profileBox.dataset.loaded="1";
  document.querySelectorAll("[data-profile-tab]").forEach(b=>{b.type="button";b.onclick=()=>{const tab=b.dataset.profileTab;if(tab==="reposts"||tab==="tagged")loadProfileExtraTabs().then(()=>renderProfileGrid(tab));else renderProfileGrid(tab)}});
  renderProfileGrid("grid");
  if(mineR.error){$("ownPosts").innerHTML='<div class="profileGridEmpty">Gönderiler yüklenemedi: '+esc(mineR.error.message)+'</div>';return}
