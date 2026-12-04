@@ -484,7 +484,7 @@ async function loadSettings(){
 }
 async function loadProfile(){
  if(!user?.id){toast("Profil için oturum bilgisi bulunamadı.");return}
- const profileBox=$("myProfile");if(profileBox)profileBox.innerHTML='<div class="profileGridEmpty"><b>Profil yükleniyor…</b></div>';
+ const profileBox=$("myProfile");if(profileBox&&!profileBox.querySelector(".instagramProfile"))profileBox.innerHTML='<div class="profileGridEmpty"><b>Profil yükleniyor…</b></div>';
  const [profileR,mineR]=await Promise.all([
   client.from("profiles").select("*").eq("id",user.id).maybeSingle(),
   client.from("posts").select("id,user_id,media_url,media_type,caption,created_at").eq("user_id",user.id).order("created_at",{ascending:false})
