@@ -1751,6 +1751,13 @@ function mountTikoraJitsi(roomName,isHost,jwt,appId,isGuest=false){
  });
 }
 async function joinTikoraLive(id){
+ // Start downloading the Jitsi iframe API immediately, while the live record
+ // is being checked. Previously this download could begin only after the
+ // record lookup and JaaS token request had both finished.
+ const jitsiReady=preloadTikoraJitsi().catch(error=>{
+  console.warn("Jitsi erken yükleme başarısız; oda kurulurken yeniden denenecek:",error);
+  return false;
+ });
  const q=await client.from("live_streams").select("id,title,stream_url,status,user_id").eq("id",id).eq("status","live").maybeSingle();
  if(q.error||!q.data){toast("Bu yayın artık aktif değil");loadLiveStreams();return}
  const status=$("liveStatus");if(status)status.textContent="Canlı yayına bağlanılıyor…";
@@ -1758,7 +1765,10 @@ async function joinTikoraLive(id){
  client.from("live_viewers").insert({live_id:id,user_id:user.id}).then(({error})=>{
   if(error&&!String(error.code||"").includes("23505"))console.warn("İzleyici kaydı:",error.message);
  }).catch(error=>console.warn("İzleyici kaydı gönderilemedi:",error));
- const tokenResult=await client.functions.invoke("jaas-token",{body:{roomName:q.data.stream_url,displayName:profile?.display_name||profile?.username||"TIKORA kullanıcısı"}});
+ const [tokenResult]=await Promise.all([
+  client.functions.invoke("jaas-token",{body:{roomName:q.data.stream_url,displayName:profile?.display_name||profile?.username||"TIKORA kullanıcısı"}}),
+  jitsiReady
+ ]);
  if(tokenResult.error||!tokenResult.data?.token||!tokenResult.data?.appId){if(status)status.textContent="Yayına katılınamadı: "+(tokenResult.data?.error||tokenResult.error?.message||"Yetki alınamadı");return}
  tikoraLiveRecord=q.data;
  if(status)status.textContent="Şu an "+(q.data.title||"canlı yayın")+" izliyorsun.";
