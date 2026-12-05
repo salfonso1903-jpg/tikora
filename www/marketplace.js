@@ -21,6 +21,7 @@ export function initTikoraMarket(client, { getUser, navigate }) {
   const money = (minor, currency="TRY") => new Intl.NumberFormat("tr-TR",{style:"currency",currency}).format((Number(minor)||0)/100);
   const statusText = {payment_pending:"Ödeme bekliyor",paid:"Ödendi",processing:"Hazırlanıyor",shipped:"Kargoya verildi",delivered:"Teslim edildi",cancelled:"İptal edildi",refunded:"İade edildi"};
   let tab="discover", products=[], cart=[], favorites=new Set(), store=null, busy=false;
+  let productsLoadedAt=0, productsPromise=null;
   const userId=()=>getUser()?.id;
   const msg=(text)=>{const el=screen.querySelector("[data-market-status]");if(el)el.textContent=text;else alert(text);};
   const call=async(query)=>{const {data,error}=await query;if(error)throw error;return data;};
@@ -40,14 +41,23 @@ export function initTikoraMarket(client, { getUser, navigate }) {
       <p class="marketLegal">TIKORA Market'te bu sürümde sipariş kaydı ve stok takibi bulunur. Çevrimiçi kart tahsilatı ve otomatik kargo entegrasyonu henüz etkin değildir; ödeme yapılmış gibi gösterilmez.</p>`;
     screen.querySelectorAll("[data-market-tab]").forEach(b=>b.addEventListener("click",()=>{tab=b.dataset.marketTab;renderTab().catch(e=>msg(e.message||"Market yüklenemedi"));}));
   }
-  async function loadProducts() {
-    products = await call(client.from("marketplace_products").select("*,marketplace_stores!marketplace_products_store_id_fkey(store_name)").eq("is_active",true).order("created_at",{ascending:false}).limit(60));
-    const ids=products.map(p=>p.id);
-    favorites=new Set();
-    if(ids.length){const fav=await call(client.from("marketplace_favorites").select("product_id").eq("user_id",userId()).in("product_id",ids));fav.forEach(x=>favorites.add(x.product_id));}
-    const cartRows=await call(client.from("marketplace_cart_items").select("product_id,quantity").eq("user_id",userId()));
-    cart=cartRows;
-    updateCartCount();
+  async function loadProducts(force=false) {
+    if(!force&&productsLoadedAt&&Date.now()-productsLoadedAt<12000)return;
+    if(productsPromise)return productsPromise;
+    productsPromise=(async()=>{
+      const nextProducts=await call(client.from("marketplace_products").select("*,marketplace_stores!marketplace_products_store_id_fkey(store_name)").eq("is_active",true).order("created_at",{ascending:false}).limit(60));
+      const ids=nextProducts.map(p=>p.id);
+      const [favRows,cartRows]=await Promise.all([
+        ids.length?call(client.from("marketplace_favorites").select("product_id").eq("user_id",userId()).in("product_id",ids)):Promise.resolve([]),
+        call(client.from("marketplace_cart_items").select("product_id,quantity").eq("user_id",userId()))
+      ]);
+      products=nextProducts;
+      favorites=new Set(favRows.map(x=>x.product_id));
+      cart=cartRows;
+      productsLoadedAt=Date.now();
+      updateCartCount();
+    })().finally(()=>{productsPromise=null;});
+    return productsPromise;
   }
   function updateCartCount(){const n=cart.reduce((s,x)=>s+Number(x.quantity||0),0);const el=screen.querySelector("[data-cart-count]");if(el)el.textContent=String(n);}
   function productCard(p) {
