@@ -1541,13 +1541,17 @@ async function startTikoraLive(){
   // but never mount the room until the database confirms the live record.
   console.info("TIKORA LIVE: preparing record and room token in parallel", {user_id:host.id,roomName});
   if(status)status.textContent="Canlı yayın hazırlanıyor…";
-  const [ins,tokenResult]=await Promise.all([
+  const [recordOutcome,tokenOutcome]=await Promise.allSettled([
    client.from("live_streams").insert({user_id:host.id,title,stream_url:roomName,status:"live",started_at:new Date().toISOString()}).select("id,title,stream_url,status,user_id").single(),
    client.functions.invoke("jaas-token",{body:{roomName,displayName:profile?.display_name||profile?.username||host.user_metadata?.username||"TIKORA kullanıcısı"}})
   ]);
+  if(recordOutcome.status==="rejected")throw new Error("Yayın kaydı oluşturulamadı: "+(recordOutcome.reason?.message||"Sunucuya ulaşılamadı"));
+  const ins=recordOutcome.value;
   if(ins.error)throw new Error("Yayın kaydı oluşturulamadı: "+ins.error.message);
   tikoraLiveRecord=ins.data;
   console.info("TIKORA LIVE: live record confirmed", {liveId:ins.data?.id});
+  if(tokenOutcome.status==="rejected")throw new Error("Canlı yayın yetkisi alınamadı: "+(tokenOutcome.reason?.message||"Sunucuya ulaşılamadı"));
+  const tokenResult=tokenOutcome.value;
   if(tokenResult.error){console.error("TIKORA LIVE: jaas-token request failed",tokenResult.error);throw new Error(tokenResult.data?.error||tokenResult.error.message||"Canlı yayın yetkisi alınamadı")}
   console.info("TIKORA LIVE: jaas-token response received", {hasToken:!!tokenResult.data?.token,hasAppId:!!tokenResult.data?.appId});
   if(!tokenResult.data?.token||!tokenResult.data?.appId)throw new Error(tokenResult.data?.error||"JaaS yetkilendirme yanıtı eksik");
