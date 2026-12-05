@@ -24,18 +24,20 @@ document.querySelectorAll('#nav [data-screen]').forEach(button=>{
  button.addEventListener('click',event=>{
   event.preventDefault();event.stopImmediatePropagation();
   const name=button.dataset.screen;
-  const app=document.getElementById('app'),nav=document.getElementById('nav');
-  if(app){app.hidden=false;app.style.display='block';}
-  if(nav){nav.hidden=false;nav.style.display='flex';}
-  document.querySelectorAll('main .screen').forEach(screen=>{
-   const active=screen.id===name;screen.hidden=!active;
-   screen.style.display=active?'block':'none';
-  });
-  document.body.classList.toggle('screen-home',name==='home');
-  document.body.classList.toggle('screen-profile',name==='profile');
-  document.querySelectorAll('#nav button').forEach(item=>item.classList.toggle('active',item===button));
-  window.tikoraCurrentScreen=name;
-  try{showScreen(name)}catch(error){console.error('Ekran geçişi hatası:',error)}
+  try{showScreen(name)}catch(error){
+   console.error('Ekran geçişi hatası:',error);
+   const app=document.getElementById('app'),nav=document.getElementById('nav');
+   if(app){app.hidden=false;app.style.display='block';}
+   if(nav){nav.hidden=false;nav.style.display='flex';}
+   document.querySelectorAll('main .screen').forEach(screen=>{
+    const active=screen.id===name;screen.hidden=!active;
+    screen.style.display=active?'block':'none';
+   });
+   document.body.classList.toggle('screen-home',name==='home');
+   document.body.classList.toggle('screen-profile',name==='profile');
+   document.querySelectorAll('#nav button').forEach(item=>item.classList.toggle('active',item===button));
+   window.tikoraCurrentScreen=name;
+  }
  },{capture:true});
 });
 // Bind login immediately after the Supabase client and DOM helpers are ready.
@@ -725,6 +727,8 @@ async function addStory(){
  storyLiveButton.type="button";
  storyLiveButton.setAttribute("aria-label","Canlı yayını başlat");
  storyLiveButton.style.touchAction="manipulation";
+ // Warm the Live engine at the first touch so the user does not wait after confirming.
+ storyLiveButton.addEventListener("pointerdown",()=>{preloadTikoraJitsi().catch(error=>console.warn("Canlı yayın servisi ön yüklenemedi:",error))},{passive:true});
  // Android WebView can miss a synthesized click on buttons inside a native-backed dialog.
  // Start on the first completed touch/pointer gesture; the handler lock prevents duplicates.
  storyLiveButton.addEventListener("pointerup",handleTikoraStoryLiveTap,{capture:true});
@@ -1533,15 +1537,17 @@ async function startTikoraLive(){
   preloadTikoraJitsi().catch(error=>console.warn("Jitsi ön yüklemesi başarısız; normal bağlantı denenecek:",error));
   const roomName="tikora-"+host.id.replace(/-/g,"")+"-"+Date.now().toString(36);
   const title="TIKORA Canlı";
-  // Create the live record first; never open a room that is not registered as live.
-  console.info("TIKORA LIVE: sending live_streams insert", {user_id:host.id,roomName});
-  const ins=await client.from("live_streams").insert({user_id:host.id,title,stream_url:roomName,status:"live",started_at:new Date().toISOString()}).select("id,title,stream_url,status,user_id").single();
+  // The live record and signed room token are independent. Request them together,
+  // but never mount the room until the database confirms the live record.
+  console.info("TIKORA LIVE: preparing record and room token in parallel", {user_id:host.id,roomName});
+  if(status)status.textContent="Canlı yayın hazırlanıyor…";
+  const [ins,tokenResult]=await Promise.all([
+   client.from("live_streams").insert({user_id:host.id,title,stream_url:roomName,status:"live",started_at:new Date().toISOString()}).select("id,title,stream_url,status,user_id").single(),
+   client.functions.invoke("jaas-token",{body:{roomName,displayName:profile?.display_name||profile?.username||host.user_metadata?.username||"TIKORA kullanıcısı"}})
+  ]);
   if(ins.error)throw new Error("Yayın kaydı oluşturulamadı: "+ins.error.message);
   tikoraLiveRecord=ins.data;
-  console.info("TIKORA LIVE: live_streams insert succeeded", {liveId:ins.data?.id});
-  if(status)status.textContent="JaaS yayın yetkisi alınıyor…";
-  console.info("TIKORA LIVE: invoking jaas-token", {roomName});
-  const tokenResult=await client.functions.invoke("jaas-token",{body:{roomName,displayName:profile?.display_name||profile?.username||host.user_metadata?.username||"TIKORA kullanıcısı"}});
+  console.info("TIKORA LIVE: live record confirmed", {liveId:ins.data?.id});
   if(tokenResult.error){console.error("TIKORA LIVE: jaas-token request failed",tokenResult.error);throw new Error(tokenResult.data?.error||tokenResult.error.message||"Canlı yayın yetkisi alınamadı")}
   console.info("TIKORA LIVE: jaas-token response received", {hasToken:!!tokenResult.data?.token,hasAppId:!!tokenResult.data?.appId});
   if(!tokenResult.data?.token||!tokenResult.data?.appId)throw new Error(tokenResult.data?.error||"JaaS yetkilendirme yanıtı eksik");
@@ -1687,10 +1693,13 @@ function mountTikoraJitsi(roomName,isHost,jwt,appId,isGuest=false){
 async function joinTikoraLive(id){
  const q=await client.from("live_streams").select("id,title,stream_url,status,user_id").eq("id",id).eq("status","live").maybeSingle();
  if(q.error||!q.data){toast("Bu yayın artık aktif değil");loadLiveStreams();return}
- const ins=await client.from("live_viewers").insert({live_id:id,user_id:user.id});
+ tikoraLiveRecord=q.data;const status=$("liveStatus");if(status)status.textContent="Canlı yayına bağlanılıyor…";
+ // Viewer analytics and room authorization are independent network requests.
+ const [ins,tokenResult]=await Promise.all([
+  client.from("live_viewers").insert({live_id:id,user_id:user.id}),
+  client.functions.invoke("jaas-token",{body:{roomName:q.data.stream_url,displayName:profile?.display_name||profile?.username||"TIKORA kullanıcısı"}})
+ ]);
  if(ins.error&&!String(ins.error.code||"").includes("23505"))console.warn("İzleyici kaydı:",ins.error.message);
- tikoraLiveRecord=q.data;const status=$("liveStatus");if(status)status.textContent="Canlı yayın yetkisi alınıyor…";
- const tokenResult=await client.functions.invoke("jaas-token",{body:{roomName:q.data.stream_url,displayName:profile?.display_name||profile?.username||"TIKORA kullanıcısı"}});
  if(tokenResult.error||!tokenResult.data?.token||!tokenResult.data?.appId){if(status)status.textContent="Yayına katılınamadı: "+(tokenResult.data?.error||tokenResult.error?.message||"Yetki alınamadı");return}
  if(status)status.textContent="Şu an "+(q.data.title||"canlı yayın")+" izliyorsun.";
  $("liveActions").innerHTML='<button type="button" class="liveControlBtn" data-live-command="toggleAudio">🎙 Mikrofon</button><button type="button" class="liveControlBtn" data-live-command="toggleVideo">📷 Kamera</button><button type="button" class="liveControlBtn" id="liveChatMuteBtn" aria-label="Sohbeti sustur">🔕 Sohbeti sustur</button><button type="button" class="liveControlBtn" data-live-command="toggleTileView">▦ Katılımcılar</button><button type="button" class="liveControlBtn" id="liveGuestRequestBtn">＋ Konuk olma isteği gönder</button><button type="button" id="liveLeaveBtn" class="secondary liveEndControl">Yayından ayrıl</button>';
