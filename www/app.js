@@ -1579,6 +1579,30 @@ function ensureTikoraLiveDom(){
  return {screen,status,actions,room,list,chatFeed,chatComposer};
 }
 let tikoraLiveStarting=false;
+// Warm the host camera while the live record and JaaS token are requested.
+// The temporary stream is always released before Jitsi opens its own camera.
+async function warmTikoraLiveCamera(){
+ if(!navigator.mediaDevices?.getUserMedia)return false;
+ let request;
+ try{
+  request=navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"user"},width:{ideal:320},height:{ideal:240}}});
+  const stream=await Promise.race([request,new Promise(resolve=>setTimeout(()=>resolve(null),1400))]);
+  if(!stream){
+   request.then(lateStream=>lateStream.getTracks().forEach(track=>track.stop())).catch(()=>{});
+   return false;
+  }
+  window.tikoraLiveCameraWarmupStream=stream;
+  return true;
+ }catch(error){
+  console.warn("Canlı yayın kamera ön hazırlığı atlandı; Jitsi normal şekilde deneyecek:",error);
+  return false;
+ }
+}
+function releaseTikoraLiveCameraWarmup(){
+ const stream=window.tikoraLiveCameraWarmupStream;
+ window.tikoraLiveCameraWarmupStream=null;
+ if(stream)stream.getTracks().forEach(track=>{try{track.stop()}catch{}});
+}
 function prepareTikoraLiveScreen(){
  const liveDom=ensureTikoraLiveDom();
  if(window.tikoraCurrentScreen!=="live")showScreen("live");
@@ -1615,7 +1639,9 @@ async function startTikoraLive(){
   if(liveNav){liveNav.hidden=true;liveNav.style.setProperty("display","none","important");}
   if(status){status.hidden=true;status.textContent="";}
 
-  // Download Jitsi while the existing secure record/token setup is running.
+  // Start camera permission/device warm-up and Jitsi download before waiting
+  // for Supabase/JaaS. This overlaps camera startup with server preparation.
+  const cameraWarmup=warmTikoraLiveCamera();
   preloadTikoraJitsi().catch(error=>console.warn("Jitsi ön yüklemesi başarısız; normal bağlantı denenecek:",error));
   const roomName="tikora-"+host.id.replace(/-/g,"")+"-"+Date.now().toString(36);
   const title="TIKORA Canlı";
@@ -1641,6 +1667,9 @@ async function startTikoraLive(){
   // Keep an explicit end control available even while the Jitsi pre-join
   // screen is waiting for the host to press "Join meeting".
   if(actions)actions.innerHTML='<button type="button" class="liveControlBtn" data-live-command="toggleAudio" aria-label="Mikrofonu aç veya kapat">🎙 Mikrofon</button><button type="button" class="liveControlBtn" data-live-command="toggleVideo" aria-label="Kamerayı aç veya kapat">📷 Kamera</button><button type="button" class="liveControlBtn" id="liveCameraFlipBtn" aria-label="Kamerayı çevir">🔄 Kamerayı çevir</button><button type="button" class="liveControlBtn" id="liveChatMuteBtn" aria-label="Sohbeti sustur">🔕 Sohbeti sustur</button><button type="button" class="liveControlBtn" data-live-command="toggleTileView" aria-label="Katılımcıları göster">▦ Katılımcılar</button><button type="button" class="liveControlBtn liveInviteBtn" id="liveInviteBtn" aria-label="Arkadaş davet et">＋ Arkadaş davet et</button><button type="button" class="liveControlBtn" id="liveGuestInviteBtn">＋ Konuk davet et</button><div id="liveGuestList"></div><button type="button" id="liveEndBtn" class="secondary liveEndControl">Yayını bitir</button>';
+  // Do not let the preflight stream compete with Jitsi for the camera.
+  await cameraWarmup;
+  releaseTikoraLiveCameraWarmup();
   await mountTikoraJitsi(roomName,true,tokenResult.data.token,tokenResult.data.appId);
   await loadTikoraLiveMarket(ins.data.id,true).catch(error=>console.warn("Canlı Market ürünleri yüklenemedi",error));
   startTikoraGuestPolling();
