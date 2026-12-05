@@ -1650,3 +1650,180 @@ body.tikora-live-mode #liveTapToggle{position:fixed!important;inset:0!important;
 body.tikora-live-mode #liveChatFeed{bottom:calc(env(safe-area-inset-bottom) + 180px)!important;z-index:10012!important;}
 body.tikora-live-mode #liveChatComposer{bottom:calc(env(safe-area-inset-bottom) + 18px)!important;z-index:10025!important;}
 body.tikora-live-mode #liveChatComposer.live-chat-above-controls{bottom:calc(env(safe-area-inset-bottom) + var(--tikora-live-actions-offset, 220px))!important;}
+
+/* TIKORA creator analytics — isolated styles; existing screens remain unchanged */
+.creatorAnalyticsLaunch{grid-column:1/-1!important;width:100%!important;margin-top:2px!important;background:#e8f5ff!important;color:#075985!important;border:1px solid #bae6fd!important;border-radius:9px!important;padding:11px 12px!important;font-size:14px!important;font-weight:700!important}
+.creatorAnalyticsDialog{width:min(94vw,560px)!important;max-width:560px!important;max-height:88dvh!important;overflow:auto!important;padding:18px!important;background:#fff!important;color:#171717!important;border:1px solid #e5e7eb!important;border-radius:18px!important}
+.creatorAnalyticsDialog::backdrop{background:#0008!important}
+.creatorAnalyticsHeader{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;border-bottom:1px solid #eee!important;padding-bottom:12px!important}
+.creatorAnalyticsEyebrow{font-size:10px!important;letter-spacing:1.4px!important;font-weight:800!important;color:#0284c7!important}
+.creatorAnalyticsHeader h2{margin:4px 0 0!important;font-size:21px!important;color:#171717!important}
+.creatorAnalyticsClose{background:transparent!important;color:#333!important;font-size:27px!important;padding:2px 8px!important}
+.creatorAnalyticsToolbar{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;padding:14px 0!important;color:#333!important;font-size:14px!important}
+#creatorAnalyticsPeriod{max-width:170px!important;border:1px solid #ddd!important;border-radius:9px!important;background:#fff!important;color:#171717!important;padding:9px 12px!important;font-size:14px!important}
+.creatorAnalyticsStatus{margin:0 0 12px!important;color:#666!important;font-size:12px!important}
+.creatorAnalyticsMetrics{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+.creatorAnalyticsMetric{min-width:0!important;display:flex!important;flex-direction:column!important;gap:5px!important;padding:14px!important;border:1px solid #e5e7eb!important;border-radius:13px!important;background:#f8fafc!important;color:#475569!important}
+.creatorAnalyticsMetric span{font-size:12px!important}
+.creatorAnalyticsMetric strong{font-size:25px!important;line-height:1.1!important;color:#0f172a!important}
+.creatorAnalyticsMetric small{font-size:11px!important;color:#64748b!important}
+.creatorAnalyticsSectionTitle{margin:20px 0 9px!important;font-size:16px!important;color:#171717!important}
+.creatorAnalyticsPostList{display:flex!important;flex-direction:column!important;gap:8px!important}
+.creatorAnalyticsPost{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:5px 10px!important;padding:11px 12px!important;border:1px solid #eee!important;border-radius:10px!important;background:#fff!important}
+.creatorAnalyticsPost p{grid-column:1/-1!important;margin:0!important;overflow-wrap:anywhere!important;color:#222!important;font-size:13px!important}
+.creatorAnalyticsPost time{font-size:11px!important;color:#777!important}
+.creatorAnalyticsPost span{font-size:11px!important;color:#334155!important;text-align:right!important}
+.creatorAnalyticsEmpty,.creatorAnalyticsFootnote{font-size:12px!important;line-height:1.5!important;color:#666!important}
+.creatorAnalyticsFootnote{margin:16px 0 0!important;padding-top:12px!important;border-top:1px solid #eee!important}
+.creatorAnalyticsError{display:block!important;color:#b91c1c!important;overflow-wrap:anywhere!important}
+@media(max-width:360px){.creatorAnalyticsDialog{padding:13px!important}.creatorAnalyticsMetric{padding:11px!important}.creatorAnalyticsMetric strong{font-size:22px!important}}
+
+/* TIKORA security and moderation center — isolated additive styles */
+.securityCenterGroup{margin-top:12px!important;border:1px solid #dbeafe!important;border-radius:13px!important;padding:10px!important;background:#f8fbff!important}
+.securityCenterGroup h3{color:#17446b!important}
+.securityCenterSettingsRow{width:100%!important;display:flex!important;align-items:center!important;gap:10px!important;text-align:left!important}
+.securityCenterReportButton{border:1px solid #fecaca!important;border-radius:9px!important;background:#fff7f7!important;color:#991b1b!important;padding:9px 12px!important;font-size:13px!important;font-weight:700!important}
+.tikoraSecurityDialog{width:min(92vw,480px)!important;max-width:480px!important;max-height:88dvh!important;overflow:auto!important;padding:18px!important;border:1px solid #dbe3ec!important;border-radius:16px!important;background:#fff!important;color:#172033!important}
+.tikoraSecurityDialog::backdrop{background:#0008!important}
+.tikoraSecurityDialog h2{margin:0 0 8px!important;font-size:20px!important;color:#172033!important}
+.tikoraSecurityDialog p{font-size:13px!important;line-height:1.5!important;color:#526174!important}
+.securityCenterSelect,.securityCenterDetails{display:block!important;width:100%!important;box-sizing:border-box!important;margin:10px 0!important;padding:11px!important;border:1px solid #cbd5e1!important;border-radius:9px!important;background:#fff!important;color:#172033!important;font:inherit!important}
+.securityCenterDetails{resize:vertical!important;min-height:90px!important}
+.securityCenterActions{display:flex!important;justify-content:flex-end!important;gap:8px!important;flex-wrap:wrap!important;margin-top:12px!important}
+.securityCenterPrimary{background:#145da0!important;color:#fff!important;border:0!important;border-radius:9px!important;padding:10px 14px!important;font-weight:700!important}
+.securityCenterStatus{min-height:18px!important;overflow-wrap:anywhere!important}
+.securityCenterLinkList{display:flex!important;flex-direction:column!important;gap:7px!important;margin:14px 0!important}
+.securityCenterLink{width:100%!important;text-align:left!important;border:1px solid #e2e8f0!important;border-radius:9px!important;padding:11px 12px!important;background:#f8fafc!important;color:#172033!important;font-size:14px!important}
+
+/* TIKORA advanced notifications — isolated styles */
+.advancedNoticeToolbar{display:flex!important;flex-direction:column!important;gap:10px!important;margin:10px 0 14px!important;padding:12px!important;border:1px solid #e2e8f0!important;border-radius:13px!important;background:#f8fafc!important}
+.advancedNoticeFilters{display:flex!important;gap:7px!important;overflow-x:auto!important;padding-bottom:3px!important}
+.advancedNoticeFilter,.advancedNoticeUnread,.advancedNoticeReadAll,.advancedNoticePreferences{flex:0 0 auto!important;border:1px solid #d7e0ea!important;border-radius:20px!important;padding:8px 11px!important;background:#fff!important;color:#263445!important;font-size:12px!important;font-weight:600!important}
+.advancedNoticeFilter.active,.advancedNoticeUnread.active{background:#e0f2fe!important;border-color:#7dd3fc!important;color:#075985!important}
+.advancedNoticeControls{display:flex!important;gap:7px!important;flex-wrap:wrap!important;align-items:center!important}
+.advancedNoticeReadAll{border-color:#bfdbfe!important;color:#075985!important}
+.advancedNoticePreferences{margin-left:auto!important}
+#notificationList [data-notice][hidden]{display:none!important}
+.advancedNoticeDialog{width:min(92vw,460px)!important;max-width:460px!important;max-height:88dvh!important;overflow:auto!important;padding:18px!important;border:1px solid #dbe3ec!important;border-radius:16px!important;background:#fff!important;color:#172033!important}
+.advancedNoticeDialog::backdrop{background:#0008!important}
+.advancedNoticeDialog h2{margin:0 0 8px!important;font-size:20px!important;color:#172033!important}
+.advancedNoticeDialog p{font-size:13px!important;line-height:1.5!important;color:#526174!important}
+.advancedNoticePreferenceList{display:flex!important;flex-direction:column!important;gap:3px!important;margin:12px 0!important}
+.advancedNoticePreference{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;padding:11px 2px!important;border-bottom:1px solid #edf1f5!important;color:#263445!important;font-size:14px!important}
+.advancedNoticePreference input{width:20px!important;height:20px!important;accent-color:#1479bd!important;flex:0 0 auto!important}
+.advancedNoticeStatus{min-height:18px!important;overflow-wrap:anywhere!important}
+
+/* TIKORA Market — isolated styles */
+.tikoraMarket{padding:16px 14px 100px!important;color:var(--text,#172033)!important;background:var(--bg,#fff)!important}
+.marketTop{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:4px 0 18px}
+.marketEyebrow,.marketSellerHead small{font-size:10px;letter-spacing:1.5px;font-weight:800;color:#1684c7}
+.marketTop h2{font-size:25px;margin:4px 0;color:inherit}.marketTop p{font-size:13px;opacity:.72;margin:0}
+.marketCartBtn{border:1px solid #dce7ef;border-radius:13px;padding:10px;background:#f4f9fc;color:#17334a;font-weight:700;white-space:nowrap}
+.marketCartBtn b{background:#147fba;color:#fff;border-radius:20px;padding:2px 7px}
+.marketTabs{display:flex;gap:7px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none}
+.marketTabs button{flex:0 0 auto;border:1px solid #dce6ee;background:transparent;color:inherit;border-radius:22px;padding:9px 13px;font-size:12px;font-weight:700}
+.marketTabs button.active{background:#147fba;color:#fff;border-color:#147fba}
+.marketBody{min-height:160px}.marketFilters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:13px}
+.marketFilters input{grid-column:1/-1}.marketFilters input,.marketFilters select,.marketForm input,.marketForm select,.marketForm textarea,.marketCheckout input,.marketCheckout textarea,.marketCartRow input{min-width:0;width:100%;border:1px solid #dbe4eb;border-radius:11px;padding:11px;background:#fff;color:#182838;font-size:14px}
+.marketGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.marketProduct{min-width:0;overflow:hidden;border:1px solid #e4eaf0;border-radius:15px;background:#fff;color:#1d2b39;box-shadow:0 2px 10px #12283a0a}
+.marketProductMedia{height:145px;background:#eef4f8;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.marketProductMedia img,.marketProductMedia video{width:100%;height:100%;object-fit:cover}.marketNoMedia{font-weight:900;letter-spacing:2px;color:#1684c7}
+.marketProductInfo{display:flex;flex-direction:column;gap:6px;padding:10px}.marketProductInfo small{font-size:10px;color:#718092}.marketProductInfo>b{font-size:13px;line-height:1.3;min-height:32px;overflow-wrap:anywhere}.marketProductInfo strong{font-size:15px;color:#1177b4}.marketProductInfo span{font-size:11px;color:#657386}
+.marketProductActions{display:flex;gap:6px;margin-top:3px}.marketProductActions button{border:0;border-radius:9px;padding:8px;background:#eaf5fb;color:#126d9e;font-weight:800}.marketProductActions button:last-child{flex:1;background:#147fba;color:white;font-size:11px}.marketProductActions button:disabled{opacity:.45}
+.marketEmpty,.marketLoading{padding:24px 12px;text-align:center;color:#718092;font-size:13px}
+.marketForm,.marketCheckout{display:flex;flex-direction:column;gap:10px;padding:15px;margin:12px 0 20px;border:1px solid #dfe8ef;border-radius:16px;background:#f8fbfd;color:#1c2b39}
+.marketForm h3,.marketCheckout h3{margin:0;font-size:17px}.marketForm p,.marketCheckout small{margin:0;color:#68798a;font-size:12px;line-height:1.5}
+.marketForm button,.marketCheckout button{border:0;border-radius:11px;background:#147fba;color:white;padding:12px;font-weight:800}
+.marketForm button:disabled,.marketCheckout button:disabled{opacity:.5}
+.marketSellerHead{display:flex;justify-content:space-between;gap:12px;padding:14px;border-radius:14px;background:#edf7fc;margin-bottom:14px;color:#17334a}.marketSellerHead h3{margin:4px 0}.marketSellerHead p{font-size:12px;margin:0}.marketSellerStatus{font-size:11px;font-weight:800;color:#16834e}
+.marketCartRow{display:grid;grid-template-columns:1fr 62px auto;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid #e6edf2}.marketCartRow>div{min-width:0;display:flex;flex-direction:column;gap:4px}.marketCartRow b{font-size:13px}.marketCartRow small{font-size:11px;color:#6c7b8a}.marketCartRow strong{font-size:12px;white-space:nowrap}.marketCartRow input{padding:7px}.marketCartRow button{grid-column:1/-1;justify-self:end;border:0;background:transparent;color:#b43b46;font-size:12px}
+.marketCheckout{margin-top:20px}.marketCheckout>b{font-size:18px;color:#1378b4}
+.marketOrder{display:flex;flex-direction:column;gap:6px;padding:13px;margin:10px 0;border:1px solid #e1e9ef;border-radius:13px;background:#fff;color:#203040}.marketOrder span{font-weight:700;color:#1479b4}.marketOrder small{font-size:11px;color:#718092}.marketOrder p{font-size:12px;line-height:1.6}
+.marketStatus{min-height:18px;margin:10px 0;font-size:12px;color:#1479b4}.marketLegal{font-size:10px;line-height:1.5;color:#83909c;margin-top:20px}
+#nav [data-screen="market"] svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media(min-width:600px){.marketGrid{grid-template-columns:repeat(3,minmax(0,1fr))}.marketProductMedia{height:180px}}
+
+.marketCouponList{display:flex;flex-direction:column;gap:7px;padding:12px;margin:10px 0 18px;border:1px solid #e0e9ef;border-radius:13px;color:#263849;font-size:13px}.marketCouponList span,.marketCouponList small{font-size:12px;color:#627386}
+
+/* TIKORA live shopping shelf */
+.liveMarketShelf{position:relative;z-index:5;margin:12px 12px 18px;padding:12px;border:1px solid #dce8ef;border-radius:14px;background:rgba(10,25,38,.92);color:#fff}
+.liveMarketHeading{font-size:13px;font-weight:800;margin-bottom:9px}
+.liveMarketItems{display:flex;gap:9px;overflow-x:auto;padding-bottom:3px}
+.liveMarketItem{flex:0 0 190px;display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:11px;background:#fff;color:#203040}
+.liveMarketItem div{display:flex;flex-direction:column;gap:5px;min-width:0}
+.liveMarketItem b{font-size:12px;overflow-wrap:anywhere}.liveMarketItem span{font-size:13px;font-weight:800;color:#1179b5}
+.liveMarketItem button{border:0;border-radius:9px;padding:8px;background:#147fba;color:#fff;font-size:11px;font-weight:800}
+
+
+/* Keep the full TIKORA Market label readable in the bottom navigation. */
+#nav [data-screen="market"] small{font-size:8px!important;white-space:nowrap!important;letter-spacing:-.2px!important}
+
+
+/* ALTIN KURAL — targeted contrast and overflow fixes requested from screenshots. */
+/* Market uses a light surface, so force readable dark text only inside Market. */
+.tikoraMarket{color:#172033!important;background:#fff!important}
+.tikoraMarket :is(h1,h2,h3,h4,p,span,label,strong,b,small,li,a){color:#172033!important;opacity:1!important}
+.tikoraMarket .marketEyebrow,.tikoraMarket .marketSellerHead small{color:#1675a8!important}
+.tikoraMarket .marketProductInfo small,.tikoraMarket .marketProductInfo span,.tikoraMarket .marketCartRow small,.tikoraMarket .marketOrder small,.tikoraMarket .marketLegal,.tikoraMarket .marketEmpty,.tikoraMarket .marketLoading,.tikoraMarket .marketForm p,.tikoraMarket .marketCheckout small{color:#59697a!important;opacity:1!important}
+.tikoraMarket .marketTabs button{color:#172033!important}
+.tikoraMarket .marketTabs button.active,.tikoraMarket .marketCartBtn,.tikoraMarket .marketProductActions button:last-child,.tikoraMarket .marketForm button,.tikoraMarket .marketCheckout button{color:#fff!important}
+.tikoraMarket .marketContactLabel{display:block;margin:2px 0 -6px;font-size:13px;font-weight:700;color:#344256!important}
+.tikoraMarket .marketSellerContact{font-size:12px;line-height:1.5;overflow-wrap:anywhere;color:#405064!important}
+
+/* Comment sheet: keep text legible on its white surface in the regular theme. */
+body:not(.tikora-dark-mode) .commentsDialog,
+body:not(.tikora-dark-mode) .likersDialog{background:#fff!important;color:#262626!important}
+body:not(.tikora-dark-mode) .commentsDialog .commentSheet,
+body:not(.tikora-dark-mode) .commentsDialog .commentSheet h2,
+body:not(.tikora-dark-mode) .commentsDialog .commentRow,
+body:not(.tikora-dark-mode) .commentsDialog .commentRow b,
+body:not(.tikora-dark-mode) .commentsDialog .commentRow p,
+body:not(.tikora-dark-mode) .likersDialog h2,
+body:not(.tikora-dark-mode) .likerRow,
+body:not(.tikora-dark-mode) .likerRow b{color:#262626!important;opacity:1!important}
+body:not(.tikora-dark-mode) .commentsDialog .commentComposer input,
+body:not(.tikora-dark-mode) .commentsDialog .commentComposer textarea{color:#262626!important;-webkit-text-fill-color:#262626!important}
+
+/* Account Center: scoped contrast repair, without changing other settings screens. */
+body:not(.tikora-dark-mode) .settingsDetailDialog[open]:has(.accountCenterSection),
+body:not(.tikora-dark-mode) .settingsDetailDialog[open]:has(.accountCenterSection) .settingsDetailBody{background:#fff!important;color:#262626!important}
+body:not(.tikora-dark-mode) .settingsDetailDialog[open]:has(.accountCenterSection) .accountCenterSection h3,
+body:not(.tikora-dark-mode) .settingsDetailDialog[open]:has(.accountCenterSection) .accountCenterValue b,
+body:not(.tikora-dark-mode) .settingsDetailDialog[open]:has(.accountCenterSection) .accountIdentityRow b{color:#222!important;opacity:1!important}
+body:not(.tikora-dark-mode) .settingsDetailDialog[open]:has(.accountCenterSection) .accountCenterValue small,
+body:not(.tikora-dark-mode) .settingsDetailDialog[open]:has(.accountCenterSection) .accountCenterField span,
+body:not(.tikora-dark-mode) .settingsDetailDialog[open]:has(.accountCenterSection) .accountCenterHint{color:#626262!important;opacity:1!important}
+body:not(.tikora-dark-mode) .settingsDetailDialog[open]:has(.accountCenterSection) .accountCenterField input{background:#22232b!important;color:#f5f5f7!important;-webkit-text-fill-color:#f5f5f7!important;border-color:#444653!important}
+body:not(.tikora-dark-mode) .settingsDetailDialog[open]:has(.accountCenterSection) .accountCenterField input::placeholder{color:#aeb1bc!important;opacity:1!important}
+body:not(.tikora-dark-mode) .settingsDetailDialog[open]:has(.accountCenterSection) .accountCenterStatus{color:#126b9b!important;opacity:1!important}
+
+/* Profile: prevent horizontal page overflow; keep all action buttons inside the screen. */
+body.screen-profile,#profile,#profile #myProfile,.instagramProfile{max-width:100%!important;min-width:0!important}
+body.screen-profile{overflow-x:hidden!important}
+body.screen-profile #profile{overflow-x:hidden!important}
+body.screen-profile #myProfile .profileSummary{grid-template-columns:minmax(88px,112px) minmax(0,1fr)!important;gap:10px!important}
+body.screen-profile #myProfile .profileStats{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px!important;min-width:0!important}
+body.screen-profile #myProfile .profileStatButton{min-width:0!important;width:100%!important;padding:8px 3px!important}
+body.screen-profile #myProfile .profileStatButton b{font-size:17px!important}
+body.screen-profile #myProfile .profileStatButton span{font-size:10px!important;white-space:normal!important}
+body.screen-profile #myProfile .profileActionButtons{display:flex!important;flex-wrap:wrap!important;align-items:stretch!important;gap:7px!important;width:100%!important;min-width:0!important;overflow:visible!important}
+body.screen-profile #myProfile .profileActionButtons button{flex:1 1 0!important;min-width:0!important;max-width:100%!important;white-space:normal!important;overflow-wrap:anywhere!important;font-size:clamp(11px,3.4vw,14px)!important;padding:9px 5px!important}
+body.screen-profile #myProfile .profileActionButtons button:last-child{flex:0 0 42px!important;font-size:18px!important}
+
+
+/* Profile: place the Statistics action on its own full-width row. */
+body.screen-profile #myProfile .profileActionButtons button:last-child{
+  flex:0 0 100%!important;
+  width:100%!important;
+  min-height:48px!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:8px!important;
+  white-space:nowrap!important;
+  overflow-wrap:normal!important;
+  word-break:keep-all!important;
+  font-size:14px!important;
+  padding:10px 12px!important;
+}
