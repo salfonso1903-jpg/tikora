@@ -15,3 +15,7 @@ Bu klasörde pazaryeri açılışı için çalışma taslakları ve yayın önce
 Bu belgeler 0.1 sürümlü çalışma taslaklarıdır. Köşeli parantezli alanlar işletmeci bilgileri ve gerçek operasyon bilgileriyle doldurulmalıdır. Hukukçu/mali müşavir incelemesi ve gerçek uygulama akışlarıyla eşleştirme yapılmadan kamuya açık yayımlanamaz.
 
 Belge dosyalarının repoda bulunması, sözleşme onay ekranlarının, satıcı KYC entegrasyonunun, şikâyet yönetim panelinin veya iade iş akışının uygulamada çalıştığını göstermez. Bunlar ayrıca kodlanıp test edilmelidir. iyzico entegrasyonu ve gerçek para hareketleri kapalı tutulmalıdır.
+
+
+## APK doğrulama notu
+Bu dal için Android APK derlemesi ve cihaz testi tamamlanmadan sürümün hazır olduğu kabul edilmez. Hukuki taslaklar uygulama içi akışlara entegre edilmiş sayılmaz; iyzico ve canlı tahsilat kapalıdır.
