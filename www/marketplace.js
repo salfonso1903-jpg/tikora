@@ -56,7 +56,7 @@ export function initTikoraMarket(client, { getUser, navigate }) {
   }
   async function discover() {
     await loadProducts();
-    const cats=[...new Set(products.map(p=>p.category).filter(Boolean))];
+    const cats=["Giyim","Elektronik","Ev ve yaşam","Kozmetik","Hobi","Yiyecek","Diğer"];
     screen.querySelector("[data-market-body]").innerHTML=`
       <div class="marketFilters"><input type="search" data-market-search placeholder="Ürün veya mağaza ara"><select data-market-category><option value="">Tüm kategoriler</option>${cats.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join("")}</select><select data-market-sort><option value="new">En yeni</option><option value="low">Fiyat: artan</option><option value="high">Fiyat: azalan</option></select></div>
       <div class="marketGrid" data-market-grid>${products.map(productCard).join("")||'<p class="marketEmpty">Henüz ürün yok. İlk mağazayı sen açabilirsin.</p>'}</div>`;
