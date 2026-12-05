@@ -3,24 +3,19 @@ export function initTikoraMarket(client, { getUser, navigate }) {
   if (window.__tikoraMarketInit) return;
   window.__tikoraMarketInit = true;
   const nav = document.getElementById("nav");
-  const main = document.querySelector("#app main");
+  const main = document.getElementById("app");
   if (!nav || !main) return;
   const navButton = document.createElement("button");
   navButton.type = "button";
   navButton.dataset.screen = "market";
   navButton.setAttribute("aria-label", "TIKORA Market");
-  navButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18l-1.5-6h-15Z"/><path d="M5 9v12h14V9M9 21v-7h6v7M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/></svg><small>Market</small>';
+  navButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18l-1.5-6h-15Z"/><path d="M5 9v12h14V9M9 21v-7h6v7M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/></svg><small>TIKORA Market</small>';
   nav.appendChild(navButton);
   const screen = document.createElement("section");
   screen.id = "market";
   screen.className = "screen tikoraMarket";
   screen.hidden = true;
   main.appendChild(screen);
-  navButton.addEventListener("click", event => {
-    event.preventDefault();
-    if (!getUser()) { window.dispatchEvent(new CustomEvent("tikora-market-auth-required")); return; }
-    navigate("market");
-  });
 
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const money = (minor, currency="TRY") => new Intl.NumberFormat("tr-TR",{style:"currency",currency}).format((Number(minor)||0)/100);
@@ -115,7 +110,7 @@ export function initTikoraMarket(client, { getUser, navigate }) {
     const body=screen.querySelector("[data-market-body]");body.innerHTML='<p class="marketLoading">Yükleniyor…</p>';
     if(tab==="discover")await discover();else if(tab==="favorites")await favoritesView();else if(tab==="cart")await cartView();else if(tab==="seller")await sellerView();else await ordersView();
   }
-  navButton.addEventListener("click",()=>{shell();renderTab().catch(e=>msg(e.message||"Market açılamadı"));});
   shell();
+  window.addEventListener("tikora-market-open",()=>{renderTab().catch(e=>{console.error("TIKORA Market yüklenemedi:",e);msg(e.message||"Market yüklenemedi");});});
   window.addEventListener("tikora-market-refresh",()=>{if(window.tikoraCurrentScreen==="market")renderTab().catch(e=>msg(e.message));});
 }
