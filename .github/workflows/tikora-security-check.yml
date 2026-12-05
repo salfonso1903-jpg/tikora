@@ -1,0 +1,31 @@
+name: TIKORA security branch validation
+
+on:
+  push:
+    branches:
+      - security/account-takeover-protection-isolated
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install pinned project dependencies
+        run: npm install
+      - name: Check application JavaScript syntax
+        run: node --check www/app.js
+      - name: Bundle application modules
+        run: npx esbuild www/app.js --bundle --format=esm --outfile=/tmp/tikora-security-check.bundle.js
+      - name: Verify bundle has no unresolved imports
+        run: |
+          if grep -Eq '\\(void 0\\)\\(\\)' /tmp/tikora-security-check.bundle.js; then
+            echo 'Broken unresolved module import detected'
+            exit 1
+          fi
+          test -s /tmp/tikora-security-check.bundle.js
