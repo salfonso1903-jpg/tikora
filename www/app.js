@@ -128,7 +128,8 @@ function showScreen(name,opts={}){
  // Let the browser paint the destination before starting network-heavy screen loading.
  requestAnimationFrame(()=>{
   if(window.tikoraCurrentScreen!==name)return;
-  if(name==="home")loadFeed();
+  if(name==="market")window.dispatchEvent(new CustomEvent("tikora-market-open"));
+  else if(name==="home")loadFeed();
   else if(name==="reels")loadVideos();
   else if(name==="explore"){if($("search"))$("search").value="";if($("searchResults"))$("searchResults").innerHTML="";}
   else if(name==="messages"&&!opts.skipInbox)loadInbox();
