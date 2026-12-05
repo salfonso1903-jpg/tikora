@@ -86,7 +86,9 @@ export function initTikoraAdvancedNotifications(client) {
       status.textContent = "Ayar kaydedilemedi: " + error.message;
       return false;
     }
-    window.tikoraUserPreferences = prefs;
+    const sharedPrefs = window.tikoraUserPreferences || {};
+    Object.assign(sharedPrefs, prefs);
+    window.tikoraUserPreferences = sharedPrefs;
     status.textContent = "Bildirim tercihin kaydedildi.";
     return true;
   }
@@ -252,7 +254,7 @@ export function initTikoraAdvancedNotifications(client) {
   const startObserver = () => {
     const screen = document.getElementById("notifications");
     if (!screen || observer.__started) return;
-    observer.observe(screen, { childList: true, subtree: true });
+    observer.observe(screen, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
     observer.__started = true;
     scheduleRefresh();
   };
