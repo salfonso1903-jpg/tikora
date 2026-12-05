@@ -258,7 +258,7 @@ export function initTikoraAdvancedNotifications(client) {
     observer.__started = true;
     scheduleRefresh();
   };
+  // The notifications screen is part of the initial document, so start once
+  // and avoid a second observer over the whole application body.
   startObserver();
-  const bodyObserver = new MutationObserver(startObserver);
-  bodyObserver.observe(document.body, { childList: true, subtree: true });
 }
