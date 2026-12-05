@@ -473,7 +473,10 @@ async function loadSettings(){
 }
 async function loadProfile(){
  if(!user?.id){toast("Profil için oturum bilgisi bulunamadı.");return}
- const profileBox=$("myProfile");if(profileBox)profileBox.innerHTML='<div class="profileGridEmpty"><b>Profil yükleniyor…</b></div>';
+ const profileBox=$("myProfile");
+ // Keep the last rendered profile visible while refreshing its data on return visits.
+ // Only show the loading placeholder on the very first visit.
+ if(profileBox&&!profileBox.childElementCount)profileBox.innerHTML='<div class="profileGridEmpty"><b>Profil yükleniyor…</b></div>';
  const [profileR,followersR,followingR,mineR]=await Promise.all([
   client.from("profiles").select("*").eq("id",user.id).maybeSingle(),
   client.from("follows").select("follower_id",{count:"exact",head:true}).eq("following_id",user.id),
