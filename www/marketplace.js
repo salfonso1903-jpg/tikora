@@ -9,7 +9,7 @@ export function initTikoraMarket(client, { getUser, navigate }) {
   navButton.type = "button";
   navButton.dataset.screen = "market";
   navButton.setAttribute("aria-label", "TIKORA Market");
-  navButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18l-1.5-6h-15Z"/><path d="M5 9v12h14V9M9 21v-7h6v7M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/></svg>';
+  navButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18l-1.5-6h-15Z"/><path d="M5 9v12h14V9M9 21v-7h6v7M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/></svg><small>Market</small>';
   nav.appendChild(navButton);
   const screen = document.createElement("section");
   screen.id = "market";
