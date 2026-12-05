@@ -1694,3 +1694,21 @@ body.tikora-live-mode #liveChatComposer.live-chat-above-controls{bottom:calc(env
 .securityCenterStatus{min-height:18px!important;overflow-wrap:anywhere!important}
 .securityCenterLinkList{display:flex!important;flex-direction:column!important;gap:7px!important;margin:14px 0!important}
 .securityCenterLink{width:100%!important;text-align:left!important;border:1px solid #e2e8f0!important;border-radius:9px!important;padding:11px 12px!important;background:#f8fafc!important;color:#172033!important;font-size:14px!important}
+
+/* TIKORA advanced notifications — isolated styles */
+.advancedNoticeToolbar{display:flex!important;flex-direction:column!important;gap:10px!important;margin:10px 0 14px!important;padding:12px!important;border:1px solid #e2e8f0!important;border-radius:13px!important;background:#f8fafc!important}
+.advancedNoticeFilters{display:flex!important;gap:7px!important;overflow-x:auto!important;padding-bottom:3px!important}
+.advancedNoticeFilter,.advancedNoticeUnread,.advancedNoticeReadAll,.advancedNoticePreferences{flex:0 0 auto!important;border:1px solid #d7e0ea!important;border-radius:20px!important;padding:8px 11px!important;background:#fff!important;color:#263445!important;font-size:12px!important;font-weight:600!important}
+.advancedNoticeFilter.active,.advancedNoticeUnread.active{background:#e0f2fe!important;border-color:#7dd3fc!important;color:#075985!important}
+.advancedNoticeControls{display:flex!important;gap:7px!important;flex-wrap:wrap!important;align-items:center!important}
+.advancedNoticeReadAll{border-color:#bfdbfe!important;color:#075985!important}
+.advancedNoticePreferences{margin-left:auto!important}
+#notificationList [data-notice][hidden]{display:none!important}
+.advancedNoticeDialog{width:min(92vw,460px)!important;max-width:460px!important;max-height:88dvh!important;overflow:auto!important;padding:18px!important;border:1px solid #dbe3ec!important;border-radius:16px!important;background:#fff!important;color:#172033!important}
+.advancedNoticeDialog::backdrop{background:#0008!important}
+.advancedNoticeDialog h2{margin:0 0 8px!important;font-size:20px!important;color:#172033!important}
+.advancedNoticeDialog p{font-size:13px!important;line-height:1.5!important;color:#526174!important}
+.advancedNoticePreferenceList{display:flex!important;flex-direction:column!important;gap:3px!important;margin:12px 0!important}
+.advancedNoticePreference{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;padding:11px 2px!important;border-bottom:1px solid #edf1f5!important;color:#263445!important;font-size:14px!important}
+.advancedNoticePreference input{width:20px!important;height:20px!important;accent-color:#1479bd!important;flex:0 0 auto!important}
+.advancedNoticeStatus{min-height:18px!important;overflow-wrap:anywhere!important}

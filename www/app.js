@@ -5,6 +5,7 @@ import { Clipboard } from "@capacitor/clipboard";
 import { initializeTikoraAds, updateTikoraAdsForScreen, onTikoraReelCompleted } from "./ads.js";
 import { initTikoraCreatorAnalytics } from "./creator-analytics.js";
 import { initTikoraSecurityCenter } from "./security-center.js";
+import { initTikoraAdvancedNotifications } from "./advanced-notifications.js";
 const cfg=window.TIKORA_CONFIG||{};
 if(!cfg.supabaseUrl || !cfg.supabaseAnonKey) {
   document.addEventListener("DOMContentLoaded",()=>{const a=document.getElementById("authMsg");if(a)a.textContent="Supabase ayarı bulunamadı. www/config.js dosyasını kontrol edin.";});
@@ -13,6 +14,7 @@ if(!cfg.supabaseUrl || !cfg.supabaseAnonKey) {
 const client=createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);
 initTikoraCreatorAnalytics(client);
 initTikoraSecurityCenter(client);
+initTikoraAdvancedNotifications(client);
 const $=id=>document.getElementById(id);
 // Bind bottom navigation immediately, before optional screen initializers.
 // This keeps navigation alive even if a later feature initializer throws.
@@ -920,7 +922,7 @@ const SETTINGS_GROUPS=[{title:"Hesabın",items:[["accounts","Hesaplar Merkezi"],
 let tikoraUsageTimer=null;function startTikoraUsageTracking(){if(tikoraUsageTimer)clearInterval(tikoraUsageTimer);let last=Date.now();tikoraUsageTimer=setInterval(()=>{if(!user)return;const now=Date.now();if(document.visibilityState==="visible"){const delta=Math.max(0,Math.round((now-last)/1000)),key="tikora_usage_"+user.id+"_"+new Date().toISOString().slice(0,10);const total=(Number(localStorage.getItem(key))||0)+delta;localStorage.setItem(key,String(total));if(userPrefs.daily_limit_minutes&&total>=userPrefs.daily_limit_minutes*60&&!window.tikoraLimitWarned){window.tikoraLimitWarned=true;toast("Günlük TIKORA kullanım sınırına ulaştın")}}last=now},60000)}
 async function loadUserPrefs(){const r=await client.from("user_settings").select("preferences,notifications_enabled,dark_mode").eq("user_id",user.id).maybeSingle();if(!r.error&&r.data){if(r.data.preferences)userPrefs=Object.assign(userPrefs,r.data.preferences);userPrefs.notifications_enabled=r.data.notifications_enabled!==false;userPrefs.dark_mode=r.data.dark_mode===true}applyUserPrefs()}
 async function saveUserPrefs(){const r=await client.from("user_settings").upsert({user_id:user.id,preferences:userPrefs,updated_at:new Date().toISOString()},{onConflict:"user_id"});if(r.error){safeErr(r.error);return false}applyUserPrefs();return true}
-function applyUserPrefs(){document.body.classList.toggle("tikora-large-text",!!userPrefs.large_text);document.body.classList.toggle("tikora-high-contrast",!!userPrefs.high_contrast);document.body.classList.toggle("tikora-reduce-motion",!!userPrefs.reduce_motion);document.body.classList.toggle("tikora-hide-counts",!!userPrefs.hide_like_counts);document.body.classList.toggle("tikora-dark-mode",!!userPrefs.dark_mode)}
+function applyUserPrefs(){window.tikoraUserPreferences=userPrefs;document.body.classList.toggle("tikora-large-text",!!userPrefs.large_text);document.body.classList.toggle("tikora-high-contrast",!!userPrefs.high_contrast);document.body.classList.toggle("tikora-reduce-motion",!!userPrefs.reduce_motion);document.body.classList.toggle("tikora-hide-counts",!!userPrefs.hide_like_counts);document.body.classList.toggle("tikora-dark-mode",!!userPrefs.dark_mode)}
 const TIKORA_DEVICE_ACCOUNTS_KEY="tikora_device_accounts_v1";
 function readDeviceAccounts(){try{return JSON.parse(localStorage.getItem(TIKORA_DEVICE_ACCOUNTS_KEY)||"[]")}catch(e){return[]}}
 async function rememberDeviceAccount(session){
@@ -1306,9 +1308,10 @@ async function loadNotifications(){
  const rows=data||[]; const ids=[...new Set(rows.map(x=>x.actor_id).filter(Boolean))];
  let people=[]; if(ids.length){const r=await client.from("profiles").select("id,username,is_verified").in("id",ids);people=r.data||[]}
  const names=Object.fromEntries(people.map(p=>[p.id,p]));
- box.innerHTML=rows.map(n=>{const actor=names[n.actor_id];const label=n.type==="message"?"sana mesaj gönderdi":n.type==="like"?"gönderini beğendi":n.type==="comment"?"gönderine yorum yaptı":n.type==="follow"?"seni takip etmeye başladı":n.type==="friend_request"?"sana arkadaşlık isteği gönderdi":n.type==="live"?"canlı yayın başlattı":esc(n.type);return `<button class="card notificationItem" data-notice="${n.id}" data-actor="${n.actor_id}" data-type="${n.type}" data-reference="${esc(n.reference_id||"")}"><b>@${esc(actor?.username||"TIKORA")} ${verifiedBadge(actor?.is_verified)}${founderBadge(n.actor_id)}</b> ${label} <small>${new Date(n.created_at).toLocaleString("tr-TR")}</small> ${n.is_read?"":"• Yeni"}</button>`}).join("")||'<p class="empty">Henüz bildirimin yok.</p>';
+ box.innerHTML=rows.map(n=>{const actor=names[n.actor_id];const label=n.type==="message"?"sana mesaj gönderdi":n.type==="like"?"gönderini beğendi":n.type==="comment"?"gönderine yorum yaptı":n.type==="follow"?"seni takip etmeye başladı":n.type==="friend_request"?"sana arkadaşlık isteği gönderdi":n.type==="live"?"canlı yayın başlattı":esc(n.type);return `<button class="card notificationItem ${n.is_read?"read":""}" data-read="${n.is_read?"true":"false"}" data-notice="${n.id}" data-actor="${n.actor_id}" data-type="${n.type}" data-reference="${esc(n.reference_id||"")}"><b>@${esc(actor?.username||"TIKORA")} ${verifiedBadge(actor?.is_verified)}${founderBadge(n.actor_id)}</b> ${label} <small>${new Date(n.created_at).toLocaleString("tr-TR")}</small> <small data-notice-new>${n.is_read?"":"• Yeni"}</small></button>`}).join("")||'<p class="empty">Henüz bildirimin yok.</p>';
  box.querySelectorAll("[data-notice]").forEach(b=>b.onclick=async()=>{const {error}=await client.from("notifications").update({is_read:true}).eq("id",b.dataset.notice).eq("user_id",user.id);if(error)safeErr(error);else{refreshNotificationCount();if(b.dataset.type==="message"&&b.dataset.actor)openChat(b.dataset.actor);else if(b.dataset.type==="live"&&b.dataset.reference){openLiveScreen();joinTikoraLive(b.dataset.reference);}else b.classList.add("read")}});
 }
+document.addEventListener("tikora:notifications-read",()=>refreshNotificationCount());
 async function refreshNotificationCount(){
  const [noticeR,requestR]=await Promise.all([client.from("notifications").select("id",{count:"exact",head:true}).eq("user_id",user.id).eq("is_read",false),client.from("friend_requests").select("id",{count:"exact",head:true}).eq("receiver_id",user.id).eq("status","pending")]);
  const count=(noticeR.count||0)+(requestR.count||0);
@@ -1316,7 +1319,7 @@ async function refreshNotificationCount(){
 }
 function startNotificationRealtime(){
  if(window.tikoraNotificationChannel){client.removeChannel(window.tikoraNotificationChannel);window.tikoraNotificationChannel=null}
- window.tikoraNotificationChannel=client.channel("notifications-"+user.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications",filter:`user_id=eq.${user.id}`},payload=>{refreshNotificationCount();const n=payload.new;if(n.actor_id!==user.id&&!userPrefs.quiet_notifications&&userPrefs.notifications_enabled!==false)toast(n.type==="message"?"Yeni mesajın var":n.type==="like"?"Gönderin beğenildi":"Yeni bildirimin var")}).on("postgres_changes",{event:"INSERT",schema:"public",table:"friend_requests",filter:`receiver_id=eq.${user.id}`},()=>{refreshNotificationCount();toast("Yeni arkadaşlık isteğin var")}).subscribe();
+ window.tikoraNotificationChannel=client.channel("notifications-"+user.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications",filter:`user_id=eq.${user.id}`},payload=>{refreshNotificationCount();if(!$("notifications")?.hidden)loadNotifications();const n=payload.new;if(n.actor_id!==user.id&&(window.tikoraShouldShowNotificationToast?.(n.type)??(!userPrefs.quiet_notifications&&userPrefs.notifications_enabled!==false)))toast(n.type==="message"?"Yeni mesajın var":n.type==="like"?"Gönderin beğenildi":"Yeni bildirimin var")}).on("postgres_changes",{event:"INSERT",schema:"public",table:"friend_requests",filter:`receiver_id=eq.${user.id}`},()=>{refreshNotificationCount();if(window.tikoraShouldShowNotificationToast?.("friend_request")??(!userPrefs.quiet_notifications&&userPrefs.notifications_enabled!==false))toast("Yeni arkadaşlık isteğin var")}).subscribe();
 }
 
 async function showSavedPosts(){
