@@ -303,11 +303,11 @@ async function tikoraRequireMfa(){
   if(!factors.length)throw new Error("Hesabında ikinci doğrulama etkin görünüyor ancak doğrulanmış yöntem bulunamadı. Destekle iletişime geç.");
   const factor=factors[0];
   const ok=await tikoraMfaCodeDialog(factor,"TIKORA giriş doğrulaması");
-  if(!ok){authView(false);return false}
+  if(!ok){try{await client.auth.signOut({scope:"local"})}catch{}user=null;profile=null;authView(false);return false}
   return true;
  }catch(error){
   console.error("TIKORA MFA doğrulama hatası:",error);
-  authView(false);
+  try{await client.auth.signOut({scope:"local"})}catch{}user=null;profile=null;authView(false);
   const message=$("authMsg");if(message)message.textContent=error.message||"İki aşamalı doğrulama tamamlanamadı. Tekrar giriş yap.";
   return false;
  }
