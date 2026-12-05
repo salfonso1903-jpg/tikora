@@ -6,6 +6,7 @@ import { initializeTikoraAds, updateTikoraAdsForScreen, onTikoraReelCompleted } 
 import { initTikoraCreatorAnalytics } from "./creator-analytics.js";
 import { initTikoraSecurityCenter } from "./security-center.js";
 import { initTikoraAdvancedNotifications } from "./advanced-notifications.js";
+import { initTikoraMarket } from "./marketplace.js";
 const cfg=window.TIKORA_CONFIG||{};
 if(!cfg.supabaseUrl || !cfg.supabaseAnonKey) {
   document.addEventListener("DOMContentLoaded",()=>{const a=document.getElementById("authMsg");if(a)a.textContent="Supabase ayarı bulunamadı. www/config.js dosyasını kontrol edin.";});
@@ -15,6 +16,7 @@ const client=createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);
 initTikoraCreatorAnalytics(client);
 initTikoraSecurityCenter(client);
 initTikoraAdvancedNotifications(client);
+initTikoraMarket(client,{getUser:()=>user,navigate:name=>showScreen(name)});
 const $=id=>document.getElementById(id);
 // Bind bottom navigation immediately, before optional screen initializers.
 // This keeps navigation alive even if a later feature initializer throws.
@@ -1379,6 +1381,7 @@ async function connectTikoraAsGuest(){
  tikoraLiveGuestMode=true;
  $("liveActions").innerHTML='<button type="button" class="liveControlBtn" data-live-command="toggleAudio">🎙 Mikrofon</button><button type="button" class="liveControlBtn" data-live-command="toggleVideo">📷 Kamera</button><button type="button" class="liveControlBtn" id="liveChatMuteBtn">🔕 Sohbeti sustur</button><button type="button" class="liveControlBtn" data-live-command="toggleTileView">▦ Katılımcılar</button><button type="button" id="liveLeaveBtn" class="secondary liveEndControl">Konukluktan ayrıl</button>';
  await mountTikoraJitsi(live.stream_url,false,token.data.token,token.data.appId,true);
+ await loadTikoraLiveMarket(live.id,false).catch(error=>console.warn("Canlı Market ürünleri yüklenemedi",error));
  toast("Konuk olarak yayına bağlandın");
 }
 async function pollTikoraGuestInvites(){
@@ -1437,6 +1440,22 @@ async function loadLiveStreams(){
  const hostingOwnLive=!!(tikoraLiveRecord?.user_id===user.id&&tikoraLiveRecord?.status!=="ended");
  if(status){status.textContent=watchableRows.length?"Şu anda "+watchableRows.length+" canlı yayın var.":"";status.hidden=!watchableRows.length;}
  if(box){box.innerHTML=watchableRows.map(x=>'<div class="liveCard"><span>🔴 '+esc(x.title||"Canlı yayın")+'</span><button type="button" data-join-live="'+esc(x.id)+'">Katıl</button></div>').join("");box.hidden=hostingOwnLive&&!watchableRows.length;}
+}
+async function loadTikoraLiveMarket(liveId,isHost=false){
+ const screen=document.getElementById("live");if(!screen||!liveId)return;
+ let shelf=document.getElementById("liveMarketShelf");
+ if(!shelf){shelf=document.createElement("section");shelf.id="liveMarketShelf";shelf.className="liveMarketShelf";const room=document.getElementById("liveRoom");(room?.parentElement||screen).insertBefore(shelf,room?.nextSibling||null);}
+ shelf.innerHTML='<div class="liveMarketHeading">🛍 Yayındaki ürünler</div><div class="liveMarketItems">Yükleniyor…</div>';
+ const {data,error}=await client.from("marketplace_live_products").select("id,product_id,marketplace_products(id,title,price_minor,currency,media_url,stock)").eq("live_id",liveId);
+ if(error){shelf.querySelector(".liveMarketItems").textContent="Ürünler şu anda yüklenemedi.";return;}
+ const items=(data||[]).filter(x=>x.marketplace_products);
+ const render=()=>{const target=shelf.querySelector(".liveMarketItems");if(!items.length){target.textContent=isHost?"Henüz ürün eklemedin.":"Yayında henüz ürün yok.";return;}target.innerHTML=items.map(x=>{const p=x.marketplace_products;return '<article class="liveMarketItem"><div><b>'+esc(p.title)+'</b><span>'+new Intl.NumberFormat("tr-TR",{style:"currency",currency:p.currency||"TRY"}).format(Number(p.price_minor||0)/100)+'</span></div>'+(p.stock>0?'<button type="button" data-live-market-add="'+esc(p.id)+'">Sepete ekle</button>':'<small>Stokta yok</small>')+'</article>'}).join("");target.querySelectorAll("[data-live-market-add]").forEach(btn=>btn.onclick=async()=>{if(!user?.id){toast("Sepete eklemek için giriş yapmalısın");return;}const id=btn.dataset.liveMarketAdd;const current=await client.from("marketplace_cart_items").select("quantity").eq("user_id",user.id).eq("product_id",id).maybeSingle();if(current.error){toast(current.error.message);return;}const quantity=Number(current.data?.quantity||0)+1;if(quantity>20){toast("Bir üründen en fazla 20 adet ekleyebilirsin");return;}const saved=current.data?await client.from("marketplace_cart_items").update({quantity,updated_at:new Date().toISOString()}).eq("user_id",user.id).eq("product_id",id):await client.from("marketplace_cart_items").insert({user_id:user.id,product_id:id,quantity:1});if(saved.error)toast(saved.error.message);else toast("Ürün sepetine eklendi");});};
+ render();
+ if(isHost){
+  let add=document.getElementById("liveMarketAddBtn");
+  if(!add){add=document.createElement("button");add.type="button";add.id="liveMarketAddBtn";add.className="liveControlBtn";add.textContent="🛍 Yayına ürün ekle";document.getElementById("liveActions")?.appendChild(add);}
+  add.onclick=async()=>{const own=await client.from("marketplace_products").select("id,title").eq("seller_id",user.id).eq("is_active",true).gt("stock",0).order("created_at",{ascending:false}).limit(50);if(own.error){toast(own.error.message);return;}if(!own.data?.length){toast("Önce Market mağazandan ürün eklemelisin");return;}const choices=own.data.map((p,i)=>(i+1)+". "+p.title).join("\\n");const answer=prompt("Yayına eklemek istediğin ürünün numarasını yaz:\\n"+choices);if(answer===null)return;const chosen=own.data[Number(answer)-1];if(!chosen){toast("Geçersiz ürün seçimi");return;}const saved=await client.from("marketplace_live_products").upsert({live_id:liveId,host_id:user.id,product_id:chosen.id},{onConflict:"live_id,product_id"});if(saved.error){toast(saved.error.message);return;}const fresh=await client.from("marketplace_live_products").select("id,product_id,marketplace_products(id,title,price_minor,currency,media_url,stock)").eq("live_id",liveId);if(!fresh.error){items.splice(0,items.length,...(fresh.data||[]).filter(x=>x.marketplace_products));render();}toast("Ürün canlı yayına eklendi");};
+ }
 }
 async function notifyLiveFollowers(live){
  try{
@@ -1530,6 +1549,7 @@ async function startTikoraLive(){
   // screen is waiting for the host to press "Join meeting".
   if(actions)actions.innerHTML='<button type="button" class="liveControlBtn" data-live-command="toggleAudio" aria-label="Mikrofonu aç veya kapat">🎙 Mikrofon</button><button type="button" class="liveControlBtn" data-live-command="toggleVideo" aria-label="Kamerayı aç veya kapat">📷 Kamera</button><button type="button" class="liveControlBtn" id="liveCameraFlipBtn" aria-label="Kamerayı çevir">🔄 Kamerayı çevir</button><button type="button" class="liveControlBtn" id="liveChatMuteBtn" aria-label="Sohbeti sustur">🔕 Sohbeti sustur</button><button type="button" class="liveControlBtn" data-live-command="toggleTileView" aria-label="Katılımcıları göster">▦ Katılımcılar</button><button type="button" class="liveControlBtn liveInviteBtn" id="liveInviteBtn" aria-label="Arkadaş davet et">＋ Arkadaş davet et</button><button type="button" class="liveControlBtn" id="liveGuestInviteBtn">＋ Konuk davet et</button><div id="liveGuestList"></div><button type="button" id="liveEndBtn" class="secondary liveEndControl">Yayını bitir</button>';
   await mountTikoraJitsi(roomName,true,tokenResult.data.token,tokenResult.data.appId);
+  await loadTikoraLiveMarket(ins.data.id,true).catch(error=>console.warn("Canlı Market ürünleri yüklenemedi",error));
   startTikoraGuestPolling();
   // Notifications are best-effort: a notification/RPC outage must never
   // terminate an already-connected live broadcast.
@@ -1674,6 +1694,7 @@ async function joinTikoraLive(id){
  if(status)status.textContent="Şu an "+(q.data.title||"canlı yayın")+" izliyorsun.";
  $("liveActions").innerHTML='<button type="button" class="liveControlBtn" data-live-command="toggleAudio">🎙 Mikrofon</button><button type="button" class="liveControlBtn" data-live-command="toggleVideo">📷 Kamera</button><button type="button" class="liveControlBtn" id="liveChatMuteBtn" aria-label="Sohbeti sustur">🔕 Sohbeti sustur</button><button type="button" class="liveControlBtn" data-live-command="toggleTileView">▦ Katılımcılar</button><button type="button" class="liveControlBtn" id="liveGuestRequestBtn">＋ Konuk olma isteği gönder</button><button type="button" id="liveLeaveBtn" class="secondary liveEndControl">Yayından ayrıl</button>';
  await mountTikoraJitsi(q.data.stream_url,false,tokenResult.data.token,tokenResult.data.appId);
+ await loadTikoraLiveMarket(q.data.id,false).catch(error=>console.warn("Canlı Market ürünleri yüklenemedi",error));
  startTikoraGuestPolling();
 }
 async function endTikoraLive(){
