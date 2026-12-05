@@ -4,6 +4,7 @@ import { Share } from "@capacitor/share";
 import { Clipboard } from "@capacitor/clipboard";
 import { initializeTikoraAds, updateTikoraAdsForScreen, onTikoraReelCompleted } from "./ads.js";
 import { initTikoraCreatorAnalytics } from "./creator-analytics.js";
+import { initTikoraSecurityCenter } from "./security-center.js";
 const cfg=window.TIKORA_CONFIG||{};
 if(!cfg.supabaseUrl || !cfg.supabaseAnonKey) {
   document.addEventListener("DOMContentLoaded",()=>{const a=document.getElementById("authMsg");if(a)a.textContent="Supabase ayarı bulunamadı. www/config.js dosyasını kontrol edin.";});
@@ -11,6 +12,7 @@ if(!cfg.supabaseUrl || !cfg.supabaseAnonKey) {
 }
 const client=createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);
 initTikoraCreatorAnalytics(client);
+initTikoraSecurityCenter(client);
 const $=id=>document.getElementById(id);
 // Bind bottom navigation immediately, before optional screen initializers.
 // This keeps navigation alive even if a later feature initializer throws.
@@ -438,7 +440,7 @@ async function openUser(id){
  const isFollowing=!!followR.data,isPrivate=!!p.is_private&&!isFollowing&&id!==user.id,rows=isPrivate?[]:(postsR.data||[]);
  const avatar=p.avatar_url?'<img class="avatarImg" src="'+esc(p.avatar_url)+'" alt="">':'<span class="avatar">'+esc((p.username||"?")[0].toUpperCase())+'</span>';
  const actions=id===user.id?'':'<button id="followThis">'+(isFollowing?"Takip ediliyor":"Takip et")+'</button><button id="messageThis" class="secondary">Mesaj gönder</button><button id="blockThis" class="secondary">Hesabı engelle</button>';
- $("searchResults").innerHTML='<section class="otherProfile card"><div class="otherProfileHead">'+avatar+'<div><h2>@'+esc(p.username)+' '+verifiedBadge(p.is_verified)+founderBadge(p.id)+'</h2><b>'+esc(p.display_name||"")+'</b></div></div><p>'+esc(p.bio||"")+'</p><div class="otherProfileStats"><span><b>'+rows.length+'</b> gönderi</span><span><b>'+(followersR.count||0)+'</b> takipçi</span><span><b>'+(followingR.count||0)+'</b> takip</span></div><div class="otherProfileActions">'+actions+'</div>'+(isPrivate?'<p class="empty">Bu hesap gizli. Gönderilerini görmek için takip et.</p>':'')+'</section>'+rows.map(postCard).join("");
+ $("searchResults").innerHTML='<section class="otherProfile card" data-security-user="'+esc(p.id)+'"><div class="otherProfileHead">'+avatar+'<div><h2>@'+esc(p.username)+' '+verifiedBadge(p.is_verified)+founderBadge(p.id)+'</h2><b>'+esc(p.display_name||"")+'</b></div></div><p>'+esc(p.bio||"")+'</p><div class="otherProfileStats"><span><b>'+rows.length+'</b> gönderi</span><span><b>'+(followersR.count||0)+'</b> takipçi</span><span><b>'+(followingR.count||0)+'</b> takip</span></div><div class="otherProfileActions">'+actions+'</div>'+(isPrivate?'<p class="empty">Bu hesap gizli. Gönderilerini görmek için takip et.</p>':'')+'</section>'+rows.map(postCard).join("");
  if($("followThis"))$("followThis").onclick=()=>toggleFollow(id);
  if($("messageThis"))$("messageThis").onclick=()=>openChat(id);
  if($("blockThis"))$("blockThis").onclick=()=>toggleBlockUser(id,false);
