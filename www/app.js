@@ -349,8 +349,34 @@ async function loadFeed(force=false){
  }).finally(()=>loadState.feedPromise=null);
  return loadState.feedPromise;
 }
-async function hydrateLikeStates(){const buttons=[...document.querySelectorAll("[data-like]")];if(!user||!buttons.length)return;const ids=[...new Set(buttons.map(b=>b.dataset.like))];const [lr,cr]=await Promise.all([client.from("likes").select("post_id,user_id").in("post_id",ids),client.from("comments").select("post_id").in("post_id",ids)]);if(lr.error||cr.error){console.warn("Beğeni durumları yüklenemedi",lr.error||cr.error);return}const liked=new Set(),lc={},cc={};(lr.data||[]).forEach(x=>{const id=String(x.post_id);lc[id]=(lc[id]||0)+1;if(String(x.user_id)===String(user.id))liked.add(id)});(cr.data||[]).forEach(x=>{const id=String(x.post_id);cc[id]=(cc[id]||0)+1});buttons.forEach(b=>{const on=liked.has(String(b.dataset.like));b.setAttribute("aria-pressed",String(on));b.classList.toggle("liked",on);b.textContent=on?"♥ Beğenildi":"♡ Beğen"});ids.forEach(id=>{document.querySelectorAll(`[data-like-count="${CSS.escape(String(id))}"]`).forEach(el=>el.textContent=lc[String(id)]||0);document.querySelectorAll(`[data-comment-count="${CSS.escape(String(id))}"]`).forEach(el=>el.textContent=cc[String(id)]||0)})}
-async function hydratePostStats(ids){const [lr,cr]=await Promise.all([client.from("likes").select("post_id").in("post_id",ids),client.from("comments").select("post_id").in("post_id",ids)]);if(lr.error||cr.error)return;const lc={},cc={};(lr.data||[]).forEach(x=>lc[x.post_id]=(lc[x.post_id]||0)+1);(cr.data||[]).forEach(x=>cc[x.post_id]=(cc[x.post_id]||0)+1);ids.forEach(id=>{const l=document.querySelector(`[data-like-count="${CSS.escape(String(id))}"]`),c=document.querySelector(`[data-comment-count="${CSS.escape(String(id))}"]`);if(l)l.textContent=lc[id]||0;if(c)c.textContent=cc[id]||0})}
+async function hydrateLikeStates(){
+ const buttons=[...document.querySelectorAll("[data-like]")];if(!user||!buttons.length)return;
+ const ids=[...new Set(buttons.map(b=>String(b.dataset.like)).filter(Boolean))];
+ const result=await client.rpc("tikora_get_post_engagement",{p_post_ids:ids});
+ if(!result.error){
+  const stats=new Map((result.data||[]).map(x=>[String(x.post_id),x]));
+  buttons.forEach(b=>{const on=!!stats.get(String(b.dataset.like))?.viewer_liked;b.setAttribute("aria-pressed",String(on));b.classList.toggle("liked",on);b.textContent=on?"♥ Beğenildi":"♡ Beğen"});
+  ids.forEach(id=>{const x=stats.get(id);document.querySelectorAll(`[data-like-count="${CSS.escape(id)}"]`).forEach(el=>el.textContent=x?.like_count||0);document.querySelectorAll(`[data-comment-count="${CSS.escape(id)}"]`).forEach(el=>el.textContent=x?.comment_count||0)});
+  return;
+ }
+ // Compatibility fallback keeps engagement display working if the RPC is temporarily unavailable.
+ console.warn("Toplu gönderi istatistiği RPC kullanılamadı; eski sorguya dönülüyor:",result.error);
+ const [lr,cr]=await Promise.all([client.from("likes").select("post_id,user_id").in("post_id",ids),client.from("comments").select("post_id").in("post_id",ids)]);
+ if(lr.error||cr.error){console.warn("Beğeni durumları yüklenemedi",lr.error||cr.error);return}
+ const liked=new Set(),lc={},cc={};
+ (lr.data||[]).forEach(x=>{const id=String(x.post_id);lc[id]=(lc[id]||0)+1;if(String(x.user_id)===String(user.id))liked.add(id)});
+ (cr.data||[]).forEach(x=>{const id=String(x.post_id);cc[id]=(cc[id]||0)+1});
+ buttons.forEach(b=>{const on=liked.has(String(b.dataset.like));b.setAttribute("aria-pressed",String(on));b.classList.toggle("liked",on);b.textContent=on?"♥ Beğenildi":"♡ Beğen"});
+ ids.forEach(id=>{document.querySelectorAll(`[data-like-count="${CSS.escape(id)}"]`).forEach(el=>el.textContent=lc[id]||0);document.querySelectorAll(`[data-comment-count="${CSS.escape(id)}"]`).forEach(el=>el.textContent=cc[id]||0)});
+}
+async function hydratePostStats(ids){
+ const unique=[...new Set((ids||[]).map(String).filter(Boolean))];if(!unique.length)return;
+ const result=await client.rpc("tikora_get_post_engagement",{p_post_ids:unique});
+ if(!result.error){const stats=new Map((result.data||[]).map(x=>[String(x.post_id),x]));unique.forEach(id=>{const x=stats.get(id),l=document.querySelector(`[data-like-count="${CSS.escape(id)}"]`),c=document.querySelector(`[data-comment-count="${CSS.escape(id)}"]`);if(l)l.textContent=x?.like_count||0;if(c)c.textContent=x?.comment_count||0});return}
+ console.warn("Gönderi istatistik RPC kullanılamadı:",result.error);
+ const [lr,cr]=await Promise.all([client.from("likes").select("post_id").in("post_id",unique),client.from("comments").select("post_id").in("post_id",unique)]);
+ if(lr.error||cr.error)return;const lc={},cc={};(lr.data||[]).forEach(x=>lc[x.post_id]=(lc[x.post_id]||0)+1);(cr.data||[]).forEach(x=>cc[x.post_id]=(cc[x.post_id]||0)+1);unique.forEach(id=>{const l=document.querySelector(`[data-like-count="${CSS.escape(id)}"]`),c=document.querySelector(`[data-comment-count="${CSS.escape(id)}"]`);if(l)l.textContent=lc[id]||0;if(c)c.textContent=cc[id]||0});
+}
 document.addEventListener("click",event=>{if(event.target.closest("#retryFeed")){const feed=$("feed");if(feed)feed.innerHTML="";loadFeed(true)}});
 function bindPostActions(){document.querySelectorAll("[data-like]").forEach(b=>b.onclick=()=>toggleLike(b.dataset.like));document.querySelectorAll("[data-comments]").forEach(b=>b.onclick=()=>showComments(b.dataset.comments));document.querySelectorAll("[data-likers]").forEach(b=>b.onclick=()=>showLikers(b.dataset.likers));document.querySelectorAll("[data-share]").forEach(b=>b.onclick=()=>sharePost(b.dataset.share));
  document.querySelectorAll("[data-save]").forEach(b=>b.onclick=()=>savePost(b.dataset.save,b));document.querySelectorAll("[data-user]").forEach(b=>b.onclick=()=>openUser(b.dataset.user));document.querySelectorAll("[data-edit-post]").forEach(b=>b.onclick=()=>editPost(b.dataset.editPost));document.querySelectorAll("[data-archive-post]").forEach(b=>b.onclick=()=>archivePost(b.dataset.archivePost));document.querySelectorAll("[data-delete-post]").forEach(b=>b.onclick=()=>deletePost(b.dataset.deletePost));document.querySelectorAll("[data-report-post]").forEach(b=>b.onclick=()=>reportPost("post",b.dataset.reportPost));document.querySelectorAll("[data-dblike]").forEach(el=>{if(el.dataset.doubleBound)return;el.dataset.doubleBound="1";el.addEventListener("dblclick",e=>{if(e.target.closest("video")&&e.target.controls)return;e.preventDefault();doubleTapLike(el.dataset.dblike,el)});let lastTap=0;el.addEventListener("pointerup",e=>{if(e.pointerType!=="touch")return;const now=Date.now();if(now-lastTap<320){e.preventDefault();doubleTapLike(el.dataset.dblike,el);lastTap=0}else lastTap=now})})}
