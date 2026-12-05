@@ -1693,14 +1693,14 @@ function mountTikoraJitsi(roomName,isHost,jwt,appId,isGuest=false){
 async function joinTikoraLive(id){
  const q=await client.from("live_streams").select("id,title,stream_url,status,user_id").eq("id",id).eq("status","live").maybeSingle();
  if(q.error||!q.data){toast("Bu yayın artık aktif değil");loadLiveStreams();return}
- tikoraLiveRecord=q.data;const status=$("liveStatus");if(status)status.textContent="Canlı yayına bağlanılıyor…";
- // Viewer analytics and room authorization are independent network requests.
- const [ins,tokenResult]=await Promise.all([
-  client.from("live_viewers").insert({live_id:id,user_id:user.id}),
-  client.functions.invoke("jaas-token",{body:{roomName:q.data.stream_url,displayName:profile?.display_name||profile?.username||"TIKORA kullanıcısı"}})
- ]);
- if(ins.error&&!String(ins.error.code||"").includes("23505"))console.warn("İzleyici kaydı:",ins.error.message);
+ const status=$("liveStatus");if(status)status.textContent="Canlı yayına bağlanılıyor…";
+ // Viewer analytics is non-blocking: it must not delay the stream authorization.
+ client.from("live_viewers").insert({live_id:id,user_id:user.id}).then(({error})=>{
+  if(error&&!String(error.code||"").includes("23505"))console.warn("İzleyici kaydı:",error.message);
+ }).catch(error=>console.warn("İzleyici kaydı gönderilemedi:",error));
+ const tokenResult=await client.functions.invoke("jaas-token",{body:{roomName:q.data.stream_url,displayName:profile?.display_name||profile?.username||"TIKORA kullanıcısı"}});
  if(tokenResult.error||!tokenResult.data?.token||!tokenResult.data?.appId){if(status)status.textContent="Yayına katılınamadı: "+(tokenResult.data?.error||tokenResult.error?.message||"Yetki alınamadı");return}
+ tikoraLiveRecord=q.data;
  if(status)status.textContent="Şu an "+(q.data.title||"canlı yayın")+" izliyorsun.";
  $("liveActions").innerHTML='<button type="button" class="liveControlBtn" data-live-command="toggleAudio">🎙 Mikrofon</button><button type="button" class="liveControlBtn" data-live-command="toggleVideo">📷 Kamera</button><button type="button" class="liveControlBtn" id="liveChatMuteBtn" aria-label="Sohbeti sustur">🔕 Sohbeti sustur</button><button type="button" class="liveControlBtn" data-live-command="toggleTileView">▦ Katılımcılar</button><button type="button" class="liveControlBtn" id="liveGuestRequestBtn">＋ Konuk olma isteği gönder</button><button type="button" id="liveLeaveBtn" class="secondary liveEndControl">Yayından ayrıl</button>';
  await mountTikoraJitsi(q.data.stream_url,false,tokenResult.data.token,tokenResult.data.appId);
