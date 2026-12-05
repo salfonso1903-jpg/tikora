@@ -259,8 +259,139 @@ function renderTopIdentity(username,isPrivate=false){
  identity.innerHTML=(isPrivate?'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>':"")+'<b>'+esc(username||"kullanici")+'</b><span class="profileTopChevron">⌄</span><i></i>';
  identity.setAttribute("role","button");identity.setAttribute("tabindex","0");identity.setAttribute("aria-label","Akış seçenekleri");identity.setAttribute("aria-haspopup","true");identity.setAttribute("aria-expanded","false");
 }
+async function tikoraMfaCodeDialog(factor, title){
+ const isTotp=factor.factor_type==="totp"||factor.factorType==="totp";
+ const challengeResult=await client.auth.mfa.challenge({factorId:factor.id});
+ if(challengeResult.error)throw challengeResult.error;
+ return await new Promise(resolve=>{
+  const d=document.createElement("dialog");d.className="settingsDetailDialog";
+  const head=document.createElement("div");head.className="settingsDetailHead";
+  const heading=document.createElement("b");heading.textContent=title||"İki aşamalı doğrulama";
+  const body=document.createElement("div");body.className="settingsDetailBody";
+  const info=document.createElement("p");info.className="settingsInfo";info.textContent=isTotp?"Kimliğini doğrulamak için doğrulama uygulamandaki 6 haneli kodu gir.":"Telefonuna gönderilen 6 haneli kodu gir.";
+  const field=document.createElement("input");field.type="text";field.inputMode="numeric";field.autocomplete="one-time-code";field.maxLength=6;field.placeholder="6 haneli kod";field.className="accountCenterInput";
+  const status=document.createElement("p");status.className="settingsInfo";status.setAttribute("role","status");
+  const actions=document.createElement("div");actions.className="securityCenterActions";
+  const cancel=document.createElement("button");cancel.type="button";cancel.className="secondary";cancel.textContent="Vazgeç";
+  const verify=document.createElement("button");verify.type="button";verify.className="settingsSave";verify.textContent="Doğrula";
+  let finished=false;
+  const done=value=>{if(finished)return;finished=true;try{d.close()}catch{}resolve(value)};
+  cancel.onclick=()=>done(false);
+  verify.onclick=async()=>{
+   const code=field.value.trim();if(!/^\d{6}$/.test(code)){status.textContent="6 haneli kodu doğru gir.";return}
+   verify.disabled=true;status.textContent="Kod doğrulanıyor…";
+   try{
+    const result=await client.auth.mfa.verify({factorId:factor.id,challengeId:challengeResult.data.id,code});
+    if(result.error)throw result.error;
+    if(result.data?.session)user=result.data.user||result.data.session.user||user;
+    done(true);
+   }catch(error){status.textContent=error.message||"Kod doğrulanamadı. Yeni kodla tekrar dene.";verify.disabled=false}
+  };
+  actions.append(cancel,verify);body.append(info,field,status,actions);head.append(heading);d.append(head,body);document.body.appendChild(d);
+  d.addEventListener("close",()=>{d.remove();if(!finished)done(false)},{once:true});
+  d.showModal();field.focus();
+ });
+}
+async function tikoraRequireMfa(){
+ try{
+  const {data:levels,error}=await client.auth.mfa.getAuthenticatorAssuranceLevel();
+  if(error)throw error;
+  if(levels?.currentLevel!=="aal1"||levels?.nextLevel!=="aal2")return true;
+  const {data,error:listError}=await client.auth.mfa.listFactors();
+  if(listError)throw listError;
+  const factors=[...(data?.totp||[]),...(data?.phone||[])].filter(x=>x.status==="verified");
+  if(!factors.length)throw new Error("Hesabında ikinci doğrulama etkin görünüyor ancak doğrulanmış yöntem bulunamadı. Destekle iletişime geç.");
+  const factor=factors[0];
+  const ok=await tikoraMfaCodeDialog(factor,"TIKORA giriş doğrulaması");
+  if(!ok){authView(false);return false}
+  return true;
+ }catch(error){
+  console.error("TIKORA MFA doğrulama hatası:",error);
+  authView(false);
+  const message=$("authMsg");if(message)message.textContent=error.message||"İki aşamalı doğrulama tamamlanamadı. Tekrar giriş yap.";
+  return false;
+ }
+}
+async function openTikoraSecuritySettings(){
+ const d=settingsDialog("Giriş ve hesap güvenliği"),body=d.querySelector(".settingsDetailBody");
+ const status=document.createElement("p");status.className="settingsInfo";status.textContent="Güvenlik durumu kontrol ediliyor…";body.appendChild(status);
+ const actions=document.createElement("div");actions.className="accountCenterSection";body.appendChild(actions);
+ const addAction=(label,fn)=>{const b=document.createElement("button");b.type="button";b.className="settingsSave";b.textContent=label;b.onclick=fn;actions.appendChild(b);return b};
+ const refresh=async()=>{
+  status.textContent="Güvenlik durumu kontrol ediliyor…";
+  const {data,error}=await client.auth.mfa.listFactors();
+  if(error){status.textContent="İki aşamalı doğrulama durumu alınamadı: "+error.message;return}
+  const verified=[...(data?.totp||[]),...(data?.phone||[])].filter(x=>x.status==="verified");
+  status.textContent=verified.length?"İki aşamalı doğrulama açık. Kayıtlı doğrulama yöntemi: "+verified.map(x=>x.factor_type==="totp"?"Kimlik doğrulama uygulaması":"Telefon").join(", "):"İki aşamalı doğrulama kapalı. Açmanı öneririz.";
+  setupButton.textContent=verified.length?"Yeni doğrulama uygulaması ekle":"İki aşamalı doğrulamayı aç";
+  removeButton.hidden=!verified.length;
+ };
+ const setupButton=addAction("İki aşamalı doğrulamayı aç",async()=>{
+  setupButton.disabled=true;
+  try{
+   const {data,error}=await client.auth.mfa.enroll({factorType:"totp",friendlyName:"TIKORA doğrulama uygulaması"});
+   if(error)throw error;
+   const setup=settingsDialog("Doğrulama uygulamasını bağla"),box=setup.querySelector(".settingsDetailBody");
+   const note=document.createElement("p");note.className="settingsInfo";note.textContent="Google Authenticator, Microsoft Authenticator veya uyumlu bir uygulamayla QR kodunu tara. Ardından uygulamanın ürettiği 6 haneli kodu gir.";
+   const qr=document.createElement("img");qr.alt="İki aşamalı doğrulama QR kodu";qr.style.cssText="display:block;width:min(240px,100%);height:auto;margin:12px auto;background:#fff;padding:10px;border-radius:12px";
+   qr.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(data.totp.qr_code);
+   const secretLabel=document.createElement("p");secretLabel.className="settingsInfo";secretLabel.textContent="QR kodunu tarayamıyorsan bu anahtarı doğrulama uygulamasına elle ekle:";
+   const secret=document.createElement("code");secret.textContent=data.totp.secret;secret.style.cssText="display:block;overflow-wrap:anywhere;padding:10px;background:var(--surface-2,#eee);border-radius:8px";
+   const code=document.createElement("input");code.type="text";code.inputMode="numeric";code.autocomplete="one-time-code";code.maxLength=6;code.placeholder="6 haneli doğrulama kodu";
+   const msg=document.createElement("p");msg.className="settingsInfo";msg.setAttribute("role","status");
+   const verify=document.createElement("button");verify.type="button";verify.className="settingsSave";verify.textContent="Doğrulamayı etkinleştir";
+   const cancel=document.createElement("button");cancel.type="button";cancel.className="secondary";cancel.textContent="Vazgeç";cancel.onclick=async()=>{try{await client.auth.mfa.unenroll({factorId:data.id})}catch{}setup.close()};
+   verify.onclick=async()=>{
+    if(!/^\d{6}$/.test(code.value.trim())){msg.textContent="6 haneli kodu gir.";return}
+    verify.disabled=true;msg.textContent="Doğrulanıyor…";
+    try{
+     const challenge=await client.auth.mfa.challenge({factorId:data.id});if(challenge.error)throw challenge.error;
+     const result=await client.auth.mfa.verify({factorId:data.id,challengeId:challenge.data.id,code:code.value.trim()});if(result.error)throw result.error;
+     if(result.data?.user)user=result.data.user;
+     msg.textContent="İki aşamalı doğrulama etkinleştirildi. Güvenlik nedeniyle diğer oturumların kapatılmış olabilir.";
+     verify.disabled=true;cancel.textContent="Kapat";cancel.onclick=()=>setup.close();
+     await refresh();
+    }catch(error){msg.textContent=error.message||"Doğrulama başarısız.";verify.disabled=false}
+   };
+   box.append(note,qr,secretLabel,secret,code,msg,verify,cancel);
+  }catch(error){status.textContent=error.message||"İki aşamalı doğrulama başlatılamadı."}
+  finally{setupButton.disabled=false}
+ });
+ const removeButton=addAction("İki aşamalı doğrulamayı kapat",async()=>{
+  removeButton.disabled=true;
+  try{
+   const {data,error}=await client.auth.mfa.listFactors();if(error)throw error;
+   const factor=[...(data?.totp||[]),...(data?.phone||[])].find(x=>x.status==="verified");
+   if(!factor){await refresh();return}
+   const levels=await client.auth.mfa.getAuthenticatorAssuranceLevel();
+   if(levels.data?.currentLevel!=="aal2"){
+    const ok=await tikoraMfaCodeDialog(factor,"Kapatmadan önce kimliğini doğrula");if(!ok)return;
+   }
+   const result=await client.auth.mfa.unenroll({factorId:factor.id});if(result.error)throw result.error;
+   await client.auth.refreshSession();status.textContent="İki aşamalı doğrulama kapatıldı.";await refresh();
+  }catch(error){status.textContent=error.message||"Doğrulama yöntemi kaldırılamadı."}
+  finally{removeButton.disabled=false}
+ });
+ addAction("Diğer cihazlardaki oturumları kapat",async()=>{
+  if(!confirm("Bu hesapla açık olan diğer cihazların oturumları kapatılacak. Bu cihazda oturumun açık kalacak. Devam edilsin mi?"))return;
+  const result=await client.auth.signOut({scope:"others"});
+  if(result.error)status.textContent="Diğer oturumlar kapatılamadı: "+result.error.message;
+  else status.textContent="Diğer cihazlardaki oturumlar kapatıldı.";
+ });
+ addAction("Tüm cihazlardan çıkış yap",async()=>{
+  if(!confirm("Bu hesaptaki tüm cihazların oturumu kapatılacak. Tekrar giriş yapman gerekecek. Devam edilsin mi?"))return;
+  const result=await client.auth.signOut({scope:"global"});
+  if(result.error){status.textContent="Tüm oturumlardan çıkış yapılamadı: "+result.error.message;return}
+  const rows=readDeviceAccounts().filter(x=>x.user_id!==user?.id);try{localStorage.setItem(TIKORA_DEVICE_ACCOUNTS_KEY,JSON.stringify(rows))}catch{}
+  user=null;profile=null;authView(false);d.close();
+ });
+ const hint=document.createElement("p");hint.className="settingsInfo";hint.textContent="İki aşamalı doğrulama, girişte şifrene ek olarak doğrulama uygulamasındaki tek kullanımlık kodu ister. Oturum kapatma işlemleri Supabase Auth üzerinden yapılır.";body.appendChild(hint);
+ await refresh();
+}
+
 async function afterAuth(){
  if(!user)return;
+ if(!(await tikoraRequireMfa()))return;
  const signedInUser=user;
  const fallbackName=user.user_metadata?.username||(user.email||user.phone||"tikora").split("@")[0];
  profile={id:user.id,username:fallbackName,display_name:fallbackName};
@@ -1005,7 +1136,7 @@ document.querySelectorAll("[data-premium-plan]").forEach(b=>b.addEventListener("
 $("saveSettings").onclick=async()=>{const patch={user_id:user.id,private_account:$("privateAccount").checked,allow_messages:$("allowMessages").checked,notifications_enabled:$("notificationsEnabled").checked,updated_at:new Date().toISOString()};const {error}=await client.from("user_settings").upsert(patch,{onConflict:"user_id"});if(error){$("settingsStatus").textContent=error.message;return}const r=await client.from("profiles").update({is_private:patch.private_account,allow_messages:patch.allow_messages}).eq("id",user.id);$("settingsStatus").textContent=r.error?r.error.message:"Ayarlar kaydedildi.";if(profile){profile.is_private=patch.private_account;profile.allow_messages=patch.allow_messages}};
 $("blockedBtn").onclick=()=>openBlockedAccounts();
 
-const SETTINGS_GROUPS=[{title:"Hesabın",items:[["accounts","Hesaplar Merkezi"],["privacy","Hesap gizliliği"],["status","Hesap Durumu"],["verification","Doğrulanmış hesap"],["accountTools","Hesap türü ve araçları"]]},{title:"TIKORA'yı nasıl kullanıyorsun?",items:[["saved","Kaydedilenler"],["archive","Arşiv"],["activity","Hareketlerin"],["notifications","Bildirimler"],["time","Zaman yönetimi"],["favorites","Favoriler"]]},{title:"İçeriklerini kimler görebilir?",items:[["closeFriends","Yakın Arkadaşlar"],["blocked","Engellenenler"],["muted","Sessize alınan hesaplar"],["restricted","Kısıtlananlar"],["story","Hikâye, canlı yayın ve konum"]]},{title:"Başkalarının seninle etkileşimleri",items:[["messages","Mesajlar ve hikâye yanıtları"],["tags","Etiketler ve bahsetmeler"],["comments","Yorumlar"],["sharing","Paylaşım"],["limits","Etkileşimleri sınırla"],["hiddenWords","Gizlenen Sözcükler"],["invite","Arkadaşları takip et ve davet et"],["friendsActivity","Arkadaşlar akışındaki hareketler"],["crossShare","Çapraz paylaşım"]]},{title:"Neler görüyorsun?",items:[["content","İçerik tercihleri"],["likes","Beğenme ve paylaşım sayıları"]]},{title:"Uygulaman ve medya",items:[["appearance","Görünüm"],["permissions","Cihaz izinleri"],["downloads","Arşivleme ve indirme"],["accessibility","Erişilebilirlik"],["language","Dil ve çeviriler"],["data","Veri kullanımı ve medya kalitesi"],["sitePermissions","Uygulama internet sitesi izinleri"]]},{title:"Daha fazla bilgi ve destek",items:[["family","Aile Merkezi"],["subscriptions","Abonelikler"],["orders","Siparişler ve ödemeler"],["help","Yardım"],["metaAi","TIKORA destek"],["privacyCenter","Gizlilik Merkezi"],["deleteAccount","Hesabımı sil"],["about","Hakkında"]]}];
+const SETTINGS_GROUPS=[{title:"Hesabın",items:[["accounts","Hesaplar Merkezi"],["privacy","Hesap gizliliği"],["status","Hesap Durumu"],["verification","Doğrulanmış hesap"],["accountTools","Hesap türü ve araçları"],["security","Giriş ve hesap güvenliği"]]},{title:"TIKORA'yı nasıl kullanıyorsun?",items:[["saved","Kaydedilenler"],["archive","Arşiv"],["activity","Hareketlerin"],["notifications","Bildirimler"],["time","Zaman yönetimi"],["favorites","Favoriler"]]},{title:"İçeriklerini kimler görebilir?",items:[["closeFriends","Yakın Arkadaşlar"],["blocked","Engellenenler"],["muted","Sessize alınan hesaplar"],["restricted","Kısıtlananlar"],["story","Hikâye, canlı yayın ve konum"]]},{title:"Başkalarının seninle etkileşimleri",items:[["messages","Mesajlar ve hikâye yanıtları"],["tags","Etiketler ve bahsetmeler"],["comments","Yorumlar"],["sharing","Paylaşım"],["limits","Etkileşimleri sınırla"],["hiddenWords","Gizlenen Sözcükler"],["invite","Arkadaşları takip et ve davet et"],["friendsActivity","Arkadaşlar akışındaki hareketler"],["crossShare","Çapraz paylaşım"]]},{title:"Neler görüyorsun?",items:[["content","İçerik tercihleri"],["likes","Beğenme ve paylaşım sayıları"]]},{title:"Uygulaman ve medya",items:[["appearance","Görünüm"],["permissions","Cihaz izinleri"],["downloads","Arşivleme ve indirme"],["accessibility","Erişilebilirlik"],["language","Dil ve çeviriler"],["data","Veri kullanımı ve medya kalitesi"],["sitePermissions","Uygulama internet sitesi izinleri"]]},{title:"Daha fazla bilgi ve destek",items:[["family","Aile Merkezi"],["subscriptions","Abonelikler"],["orders","Siparişler ve ödemeler"],["help","Yardım"],["metaAi","TIKORA destek"],["privacyCenter","Gizlilik Merkezi"],["deleteAccount","Hesabımı sil"],["about","Hakkında"]]}];
 let tikoraUsageTimer=null;function startTikoraUsageTracking(){if(tikoraUsageTimer)clearInterval(tikoraUsageTimer);let last=Date.now();tikoraUsageTimer=setInterval(()=>{if(!user)return;const now=Date.now();if(document.visibilityState==="visible"){const delta=Math.max(0,Math.round((now-last)/1000)),key="tikora_usage_"+user.id+"_"+new Date().toISOString().slice(0,10);const total=(Number(localStorage.getItem(key))||0)+delta;localStorage.setItem(key,String(total));if(userPrefs.daily_limit_minutes&&total>=userPrefs.daily_limit_minutes*60&&!window.tikoraLimitWarned){window.tikoraLimitWarned=true;toast("Günlük TIKORA kullanım sınırına ulaştın")}}last=now},60000)}
 async function loadUserPrefs(){const r=await client.from("user_settings").select("preferences,notifications_enabled,dark_mode").eq("user_id",user.id).maybeSingle();if(!r.error&&r.data){if(r.data.preferences)userPrefs=Object.assign(userPrefs,r.data.preferences);userPrefs.notifications_enabled=r.data.notifications_enabled!==false;userPrefs.dark_mode=r.data.dark_mode===true}applyUserPrefs()}
 async function saveUserPrefs(){const r=await client.from("user_settings").upsert({user_id:user.id,preferences:userPrefs,updated_at:new Date().toISOString()},{onConflict:"user_id"});if(r.error){safeErr(r.error);return false}applyUserPrefs();return true}
@@ -1156,6 +1287,7 @@ async function openBlockedAccounts(){
  d.addEventListener("close",()=>d.remove());
 }
 async function openSettingsItem(id){
+ if(id==="security"){await openTikoraSecuritySettings();return}
  if(id==="privacyCenter"){window.open("privacy.html","_blank","noopener");return}
  if(id==="deleteAccount"){
   const confirmation=prompt("Hesabını ve ilişkili verilerini kalıcı olarak silmek için HESABIMI SIL yaz.");
