@@ -111,7 +111,10 @@ export function initTikoraSecurityCenter(client) {
     group.className = "settingsGroup securityCenterGroup";
     const heading = document.createElement("h3");
     heading.textContent = "Güvenlik ve moderasyon";
-    const button = makeButton("Güvenlik Merkezi", "settingsRow securityCenterSettingsRow", () => openSecurityDialog());
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "settingsRow securityCenterSettingsRow";
+    button.addEventListener("click", () => openSecurityDialog());
     button.dataset.securityCenterOpen = "1";
     const glyph = document.createElement("span");
     glyph.className = "settingsGlyph";
