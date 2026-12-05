@@ -353,7 +353,7 @@ async function openTikoraSecuritySettings(){
      await refresh();
     }catch(error){msg.textContent=error.message||"Doğrulama başarısız.";verify.disabled=false}
    };
-   box.append(note,qr,secretLabel,secret,code,msg,verify,cancel);setup.showModal();
+   box.append(note,qr,secretLabel,secret,code,msg,verify,cancel);
   }catch(error){status.textContent=error.message||"İki aşamalı doğrulama başlatılamadı."}
   finally{setupButton.disabled=false}
  });
