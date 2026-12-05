@@ -1620,6 +1620,7 @@ async function startTikoraLive(){
  tikoraLiveStarting=true;
  const btn=$("liveStartBtn");if(btn)btn.disabled=true;
  let host=null;
+ let cameraWarmup=Promise.resolve(false);
  try{
   // Auth state may still be restoring when the story picker is tapped.
   // Rehydrate the signed-in user from Supabase before deciding the host is logged out.
@@ -1641,7 +1642,7 @@ async function startTikoraLive(){
 
   // Start camera permission/device warm-up and Jitsi download before waiting
   // for Supabase/JaaS. This overlaps camera startup with server preparation.
-  const cameraWarmup=warmTikoraLiveCamera();
+  cameraWarmup=warmTikoraLiveCamera();
   preloadTikoraJitsi().catch(error=>console.warn("Jitsi ön yüklemesi başarısız; normal bağlantı denenecek:",error));
   const roomName="tikora-"+host.id.replace(/-/g,"")+"-"+Date.now().toString(36);
   const title="TIKORA Canlı";
@@ -1694,6 +1695,8 @@ async function startTikoraLive(){
   toast("Canlı yayın açılamadı: "+(e?.message||"Bilinmeyen hata"));
   if(actions)actions.innerHTML='';
  }finally{
+  try{await cameraWarmup}catch{}
+  releaseTikoraLiveCameraWarmup();
   tikoraLiveStarting=false;
   const currentBtn=$("liveStartBtn");if(currentBtn)currentBtn.disabled=false;
   clearTimeout(window.tikoraLiveNavigationTimer);
