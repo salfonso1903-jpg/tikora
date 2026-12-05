@@ -1640,9 +1640,8 @@ async function startTikoraLive(){
   if(liveNav){liveNav.hidden=true;liveNav.style.setProperty("display","none","important");}
   if(status){status.hidden=true;status.textContent="";}
 
-  // Start camera permission/device warm-up and Jitsi download before waiting
-  // for Supabase/JaaS. This overlaps camera startup with server preparation.
-  cameraWarmup=warmTikoraLiveCamera();
+  // Preload only the Jitsi script. Do not open/close a separate camera stream:
+  // Android may take several seconds to release and reacquire the camera device.
   preloadTikoraJitsi().catch(error=>console.warn("Jitsi ön yüklemesi başarısız; normal bağlantı denenecek:",error));
   const roomName="tikora-"+host.id.replace(/-/g,"")+"-"+Date.now().toString(36);
   const title="TIKORA Canlı";
@@ -1668,9 +1667,7 @@ async function startTikoraLive(){
   // Keep an explicit end control available even while the Jitsi pre-join
   // screen is waiting for the host to press "Join meeting".
   if(actions)actions.innerHTML='<button type="button" class="liveControlBtn" data-live-command="toggleAudio" aria-label="Mikrofonu aç veya kapat">🎙 Mikrofon</button><button type="button" class="liveControlBtn" data-live-command="toggleVideo" aria-label="Kamerayı aç veya kapat">📷 Kamera</button><button type="button" class="liveControlBtn" id="liveCameraFlipBtn" aria-label="Kamerayı çevir">🔄 Kamerayı çevir</button><button type="button" class="liveControlBtn" id="liveChatMuteBtn" aria-label="Sohbeti sustur">🔕 Sohbeti sustur</button><button type="button" class="liveControlBtn" data-live-command="toggleTileView" aria-label="Katılımcıları göster">▦ Katılımcılar</button><button type="button" class="liveControlBtn liveInviteBtn" id="liveInviteBtn" aria-label="Arkadaş davet et">＋ Arkadaş davet et</button><button type="button" class="liveControlBtn" id="liveGuestInviteBtn">＋ Konuk davet et</button><div id="liveGuestList"></div><button type="button" id="liveEndBtn" class="secondary liveEndControl">Yayını bitir</button>';
-  // Do not let the preflight stream compete with Jitsi for the camera.
-  await cameraWarmup;
-  releaseTikoraLiveCameraWarmup();
+  // Let Jitsi acquire the Android camera once and keep ownership of it.
   await mountTikoraJitsi(roomName,true,tokenResult.data.token,tokenResult.data.appId);
   await loadTikoraLiveMarket(ins.data.id,true).catch(error=>console.warn("Canlı Market ürünleri yüklenemedi",error));
   startTikoraGuestPolling();
@@ -1695,8 +1692,6 @@ async function startTikoraLive(){
   toast("Canlı yayın açılamadı: "+(e?.message||"Bilinmeyen hata"));
   if(actions)actions.innerHTML='';
  }finally{
-  try{await cameraWarmup}catch{}
-  releaseTikoraLiveCameraWarmup();
   tikoraLiveStarting=false;
   const currentBtn=$("liveStartBtn");if(currentBtn)currentBtn.disabled=false;
   clearTimeout(window.tikoraLiveNavigationTimer);
@@ -1794,7 +1789,25 @@ function mountTikoraJitsi(roomName,isHost,jwt,appId,isGuest=false){
    try{
     if(!jwt||!appId){fail(new Error("JaaS yayın yetkisi eksik"));return}
     tikoraLiveApi=new window.JitsiMeetExternalAPI("8x8.vc",{roomName:appId+"/"+roomName,jwt,parentNode:room,width:"100%",height:"100%",configOverwrite:{prejoinConfig:{enabled:false},resolution:240,constraints:{video:{width:{ideal:320,max:640,min:240},height:{ideal:240,max:360,min:180},frameRate:{ideal:20,max:24}}},startWithVideoMuted:!isHost&&!isGuest,subject:"",hideConferenceSubject:true,disableSelfView:false,disableSelfViewSettings:false,notifications:[],disabledNotifications:["notify.grantedTo","notify.moderator","notify.newDeviceAudioTitle","notify.newDeviceCameraTitle"],startWithAudioMuted:!isHost&&!isGuest,startWithVideoMuted:!isHost&&!isGuest,disableDeepLinking:true,enableWelcomePage:false,toolbarButtons:[]},interfaceConfigOverwrite:{TOOLBAR_ALWAYS_VISIBLE:false,SHOW_JITSI_WATERMARK:false,SHOW_BRAND_WATERMARK:false,DISABLE_JOIN_LEAVE_NOTIFICATIONS:true}});
-    tikoraLiveApi.addListener("videoConferenceJoined",()=>{window.tikoraLiveJoined=true;if(window.tikoraCurrentScreen!=="live")showScreen("live");document.body.classList.add("tikora-live-mode");const nav=document.getElementById("nav");if(nav){nav.hidden=true;nav.style.setProperty("display","none","important");}const status=document.getElementById("liveStatus");if(status)status.hidden=true;ensureTikoraLiveTapToggle();setTikoraLiveChatMuted(false);setTikoraLiveControlsVisible(true);if(!settled){settled=true;resolve(true)}});
+    tikoraLiveApi.addListener("videoConferenceJoined",async()=>{
+     window.tikoraLiveJoined=true;
+     if(window.tikoraCurrentScreen!=="live")showScreen("live");
+     document.body.classList.add("tikora-live-mode");
+     const nav=document.getElementById("nav");if(nav){nav.hidden=true;nav.style.setProperty("display","none","important");}
+     const status=document.getElementById("liveStatus");if(status)status.hidden=true;
+     ensureTikoraLiveTapToggle();setTikoraLiveChatMuted(false);setTikoraLiveControlsVisible(true);
+     // Some Android WebViews join the room before the local camera is actually
+     // enabled. Explicitly enable it only when Jitsi reports it is muted.
+     try{
+      if(typeof tikoraLiveApi.isVideoMuted==="function"){
+       const muted=await tikoraLiveApi.isVideoMuted();
+       if(muted)tikoraLiveApi.executeCommand("toggleVideo");
+      }
+     }catch(cameraStartError){console.warn("Canlı yayın kamerası otomatik etkinleştirilemedi:",cameraStartError)}
+     if(!settled){settled=true;resolve(true)}
+    });
+    tikoraLiveApi.addListener("cameraError",event=>console.error("TIKORA LIVE: Android/Jitsi camera error",event));
+    tikoraLiveApi.addListener("videoMuteStatusChanged",event=>console.info("TIKORA LIVE: camera mute status",event));
     tikoraLiveApi.addListener("incomingMessage",event=>renderTikoraLiveComment(event));
     tikoraLiveApi.addListener("readyToClose",()=>{if(isHost)endTikoraLive()});
     tikoraLiveApi.addListener("errorOccurred",event=>{console.error("Jitsi hata olayı:",event);if(!settled)fail(new Error(event?.message||"Canlı yayın bağlantısı kurulamadı"))});
