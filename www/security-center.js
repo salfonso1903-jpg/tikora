@@ -187,7 +187,12 @@ export function initTikoraSecurityCenter(client) {
     if (settingsRoot) addSettingsEntry(settingsRoot);
   }
 
+  // Observe only the two roots this feature decorates. Watching the entire
+  // document caused this callback to run for unrelated feed, chat and media DOM updates.
+  const profileRoot = document.getElementById("searchResults");
+  const settingsRoot = document.getElementById("settingsHub");
   const observer = new MutationObserver(refresh);
-  observer.observe(document.body, { childList: true, subtree: true });
+  if (profileRoot) observer.observe(profileRoot, { childList: true, subtree: true });
+  if (settingsRoot) observer.observe(settingsRoot, { childList: true, subtree: true });
   refresh();
 }
