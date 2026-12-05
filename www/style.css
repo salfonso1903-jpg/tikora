@@ -1754,3 +1754,7 @@ body.tikora-live-mode #liveChatComposer.live-chat-above-controls{bottom:calc(env
 .liveMarketItem div{display:flex;flex-direction:column;gap:5px;min-width:0}
 .liveMarketItem b{font-size:12px;overflow-wrap:anywhere}.liveMarketItem span{font-size:13px;font-weight:800;color:#1179b5}
 .liveMarketItem button{border:0;border-radius:9px;padding:8px;background:#147fba;color:#fff;font-size:11px;font-weight:800}
+
+
+/* Keep the full TIKORA Market label readable in the bottom navigation. */
+#nav [data-screen="market"] small{font-size:8px!important;white-space:nowrap!important;letter-spacing:-.2px!important}
