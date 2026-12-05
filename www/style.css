@@ -1650,3 +1650,30 @@ body.tikora-live-mode #liveTapToggle{position:fixed!important;inset:0!important;
 body.tikora-live-mode #liveChatFeed{bottom:calc(env(safe-area-inset-bottom) + 180px)!important;z-index:10012!important;}
 body.tikora-live-mode #liveChatComposer{bottom:calc(env(safe-area-inset-bottom) + 18px)!important;z-index:10025!important;}
 body.tikora-live-mode #liveChatComposer.live-chat-above-controls{bottom:calc(env(safe-area-inset-bottom) + var(--tikora-live-actions-offset, 220px))!important;}
+
+/* TIKORA creator analytics — isolated styles; existing screens remain unchanged */
+.creatorAnalyticsLaunch{grid-column:1/-1!important;width:100%!important;margin-top:2px!important;background:#e8f5ff!important;color:#075985!important;border:1px solid #bae6fd!important;border-radius:9px!important;padding:11px 12px!important;font-size:14px!important;font-weight:700!important}
+.creatorAnalyticsDialog{width:min(94vw,560px)!important;max-width:560px!important;max-height:88dvh!important;overflow:auto!important;padding:18px!important;background:#fff!important;color:#171717!important;border:1px solid #e5e7eb!important;border-radius:18px!important}
+.creatorAnalyticsDialog::backdrop{background:#0008!important}
+.creatorAnalyticsHeader{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;border-bottom:1px solid #eee!important;padding-bottom:12px!important}
+.creatorAnalyticsEyebrow{font-size:10px!important;letter-spacing:1.4px!important;font-weight:800!important;color:#0284c7!important}
+.creatorAnalyticsHeader h2{margin:4px 0 0!important;font-size:21px!important;color:#171717!important}
+.creatorAnalyticsClose{background:transparent!important;color:#333!important;font-size:27px!important;padding:2px 8px!important}
+.creatorAnalyticsToolbar{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;padding:14px 0!important;color:#333!important;font-size:14px!important}
+#creatorAnalyticsPeriod{max-width:170px!important;border:1px solid #ddd!important;border-radius:9px!important;background:#fff!important;color:#171717!important;padding:9px 12px!important;font-size:14px!important}
+.creatorAnalyticsStatus{margin:0 0 12px!important;color:#666!important;font-size:12px!important}
+.creatorAnalyticsMetrics{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+.creatorAnalyticsMetric{min-width:0!important;display:flex!important;flex-direction:column!important;gap:5px!important;padding:14px!important;border:1px solid #e5e7eb!important;border-radius:13px!important;background:#f8fafc!important;color:#475569!important}
+.creatorAnalyticsMetric span{font-size:12px!important}
+.creatorAnalyticsMetric strong{font-size:25px!important;line-height:1.1!important;color:#0f172a!important}
+.creatorAnalyticsMetric small{font-size:11px!important;color:#64748b!important}
+.creatorAnalyticsSectionTitle{margin:20px 0 9px!important;font-size:16px!important;color:#171717!important}
+.creatorAnalyticsPostList{display:flex!important;flex-direction:column!important;gap:8px!important}
+.creatorAnalyticsPost{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:5px 10px!important;padding:11px 12px!important;border:1px solid #eee!important;border-radius:10px!important;background:#fff!important}
+.creatorAnalyticsPost p{grid-column:1/-1!important;margin:0!important;overflow-wrap:anywhere!important;color:#222!important;font-size:13px!important}
+.creatorAnalyticsPost time{font-size:11px!important;color:#777!important}
+.creatorAnalyticsPost span{font-size:11px!important;color:#334155!important;text-align:right!important}
+.creatorAnalyticsEmpty,.creatorAnalyticsFootnote{font-size:12px!important;line-height:1.5!important;color:#666!important}
+.creatorAnalyticsFootnote{margin:16px 0 0!important;padding-top:12px!important;border-top:1px solid #eee!important}
+.creatorAnalyticsError{display:block!important;color:#b91c1c!important;overflow-wrap:anywhere!important}
+@media(max-width:360px){.creatorAnalyticsDialog{padding:13px!important}.creatorAnalyticsMetric{padding:11px!important}.creatorAnalyticsMetric strong{font-size:22px!important}}
