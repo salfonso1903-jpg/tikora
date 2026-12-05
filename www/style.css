@@ -1790,7 +1790,7 @@ body:not(.tikora-dark-mode) .settingsDetailDialog[open]:has(.accountCenterSectio
 body:not(.tikora-dark-mode) .settingsDetailDialog[open]:has(.accountCenterSection) .settingsDetailBody{background:#fff!important;color:#262626!important}
 body:not(.tikora-dark-mode) .settingsDetailDialog[open]:has(.accountCenterSection) .accountCenterSection h3,
 body:not(.tikora-dark-mode) .settingsDetailDialog[open]:has(.accountCenterSection) .accountCenterValue b,
-body:not(.tikora-dark-mode) .settingsDetailDialog[open]:has(.accountCenterSection) .accountCenterIdentityRow b{color:#222!important;opacity:1!important}
+body:not(.tikora-dark-mode) .settingsDetailDialog[open]:has(.accountCenterSection) .accountIdentityRow b{color:#222!important;opacity:1!important}
 body:not(.tikora-dark-mode) .settingsDetailDialog[open]:has(.accountCenterSection) .accountCenterValue small,
 body:not(.tikora-dark-mode) .settingsDetailDialog[open]:has(.accountCenterSection) .accountCenterField span,
 body:not(.tikora-dark-mode) .settingsDetailDialog[open]:has(.accountCenterSection) .accountCenterHint{color:#626262!important;opacity:1!important}
