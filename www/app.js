@@ -58,7 +58,7 @@ window.addEventListener("unhandledrejection",event=>{
 });
 let user=null,profile=null,activePeer=null,posts=[];
 let userPrefs={archive_ids:[],favorite_ids:[],muted_ids:[],restricted_ids:[],close_friend_ids:[],hide_like_counts:false,notifications_enabled:true,live_notifications_enabled:true,reduce_motion:false,large_text:false,high_contrast:false,data_saver:false,auto_save_media:false,quiet_notifications:false,story_replies:true,allow_tags:'everyone',allow_mentions:'everyone',comment_filter:false,hidden_words:'',language:'tr',daily_limit_minutes:0};
-const loadState={feedPromise:null,videoPromise:null,inboxPromise:null,feedLoadedAt:0,feedCacheKey:"",videoLoadedAt:0,inboxLoadedAt:0};
+const loadState={feedPromise:null,videoPromise:null,inboxPromise:null,profilePromise:null,feedLoadedAt:0,feedCacheKey:"",videoLoadedAt:0,inboxLoadedAt:0,profileLoadedAt:0,profileCacheUserId:""};
 window.tikoraFeedMode=window.tikoraFeedMode||"forYou";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function chatBodyHtml(body){const m=String(body||"").match(/^\[TIKORA_MEDIA:(image|video|audio)\](https?:\/\/\S+)$/);if(!m)return esc(body).replace(/\n/g,"<br>");const url=esc(m[2]);return m[1]==="image"?`<img class="dmMedia" src="${url}" alt="Paylaşılan fotoğraf">`:m[1]==="video"?`<video class="dmMedia" controls playsinline src="${url}"></video>`:`<audio controls src="${url}"></audio>`;}
@@ -295,7 +295,7 @@ function media(p){if(!p.media_url)return "";return p.media_type==="video"?`<vide
 function postCard(p){const avatar=p.profiles?.avatar_url?'<img class="avatarImg" loading="lazy" decoding="async" src="'+esc(p.profiles.avatar_url)+'">':'<div class="avatar">'+esc((p.profiles?.username||"?")[0].toUpperCase())+'</div>';const own=user&&p.user_id===user.id;return `<article class="post"><div class="postTop">${avatar}<button type="button" class="userLink" data-user="${p.user_id}">@${esc(p.profiles?.username||"kullanici")}</button>${verifiedBadge(p.profiles?.is_verified)}${founderBadge(p.user_id)}</div>${own?`<details class="postMore"><summary aria-label="Gönderi seçenekleri" title="Diğer seçenekler">⋮</summary><div class="postMoreMenu"><button type="button" data-edit-post="${p.id}">Düzenle</button><button type="button" data-archive-post="${p.id}">Arşivle</button><button type="button" data-delete-post="${p.id}">Sil</button></div></details>`:""}${media(p)}<div class="postText">${esc(p.caption||"")}</div><div class="postStats"><button data-likers="${p.id}"><b data-like-count="${p.id}">0</b> beğenme</button><button data-comments="${p.id}"><b data-comment-count="${p.id}">0</b> yorum</button></div><div class="postActions"><button data-like="${p.id}" aria-pressed="false">♡ Beğen</button><button class="postCommentButton" type="button" data-comments="${p.id}" aria-label="Yorum yap" title="Yorum yap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 0 0-7.18 13.05L4 20.5l3.96-1.05A8.5 8.5 0 1 0 12 3.5Z"/><circle class="commentDots" cx="8.5" cy="12" r="1"/><circle class="commentDots" cx="12" cy="12" r="1"/><circle class="commentDots" cx="15.5" cy="12" r="1"/></svg></button><button data-share="${p.id}">↗ Paylaş</button><button data-save="${p.id}">☆ Kaydet</button>${!own?'<button data-report-post="'+p.id+'">Şikâyet et</button>':""}</div></article>`}
 async function loadFeed(force=false){
  const feedModeKey=String(user?.id||"")+":"+(window.tikoraFeedMode||"forYou")+":"+String(!!userPrefs.following_only)+":"+String(!!userPrefs.hide_suggested_posts);
- if(!force&&$("feed")?.dataset.loaded==="1"&&loadState.feedCacheKey===feedModeKey&&Date.now()-loadState.feedLoadedAt<45000)return;
+ if(!force&&$("feed")?.dataset.loaded==="1"&&loadState.feedCacheKey===feedModeKey&&Date.now()-loadState.feedLoadedAt<90000)return;
  if(loadState.feedPromise)return loadState.feedPromise;
  loadState.feedPromise=(async()=>{
   const mode=window.tikoraFeedMode||"forYou";
@@ -306,7 +306,7 @@ async function loadFeed(force=false){
    needsFollowing?client.from("follows").select("following_id").eq("follower_id",user.id):Promise.resolve({data:[],error:null})
   ];
   const feed=$("feed");
-  if(feed)feed.innerHTML='<p class="empty" role="status">Akış yükleniyor…</p>';
+  if(feed&&feed.dataset.loaded!=="1")feed.innerHTML='<p class="empty" role="status">Akış yükleniyor…</p>';
   let timeoutId;
   const timeout=new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(new Error("Akış sunucudan zamanında yanıt vermedi. İnternet bağlantını kontrol edip Yeniden dene.")),15000)});
   let results;
@@ -490,6 +490,8 @@ async function loadSettings(){
 }
 async function loadProfile(){
  if(!user?.id){toast("Profil için oturum bilgisi bulunamadı.");return}
+ if($("myProfile")?.dataset.loaded==="1"&&loadState.profileCacheUserId===user.id&&Date.now()-loadState.profileLoadedAt<60000)return;
+ if(loadState.profilePromise)return loadState.profilePromise;
  const profileBox=$("myProfile");if(profileBox&&!profileBox.querySelector(".instagramProfile"))profileBox.innerHTML='<div class="profileGridEmpty"><b>Profil yükleniyor…</b></div>';
  const [profileR,mineR]=await Promise.all([
   client.from("profiles").select("id,username,is_private,avatar_url,display_name,bio,is_verified").eq("id",user.id).maybeSingle(),
@@ -542,6 +544,7 @@ async function loadProfile(){
  }).catch(error=>console.warn("Profil istatistikleri yüklenemedi:",error));
  if(mineR.error){$("ownPosts").innerHTML='<div class="profileGridEmpty">Gönderiler yüklenemedi: '+esc(mineR.error.message)+'</div>';return}
  requestAnimationFrame(()=>renderProfileGrid("grid"));
+ $("myProfile").dataset.loaded="1";loadState.profileCacheUserId=user.id;loadState.profileLoadedAt=Date.now();
 }
 async function openProfileStatistics(ownPosts=[]){
  if(!user?.id)return;
@@ -723,7 +726,7 @@ function bindInboxThreadActions(box){
 async function loadInbox(force=false){
  const box=$("inboxList");if(!box)return;
  if(!user?.id){box.innerHTML="<p class='empty'>Mesajları görmek için giriş yapmalısın.</p>";return}
- if(!force&&box.dataset.loaded==="1"&&Date.now()-loadState.inboxLoadedAt<20000)return;
+ if(!force&&box.dataset.loaded==="1"&&Date.now()-loadState.inboxLoadedAt<60000)return;
  if(loadState.inboxPromise)return loadState.inboxPromise;
  // Keep the previous inbox visible during refresh; show a loader only on first entry.
  if(box.dataset.loaded!=="1")box.innerHTML="<p class='empty'>Mesajlar yükleniyor…</p>";
