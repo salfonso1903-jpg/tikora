@@ -115,13 +115,21 @@ export function initTikoraMarket(client, { getUser, navigate }) {
     const sellerHtml=sellerRows.map(x=>`<article class="marketOrder"><b>Satış · ${esc(x.title_snapshot)}</b><span>${x.quantity} adet · ${money(x.unit_price_minor*x.quantity)}</span><small>Sipariş #${x.order_id.slice(0,8)}</small></article>`).join("");
     screen.querySelector("[data-market-body]").innerHTML=`<h3>Alışveriş siparişlerim</h3>${buyerHtml||'<p class="marketEmpty">Henüz siparişin yok.</p>'}<h3>Mağaza satışlarım</h3>${sellerHtml||'<p class="marketEmpty">Henüz satışın yok.</p>'}`;
   }
+  function showLoadError(error){
+    const body=screen.querySelector("[data-market-body]");
+    if(body){
+      body.innerHTML='<div class="marketEmpty"><b>Market içeriği yüklenemedi.</b><p>'+esc(error?.message||"Bağlantını kontrol edip tekrar dene.")+'</p><button type="button" data-market-retry>Tekrar dene</button></div>';
+      body.querySelector("[data-market-retry]")?.addEventListener("click",()=>renderTab().catch(showLoadError));
+    }
+    msg(error?.message||"Market açılamadı.");
+  }
   async function renderTab(){
     if(!userId()){screen.querySelector("[data-market-body]").innerHTML='<p class="marketEmpty">Market için giriş yapmalısın.</p>';return;}
     screen.querySelectorAll("[data-market-tab]").forEach(b=>b.classList.toggle("active",b.dataset.marketTab===tab));
     const body=screen.querySelector("[data-market-body]");body.innerHTML='<p class="marketLoading">Yükleniyor…</p>';
     if(tab==="discover")await discover();else if(tab==="favorites")await favoritesView();else if(tab==="cart")await cartView();else if(tab==="seller")await sellerView();else await ordersView();
   }
-  navButton.addEventListener("click",()=>{shell();renderTab().catch(e=>msg(e.message||"Market açılamadı"));});
+  navButton.addEventListener("click",()=>{shell();renderTab().catch(showLoadError);});
   shell();
-  window.addEventListener("tikora-market-refresh",()=>{if(window.tikoraCurrentScreen==="market")renderTab().catch(e=>msg(e.message));});
+  window.addEventListener("tikora-market-refresh",()=>{if(window.tikoraCurrentScreen==="market")renderTab().catch(showLoadError);});
 }
