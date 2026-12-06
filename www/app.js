@@ -7,6 +7,7 @@ import { initTikoraCreatorAnalytics } from "./creator-analytics.js";
 import { initTikoraSecurityCenter } from "./security-center.js";
 import { initTikoraAdvancedNotifications } from "./advanced-notifications.js";
 import { initTikoraMarket } from "./marketplace.js";
+import { initTikoraDeviceAuth } from "./device-auth.js";
 const cfg=window.TIKORA_CONFIG||{};
 if(!cfg.supabaseUrl || !cfg.supabaseAnonKey) {
   document.addEventListener("DOMContentLoaded",()=>{const a=document.getElementById("authMsg");if(a)a.textContent="Supabase ayarı bulunamadı. www/config.js dosyasını kontrol edin.";});
@@ -17,6 +18,7 @@ initTikoraCreatorAnalytics(client);
 initTikoraSecurityCenter(client);
 initTikoraAdvancedNotifications(client);
 initTikoraMarket(client,{getUser:()=>user,navigate:name=>showScreen(name)});
+initTikoraDeviceAuth(client);
 const $=id=>document.getElementById(id);
 // Bind bottom navigation immediately, before optional screen initializers.
 // This keeps navigation alive even if a later feature initializer throws.
@@ -403,6 +405,7 @@ async function afterAuth(){
  $("auth").hidden=true;$("auth").style.display="none";
  $("app").hidden=false;$("app").style.display="block";
  initializeTikoraAds().catch(error=>console.warn("AdMob başlatılamadı:",error));
+ runWhenIdle(()=>preloadTikoraJitsi().catch(error=>console.warn("Canlı yayın ön yüklemesi atlandı:",error)),1000);
  const nav=$("nav");
  if(nav){nav.hidden=false;nav.removeAttribute("hidden");nav.style.setProperty("display","flex","important");}
  document.querySelectorAll("main .screen").forEach(screen=>{screen.hidden=screen.id!=="home";});
