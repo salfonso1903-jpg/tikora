@@ -1,11 +1,9 @@
 import { BiometricAuth } from "@aparajita/capacitor-biometric-auth";
-import { App } from "@capacitor/app";
 
 const BIOMETRIC_KEY = "tikora_biometric_login_v1";
 const PASSWORD_KEY = "tikora_password_login_v1";
 let initialized = false;
 let resumeHandle = null;
-let appStateHandle = null;
 let authenticationInProgress = null;
 let settingsOpen = false;
 let callbacks = {};
@@ -110,15 +108,6 @@ export async function initTikoraBiometricSecurity(options = {}) {
     } catch (error) {
       console.warn("Biyometrik eklenti devam dinleyicisi kaydedilemedi:", error);
     }
-    try {
-      appStateHandle = await App.addListener("appStateChange", ({ isActive }) => {
-        if (isActive && biometricEnabled()) {
-          guardWithBiometry().catch(error => console.warn("Uygulama öne geldiğinde biyometrik doğrulama başarısız:", error));
-        }
-      });
-    } catch (error) {
-      console.warn("Android uygulama durumu dinleyicisi kaydedilemedi:", error);
-    }
   }
   if (biometricEnabled()) await guardWithBiometry();
 }
@@ -175,5 +164,21 @@ export async function openTikoraSecuritySettings() {
   });
   dialog.addEventListener("click", event => { if (event.target === dialog) close(); });
   dialog.addEventListener("close", () => { settingsOpen = false; dialog.remove(); });
+  getBiometry().then(info => {
+    if (info.isAvailable) {
+      const kind = info.biometryType === "fingerprintAuthentication" ? "Parmak izi" :
+        info.biometryType === "faceAuthentication" ? "Yüz tanıma" :
+        info.biometryType === "irisAuthentication" ? "İris" : "Biyometrik doğrulama";
+      status.textContent = kind + " bu cihazda kullanılabilir.";
+      biometric.disabled = false;
+    } else {
+      status.textContent = info.reason || "Bu cihazda uygulamalar için kullanılabilir kayıtlı parmak izi/yüz doğrulaması bulunamadı. Telefon ayarlarından biyometrik kayıt ekleyip tekrar dene.";
+      biometric.checked = false;
+      biometric.disabled = false;
+    }
+  }).catch(error => {
+    status.textContent = error?.message || "Cihazın biyometrik desteği kontrol edilemedi.";
+    biometric.disabled = false;
+  });
   dialog.showModal();
 }
