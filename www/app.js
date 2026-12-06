@@ -1688,17 +1688,20 @@ function openLiveScreen(opts={}){
  showScreen("live",opts);
 }
 async function loadLiveStreams(){
- const box=$("liveList"),status=$("liveStatus");if(box)box.innerHTML="";
- if(!user){if(status)status.textContent="Canlı yayınları görmek ve yayın açmak için giriş yapmalısın.";return}
- if(status)status.textContent="Canlı yayınlar kontrol ediliyor…";
- const own=await client.from("live_streams").select("id,title,stream_url,status,started_at,user_id").eq("status","live").order("started_at",{ascending:false}).limit(30);
- if(own.error){if(status)status.textContent="Canlı yayın listesi alınamadı: "+own.error.message;return}
+ const box=$("liveList"),status=$("liveStatus");if(box){box.innerHTML="";box.hidden=true}
+ if(!user){if(status){status.textContent="Canlı yayınları görmek ve yayın açmak için giriş yapmalısın.";status.hidden=false}return}
+ if(status){status.textContent="";status.hidden=true}
+ // A previous app crash can leave this account's own row marked as live.
+ // Keep only the room created by this running app session; close orphaned own rows.
+ if(!tikoraLiveRecord?.id||tikoraLiveRecord.user_id!==user.id||tikoraLiveRecord.status==="ended"){
+  const stale=await client.from("live_streams").update({status:"ended",ended_at:new Date().toISOString()}).eq("user_id",user.id).eq("status","live");
+  if(stale.error)console.warn("Eski kullanıcı canlı yayın kayıtları kapatılamadı:",stale.error.message);
+ }
+ const own=await client.from("live_streams").select("id,title,stream_url,status,started_at,user_id").eq("status","live").neq("user_id",user.id).order("started_at",{ascending:false}).limit(30);
+ if(own.error){if(status){status.textContent="Canlı yayın listesi alınamadı: "+own.error.message;status.hidden=false}return}
  const rows=own.data||[];
- // Do not show the empty "other broadcasts" notice over the host's own live room.
- const watchableRows=rows.filter(x=>x.user_id!==user.id);
- const hostingOwnLive=!!(tikoraLiveRecord?.user_id===user.id&&tikoraLiveRecord?.status!=="ended");
- if(status){status.textContent=watchableRows.length?"Şu anda "+watchableRows.length+" canlı yayın var.":"";status.hidden=!watchableRows.length;}
- if(box){box.innerHTML=watchableRows.map(x=>'<div class="liveCard"><span>🔴 '+esc(x.title||"Canlı yayın")+'</span><button type="button" data-join-live="'+esc(x.id)+'">Katıl</button></div>').join("");box.hidden=hostingOwnLive&&!watchableRows.length;}
+ if(status){status.textContent=rows.length?"Şu anda "+rows.length+" canlı yayın var.":"";status.hidden=!rows.length}
+ if(box){box.innerHTML=rows.map(x=>'<div class="liveCard"><span>🔴 '+esc(x.title||"Canlı yayın")+'</span><button type="button" data-join-live="'+esc(x.id)+'">Katıl</button></div>').join("");box.hidden=!rows.length}
 }
 async function loadTikoraLiveMarket(liveId,isHost=false){
  const screen=document.getElementById("live");if(!screen||!liveId)return;
@@ -1812,8 +1815,9 @@ async function startTikoraLive(){
   if(liveNav){liveNav.hidden=true;liveNav.style.setProperty("display","none","important");}
   if(status){status.hidden=true;status.textContent="";}
 
-  // Preload only the Jitsi script. Do not open/close a separate camera stream:
-  // Android may take several seconds to release and reacquire the camera device.
+  // Warm Jitsi and request camera permission while the server creates the room/token.
+  // The short-lived preview stream is released immediately before Jitsi takes camera ownership.
+  cameraWarmup=warmTikoraLiveCamera();
   preloadTikoraJitsi().catch(error=>console.warn("Jitsi ön yüklemesi başarısız; normal bağlantı denenecek:",error));
   const roomName="tikora-"+host.id.replace(/-/g,"")+"-"+Date.now().toString(36);
   const title="TIKORA Canlı";
@@ -1835,6 +1839,9 @@ async function startTikoraLive(){
   if(tokenResult.error){console.error("TIKORA LIVE: jaas-token request failed",tokenResult.error);throw new Error(tokenResult.data?.error||tokenResult.error.message||"Canlı yayın yetkisi alınamadı")}
   console.info("TIKORA LIVE: jaas-token response received", {hasToken:!!tokenResult.data?.token,hasAppId:!!tokenResult.data?.appId});
   if(!tokenResult.data?.token||!tokenResult.data?.appId)throw new Error(tokenResult.data?.error||"JaaS yetkilendirme yanıtı eksik");
+  // Finish camera permission warmup in parallel with the room/token requests.
+  await cameraWarmup.catch(()=>false);
+  releaseTikoraLiveCameraWarmup();
   if(status)status.textContent="Canlı yayına başla";
   // Keep an explicit end control available even while the Jitsi pre-join
   // screen is waiting for the host to press "Join meeting".
