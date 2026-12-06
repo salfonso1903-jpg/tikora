@@ -1,15 +1,15 @@
 
 name: Build TIKORA APK
 # Trigger multilingual APK build from main
-# Rebuild after safe message delete/unsend feature integration.
+# Rebuild after device-auth, inbox timeout, and profile loading fixes.
 # Build trigger refresh 2026-12-02.
 
 on:
   workflow_dispatch:
   push:
-    branches: [main, security/account-takeover-protection-isolated]
+    branches: [main, security/account-takeover-protection-isolated, feature/live-camera-biometric-session]
   pull_request:
-    branches: [main]
+    branches: [main, security/account-takeover-protection-isolated]
 
 permissions:
   contents: write

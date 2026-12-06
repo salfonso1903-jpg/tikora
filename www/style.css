@@ -1827,3 +1827,52 @@ body.screen-profile #myProfile .profileActionButtons button:last-child{
   font-size:14px!important;
   padding:10px 12px!important;
 }
+
+/* Device authentication setting: keep the description readable beside its switch. */
+#settings .settingsGroup[data-tikora-device-auth] .settingsRow{
+ display:flex!important;align-items:center!important;justify-content:space-between!important;
+ gap:14px!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;
+}
+#settings .settingsGroup[data-tikora-device-auth] .settingsRowText{
+ display:flex!important;flex:1 1 auto!important;flex-direction:column!important;align-items:flex-start!important;
+ gap:5px!important;min-width:0!important;white-space:normal!important;overflow-wrap:anywhere!important;
+}
+#settings .settingsGroup[data-tikora-device-auth] .settingsRowText b,
+#settings .settingsGroup[data-tikora-device-auth] .settingsRowText small{
+ display:block!important;width:100%!important;white-space:normal!important;line-height:1.4!important;
+}
+#settings .settingsGroup[data-tikora-device-auth] input[type="checkbox"]{
+ display:block!important;flex:0 0 22px!important;width:22px!important;height:22px!important;
+ min-width:22px!important;margin:0!important;padding:0!important;accent-color:#38bdf8!important;
+}
+
+
+/* TIKORA device-auth setting: stable two-column layout on narrow Android screens. */
+#settings .settingsGroup[data-tikora-device-auth]{
+ width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;
+}
+#settings .settingsGroup[data-tikora-device-auth] .settingsRow{
+ display:grid!important;grid-template-columns:minmax(0,1fr) 28px!important;
+ align-items:center!important;column-gap:14px!important;width:100%!important;
+ max-width:100%!important;min-width:0!important;box-sizing:border-box!important;padding:12px!important;
+}
+#settings .settingsGroup[data-tikora-device-auth] .settingsRowText{
+ display:flex!important;flex-direction:column!important;align-items:flex-start!important;
+ width:100%!important;min-width:0!important;max-width:100%!important;white-space:normal!important;
+ overflow-wrap:break-word!important;word-break:normal!important;gap:6px!important;
+}
+#settings .settingsGroup[data-tikora-device-auth] .settingsRowText b{
+ display:block!important;width:100%!important;font-size:15px!important;line-height:1.4!important;
+ white-space:normal!important;overflow-wrap:break-word!important;word-break:normal!important;
+}
+#settings .settingsGroup[data-tikora-device-auth] .settingsRowText small{
+ display:block!important;width:100%!important;font-size:12px!important;line-height:1.45!important;
+ white-space:normal!important;overflow-wrap:break-word!important;word-break:normal!important;
+}
+#settings .settingsGroup[data-tikora-device-auth] input[type=checkbox]{
+ display:block!important;position:static!important;grid-column:2!important;grid-row:1!important;
+ width:22px!important;height:22px!important;min-width:22px!important;margin:0!important;padding:0!important;
+ justify-self:center!important;align-self:center!important;accent-color:#38bdf8!important;
+}
+#inboxList .dmEmpty{min-height:120px}
+#inboxList .dmThread{min-height:74px}
