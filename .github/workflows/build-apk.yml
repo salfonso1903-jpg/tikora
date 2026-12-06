@@ -1,5 +1,5 @@
 
-name: Build TIKORA APK
+name: Build TIKORA APK # Rebuild after live notification helper fix
 # Trigger multilingual APK build from main
 # Rebuild after device-auth, inbox timeout, and profile loading fixes.
 # Build trigger refresh 2026-12-06 (live camera warmup retry): live-stream expiry and camera startup fix.
@@ -7,7 +7,7 @@ name: Build TIKORA APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, security/account-takeover-protection-isolated, feature/live-camera-biometric-session, fix/live-stale-card-camera-start, fix/live-adaptive-720-camera-start]
+    branches: [main, security/account-takeover-protection-isolated, feature/live-camera-biometric-session, fix/live-stale-card-camera-start, fix/live-adaptive-720-camera-start, fix/live-notifications-return-home-latency]
   pull_request:
     branches: [main, security/account-takeover-protection-isolated, feature/live-camera-biometric-session]
 
