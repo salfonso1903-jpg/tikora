@@ -2002,7 +2002,15 @@ function mountTikoraJitsi(roomName,isHost,jwt,appId,isGuest=false){
      }catch(cameraStartError){console.warn("Canlı yayın kamerası otomatik etkinleştirilemedi:",cameraStartError)}
      if(!settled){settled=true;resolve(true)}
     });
-    tikoraLiveApi.addListener("cameraError",event=>console.error("TIKORA LIVE: Android/Jitsi camera error",event));
+    tikoraLiveApi.addListener("cameraError",event=>{
+     console.error("TIKORA LIVE: Android/Jitsi camera error",event);
+     if(isHost){
+      // If the temporary warm capture conflicts with the iframe camera on a
+      // particular Android build, release it; the joined handler will retry
+      // Jitsi video after checking its mute state.
+      releaseTikoraLiveCameraWarmup();
+     }
+    });
     tikoraLiveApi.addListener("videoMuteStatusChanged",event=>{
      console.info("TIKORA LIVE: camera mute status",event);
      if(isHost&&event?.muted===false)releaseTikoraLiveCameraWarmup();
