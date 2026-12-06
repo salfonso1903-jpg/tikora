@@ -1559,17 +1559,35 @@ function openLiveScreen(opts={}){
  showScreen("live",opts);
 }
 async function loadLiveStreams(){
- const box=$("liveList"),status=$("liveStatus");if(box)box.innerHTML="";
- if(!user){if(status)status.textContent="Canlı yayınları görmek ve yayın açmak için giriş yapmalısın.";return}
- if(status)status.textContent="Canlı yayınlar kontrol ediliyor…";
- const own=await client.from("live_streams").select("id,title,stream_url,status,started_at,user_id").eq("status","live").order("started_at",{ascending:false}).limit(30);
- if(own.error){if(status)status.textContent="Canlı yayın listesi alınamadı: "+own.error.message;return}
+ const box=$("liveList"),status=$("liveStatus");if(box){box.innerHTML="";box.hidden=true}
+ if(!user){if(status){status.textContent="Canlı yayınları görmek ve yayın açmak için giriş yapmalısın.";status.hidden=false}return}
+ if(status){status.textContent="";status.hidden=true}
+ // Eski/yarım kalmış oturum kayıtları canlı yayın gibi gösterilmesin.
+ // 3 saatten eski kayıtlar listeye alınmaz; aktif yayın başlatma akışı değişmez.
+ const liveCutoff=new Date(Date.now()-3*60*60*1000).toISOString();
+ const own=await client.from("live_streams").select("id,title,stream_url,status,started_at,user_id").eq("status","live").gte("started_at",liveCutoff).order("started_at",{ascending:false}).limit(30);
+ if(own.error){if(status){status.textContent="Canlı yayın listesi alınamadı: "+own.error.message;status.hidden=false}return}
  const rows=own.data||[];
- // Do not show the empty "other broadcasts" notice over the host's own live room.
- const watchableRows=rows.filter(x=>x.user_id!==user.id);
+ const watchableRows=rows.filter(x=>x.user_id!==user.id&&x.id&&x.stream_url);
  const hostingOwnLive=!!(tikoraLiveRecord?.user_id===user.id&&tikoraLiveRecord?.status!=="ended");
- if(status){status.textContent=watchableRows.length?"Şu anda "+watchableRows.length+" canlı yayın var.":"";status.hidden=!watchableRows.length;}
- if(box){box.innerHTML=watchableRows.map(x=>'<div class="liveCard"><span>🔴 '+esc(x.title||"Canlı yayın")+'</span><button type="button" data-join-live="'+esc(x.id)+'">Katıl</button></div>').join("");box.hidden=hostingOwnLive&&!watchableRows.length;}
+ if(!watchableRows.length){
+  if(status){status.textContent="";status.hidden=true}
+  if(box){box.innerHTML="";box.hidden=true}
+  return;
+ }
+ const ids=[...new Set(watchableRows.map(x=>x.user_id).filter(Boolean))];
+ const profilesResult=ids.length?await client.from("profiles").select("id,username,display_name,avatar_url").in("id",ids):{data:[],error:null};
+ const profileById=new Map((profilesResult.data||[]).map(p=>[p.id,p]));
+ if(status){status.textContent="Şu anda "+watchableRows.length+" canlı yayın var.";status.hidden=false}
+ if(box){
+  box.innerHTML=watchableRows.map(x=>{
+   const host=profileById.get(x.user_id);
+   const hostName=host?.display_name||host?.username||"Yayıncı";
+   const title=x.title||"Canlı yayın";
+   return '<div class="liveCard"><span>🔴 '+esc(hostName)+' · '+esc(title)+'</span><button type="button" data-join-live="'+esc(x.id)+'">Katıl</button></div>';
+  }).join("");
+  box.hidden=false;
+ }
 }
 async function notifyLiveFollowers(live){
  try{
