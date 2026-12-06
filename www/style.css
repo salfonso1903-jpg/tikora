@@ -1867,3 +1867,53 @@ body.tikora-dark-mode .settingsDetailDialog[open] .settingsDetailBody .settingsI
 .liveMarketItem div{display:flex;flex-direction:column;gap:5px;min-width:0}
 .liveMarketItem b{font-size:12px;overflow-wrap:anywhere}.liveMarketItem span{font-size:13px;font-weight:800;color:#1179b5}
 .liveMarketItem button{border:0;border-radius:9px;padding:8px;background:#147fba;color:#fff;font-size:11px;font-weight:800}
+
+
+/* TIKORA Market contrast containment: prevent global theme rules washing out its content. */
+#market.tikoraMarket,#market.tikoraMarket *{opacity:1}
+#market.tikoraMarket{color:#172033!important;background:#fff!important;color-scheme:light}
+#market.tikoraMarket h2,#market.tikoraMarket h3,#market.tikoraMarket p,
+#market.tikoraMarket label,#market.tikoraMarket small,#market.tikoraMarket b,
+#market.tikoraMarket strong,#market.tikoraMarket span{ text-shadow:none!important}
+#market.tikoraMarket .marketTop h2{color:#172033!important}
+#market.tikoraMarket .marketTop p{color:#536273!important}
+#market.tikoraMarket .marketTabs button{color:#26384a!important;background:#f5f8fb!important}
+#market.tikoraMarket .marketTabs button.active{color:#fff!important;background:#147fba!important}
+#market.tikoraMarket .marketLoading,#market.tikoraMarket .marketEmpty{color:#536273!important}
+#market.tikoraMarket .marketLegal{color:#667586!important}
+#market.tikoraMarket .marketStatus{color:#075985!important}
+#market.tikoraMarket .marketProductInfo,
+#market.tikoraMarket .marketProductInfo b,
+#market.tikoraMarket .marketProductInfo span{color:#26384a!important}
+#market.tikoraMarket .marketProductInfo strong{color:#075985!important}
+#market.tikoraMarket input,#market.tikoraMarket select,#market.tikoraMarket textarea{
+ color:#172033!important;-webkit-text-fill-color:#172033!important;background:#fff!important;opacity:1!important
+}
+#market.tikoraMarket input::placeholder,#market.tikoraMarket textarea::placeholder{color:#64748b!important;-webkit-text-fill-color:#64748b!important;opacity:1!important}
+
+/* Dedicated, responsive biometric settings layout; isolated from other settings dialogs. */
+.tikoraSecurityDialog[open]{width:min(92vw,440px)!important;max-width:440px!important;max-height:86dvh!important;height:auto!important;min-height:0!important;overflow:auto!important;border:0!important;border-radius:20px!important;background:#f7fbff!important;color:#172b3e!important;padding:0!important;box-shadow:0 18px 60px #0005!important}
+.tikoraSecurityDialog .tikoraSecurityHead{display:flex!important;align-items:center!important;gap:14px!important;padding:18px 20px!important;background:#eaf5fc!important;color:#17334a!important}
+.tikoraSecurityDialog .tikoraSecurityHead b{font-size:18px!important;color:#17334a!important}
+.tikoraSecurityDialog .tikoraSecurityHead button{border:0!important;background:transparent!important;color:#17334a!important;font-size:28px!important;padding:0 8px!important}
+.tikoraSecurityDialog .tikoraSecurityBody{display:flex!important;flex-direction:column!important;gap:12px!important;min-height:0!important;padding:18px!important}
+.tikoraSecurityIntro{display:flex;gap:12px;align-items:center;padding:14px;border-radius:14px;background:#e8f4fc;color:#17334a}
+.tikoraSecurityIcon{font-size:30px;flex:0 0 auto}
+.tikoraSecurityIntro b,.tikoraSecurityOption b{display:block;color:#17334a!important;font-size:15px!important;line-height:1.4!important}
+.tikoraSecurityIntro p{margin:4px 0 0;color:#536779!important;font-size:12px!important;line-height:1.5!important}
+.tikoraSecurityOption{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:16px!important;width:100%!important;min-width:0!important;padding:15px!important;border:1px solid #d9e5ee!important;border-radius:14px!important;background:#fff!important;color:#17334a!important;box-sizing:border-box!important}
+.tikoraSecurityOption>span{display:block!important;min-width:0!important;flex:1 1 auto!important}
+.tikoraSecurityOption small{display:block!important;margin-top:4px!important;color:#607386!important;font-size:12px!important;line-height:1.45!important;white-space:normal!important}
+.tikoraSecurityOption input{flex:0 0 22px!important;width:22px!important;height:22px!important;min-width:22px!important;margin:0!important;accent-color:#168bd2!important}
+.tikoraSecurityStatus{margin:0!important;padding:12px!important;border-radius:12px!important;background:#edf2f7!important;color:#43566a!important;font-size:12px!important;line-height:1.5!important;overflow-wrap:anywhere!important}
+body.tikora-dark-mode .tikoraSecurityDialog[open]{background:#171923!important;color:#f3f4f6!important}
+body.tikora-dark-mode .tikoraSecurityDialog .tikoraSecurityHead{background:#222b38!important}
+body.tikora-dark-mode .tikoraSecurityDialog .tikoraSecurityHead b,
+body.tikora-dark-mode .tikoraSecurityDialog .tikoraSecurityHead button,
+body.tikora-dark-mode .tikoraSecurityIntro b,
+body.tikora-dark-mode .tikoraSecurityOption b{color:#f3f4f6!important}
+body.tikora-dark-mode .tikoraSecurityIntro{background:#222b38!important;color:#f3f4f6!important}
+body.tikora-dark-mode .tikoraSecurityIntro p,
+body.tikora-dark-mode .tikoraSecurityOption small{color:#c0cad6!important}
+body.tikora-dark-mode .tikoraSecurityOption{background:#20232d!important;border-color:#414957!important;color:#f3f4f6!important}
+body.tikora-dark-mode .tikoraSecurityStatus{background:#252d39!important;color:#d3dce7!important}
