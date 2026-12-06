@@ -677,7 +677,7 @@ async function loadProfile(force=false){
   client.from("profiles").select("*").eq("id",user.id).maybeSingle(),
   client.from("follows").select("follower_id",{count:"exact",head:true}).eq("following_id",user.id),
   client.from("follows").select("following_id",{count:"exact",head:true}).eq("follower_id",user.id),
-  client.from("posts").select("id,user_id,media_url,media_type,caption,created_at").eq("user_id",user.id).order("created_at",{ascending:false})
+  client.from("posts").select("id,user_id,media_url,media_type,caption,created_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(60)
  ]),"Profil",12000);
  const profileFailure=profileR.error||followersR.error||followingR.error||mineR.error;
  if(profileFailure)throw profileFailure;
@@ -869,7 +869,7 @@ async function loadInbox(force=false){
   box.innerHTML='<div class="dmEmpty"><b>Mesajlar açılamadı</b><p>'+esc(message)+'</p><button type="button" id="retryInboxLoad">Yeniden dene</button></div>';
   $("retryInboxLoad")?.addEventListener("click",()=>loadInbox(true));
  };
- loadState.inboxPromise=(async()=>{
+ loadState.inboxPromise=withTikoraTimeout((async()=>{
   const [messagesResult,hiddenResult,clearResult]=await withTikoraTimeout(Promise.all([
    client.from("messages").select("id,sender_id,receiver_id,body,created_at").or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`).order("created_at",{ascending:false}).limit(150),
    client.from("message_hidden_for_user").select("message_id").eq("user_id",user.id),
@@ -905,7 +905,7 @@ async function loadInbox(force=false){
    return `<button class="dmThread" data-peer="${id}">${av}<span class="dmThreadText"><b>@${esc(name)} ${founderBadge(id)}</b><small>${esc(m.body||"Medya")}</small></span><time>${new Date(m.created_at).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"})}</time></button>`;
   }).join("");
   bindInboxThreadActions(box);box.dataset.loaded="1";loadState.inboxLoadedAt=Date.now();
- })().catch(error=>{
+ })(),"Mesaj kutusu toplam yükleme",20000).catch(error=>{
   console.error("Mesaj kutusu hatası:",error);showRetry(error?.message||"Tekrar deneyebilirsin.");
  }).finally(()=>loadState.inboxPromise=null);
  return loadState.inboxPromise;
