@@ -4,6 +4,51 @@ begin;
 -- Source-only migration: do not apply to production until the owner approves it
 -- and the coin-to-TRY rate/payment flow have been configured and tested.
 
+
+-- Track purchased coins separately from free/promotional coins. Only the
+-- purchased portion of a gift can create cashable creator earnings.
+alter table public.coin_wallets
+  add column if not exists paid_balance bigint not null default 0
+  check (paid_balance >= 0 and paid_balance <= balance);
+
+create table if not exists public.coin_purchase_receipts (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  provider text not null check (provider in ('google_play')),
+  provider_transaction_id text not null unique,
+  coins bigint not null check (coins > 0),
+  created_at timestamptz not null default now()
+);
+alter table public.coin_purchase_receipts enable row level security;
+revoke all on public.coin_purchase_receipts from anon,authenticated;
+
+create or replace function public.tikora_credit_purchased_coins(
+  p_user_id uuid, p_coins bigint, p_provider_transaction_id text
+) returns bigint language plpgsql security definer set search_path = ''
+as $
+declare v_balance bigint;
+begin
+  if auth.role()<>'service_role' then raise exception 'Ödeme doğrulaması gerekli'; end if;
+  if p_user_id is null or p_coins is null or p_coins<=0 or p_coins>100000000
+     or length(trim(coalesce(p_provider_transaction_id,'')))<8 then
+    raise exception 'Geçersiz satın alma kaydı';
+  end if;
+  insert into public.coin_wallets(user_id,balance,paid_balance)
+    values(p_user_id,0,0) on conflict(user_id) do nothing;
+  perform 1 from public.coin_wallets where user_id=p_user_id for update;
+  insert into public.coin_purchase_receipts(user_id,provider,provider_transaction_id,coins)
+    values(p_user_id,'google_play',trim(p_provider_transaction_id),p_coins);
+  update public.coin_wallets set balance=balance+p_coins,paid_balance=paid_balance+p_coins,
+    updated_at=now() where user_id=p_user_id returning balance into v_balance;
+  insert into public.coin_ledger(user_id,delta,balance_after,event_type,idempotency_key)
+    values(p_user_id,p_coins,v_balance,'admin_adjustment','google_play:'||trim(p_provider_transaction_id));
+  return v_balance;
+exception when unique_violation then
+  raise exception 'Bu Google Play işlemi daha önce kullanılmış';
+end; $;
+revoke all on function public.tikora_credit_purchased_coins(uuid,bigint,text) from public,anon,authenticated;
+grant execute on function public.tikora_credit_purchased_coins(uuid,bigint,text) to service_role;
+
 create table if not exists public.creator_cash_wallets (
   user_id uuid primary key references auth.users(id) on delete cascade,
   available_try numeric(14,2) not null default 0 check (available_try >= 0),
@@ -204,7 +249,7 @@ create or replace function public.tikora_send_virtual_gift(
 language plpgsql security definer set search_path = ''
 as $
 declare v_sender uuid:=auth.uid(); v_price integer; v_total bigint;
-  v_balance bigint; v_creator_balance bigint; v_event uuid;
+  v_balance bigint; v_creator_balance bigint; v_event uuid; v_paid_spent bigint;
 begin
   if v_sender is null then raise exception 'Oturum gerekli'; end if;
   if p_creator_id is null or p_creator_id=v_sender then raise exception 'Geçersiz alıcı'; end if;
@@ -217,7 +262,10 @@ begin
   v_total:=v_price::bigint*p_quantity;
   insert into public.coin_wallets(user_id,balance) values(v_sender,0) on conflict(user_id) do nothing;
   perform 1 from public.coin_wallets where user_id=v_sender for update;
-  update public.coin_wallets set balance=balance-v_total,updated_at=now()
+  select least(paid_balance,v_total) into v_paid_spent
+    from public.coin_wallets where user_id=v_sender for update;
+  update public.coin_wallets set balance=balance-v_total,
+    paid_balance=paid_balance-coalesce(v_paid_spent,0),updated_at=now()
     where user_id=v_sender and balance>=v_total returning balance into v_balance;
   if v_balance is null then raise exception 'Yetersiz jeton'; end if;
   insert into public.creator_gift_events(sender_id,creator_id,gift_id,quantity,coins_spent)
@@ -229,7 +277,9 @@ begin
     where user_id=p_creator_id returning balance into v_creator_balance;
   insert into public.coin_ledger(user_id,delta,balance_after,event_type,reference_id)
     values(p_creator_id,v_total,v_creator_balance,'gift_received',v_event);
-  perform public.tikora_record_creator_gift_earning(p_creator_id,v_event,v_total);
+  if coalesce(v_paid_spent,0)>0 then
+    perform public.tikora_record_creator_gift_earning(p_creator_id,v_event,v_paid_spent);
+  end if;
   return query select v_event,v_balance,v_total;
 end; $;
 revoke all on function public.tikora_send_virtual_gift(uuid,uuid,integer) from public,anon;
