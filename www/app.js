@@ -861,11 +861,11 @@ function bindInboxThreadActions(box){
 }
 async function loadInbox(force=false){
  const box=$("inboxList");if(!box)return;
+ if(!user?.id){box.innerHTML='<div class="dmEmpty"><b>Mesajlar için giriş yapmalısın.</b><button type="button" id="retryInboxLoad">Yeniden dene</button></div>';$("retryInboxLoad")?.addEventListener("click",()=>loadInbox(true));return}
  if(!force&&box.dataset.loaded==="1"&&Date.now()-loadState.inboxLoadedAt<60000)return;
  if(loadState.inboxPromise)return loadState.inboxPromise;
  if(box.dataset.loaded!=="1")box.innerHTML='<p class="empty" role="status">Mesajlar yükleniyor…</p>';
  const showRetry=(message)=>{
-  if(box.dataset.loaded==="1")return;
   box.innerHTML='<div class="dmEmpty"><b>Mesajlar açılamadı</b><p>'+esc(message)+'</p><button type="button" id="retryInboxLoad">Yeniden dene</button></div>';
   $("retryInboxLoad")?.addEventListener("click",()=>loadInbox(true));
  };
@@ -875,14 +875,17 @@ async function loadInbox(force=false){
    client.from("message_hidden_for_user").select("message_id").eq("user_id",user.id),
    client.from("conversation_clears").select("peer_id,cleared_at").eq("user_id",user.id)
   ]),"Mesaj kutusu",12000);
-  if(messagesResult.error||hiddenResult.error||clearResult.error){
-   const failure=messagesResult.error||hiddenResult.error||clearResult.error;
-   console.warn("Mesaj kutusu yüklenemedi:",failure);
-   showRetry(failure.message||"Sunucudan yanıt alınamadı.");return;
+  if(messagesResult.error){
+   console.warn("Mesajlar alınamadı:",messagesResult.error);
+   showRetry(messagesResult.error.message||"Mesajlar sunucudan alınamadı.");return;
   }
+  // Message visibility metadata is optional for rendering the inbox. A failure
+  // in either auxiliary table must not leave the entire inbox unavailable.
+  if(hiddenResult.error)console.warn("Gizlenen mesaj bilgileri alınamadı:",hiddenResult.error);
+  if(clearResult.error)console.warn("Sohbet temizleme bilgileri alınamadı:",clearResult.error);
   const rawRows=messagesResult.data||[];
-  const hiddenIds=new Set((hiddenResult.data||[]).map(x=>x.message_id));
-  const cleared=Object.fromEntries((clearResult.data||[]).map(x=>[x.peer_id,x.cleared_at]));
+  const hiddenIds=new Set((hiddenResult.error?[]:(hiddenResult.data||[])).map(x=>x.message_id));
+  const cleared=Object.fromEntries((clearResult.error?[]:(clearResult.data||[])).map(x=>[x.peer_id,x.cleared_at]));
   const rows=rawRows.filter(m=>{
    const peer=m.sender_id===user.id?m.receiver_id:m.sender_id;
    return !hiddenIds.has(m.id)&&(!cleared[peer]||new Date(m.created_at)>new Date(cleared[peer]));
@@ -1688,17 +1691,24 @@ function openLiveScreen(opts={}){
  showScreen("live",opts);
 }
 async function loadLiveStreams(){
- const box=$("liveList"),status=$("liveStatus");if(box)box.innerHTML="";
- if(!user){if(status)status.textContent="Canlı yayınları görmek ve yayın açmak için giriş yapmalısın.";return}
- if(status)status.textContent="Canlı yayınlar kontrol ediliyor…";
- const own=await client.from("live_streams").select("id,title,stream_url,status,started_at,user_id").eq("status","live").order("started_at",{ascending:false}).limit(30);
- if(own.error){if(status)status.textContent="Canlı yayın listesi alınamadı: "+own.error.message;return}
+ const box=$("liveList"),status=$("liveStatus");if(box){box.innerHTML="";box.hidden=true}
+ if(!user){if(status){status.textContent="Canlı yayınları görmek ve yayın açmak için giriş yapmalısın.";status.hidden=false}return}
+ if(status){status.textContent="";status.hidden=true}
+ const oneHourAgo=new Date(Date.now()-60*60*1000).toISOString();
+ // Ended rooms older than one hour are purged; live rows older than one hour are stale.
+ const purge=await client.from("live_streams").delete().eq("status","ended").lt("ended_at",oneHourAgo);
+ if(purge.error)console.warn("Bir saatten eski yayın kayıtları silinemedi:",purge.error.message);
+ const stale=await client.from("live_streams").update({status:"ended",ended_at:new Date().toISOString()}).eq("status","live").lt("started_at",oneHourAgo);
+ if(stale.error)console.warn("Süresi geçmiş canlı yayınlar kapatılamadı:",stale.error.message);
+ if(!tikoraLiveRecord?.id||tikoraLiveRecord.user_id!==user.id||tikoraLiveRecord.status==="ended"){
+  const ownStale=await client.from("live_streams").update({status:"ended",ended_at:new Date().toISOString()}).eq("user_id",user.id).eq("status","live");
+  if(ownStale.error)console.warn("Eski kullanıcı canlı yayın kayıtları kapatılamadı:",ownStale.error.message);
+ }
+ const own=await client.from("live_streams").select("id,title,stream_url,status,started_at,user_id").eq("status","live").gt("started_at",oneHourAgo).neq("user_id",user.id).order("started_at",{ascending:false}).limit(30);
+ if(own.error){if(status){status.textContent="Canlı yayın listesi alınamadı: "+own.error.message;status.hidden=false}return}
  const rows=own.data||[];
- // Do not show the empty "other broadcasts" notice over the host's own live room.
- const watchableRows=rows.filter(x=>x.user_id!==user.id);
- const hostingOwnLive=!!(tikoraLiveRecord?.user_id===user.id&&tikoraLiveRecord?.status!=="ended");
- if(status){status.textContent=watchableRows.length?"Şu anda "+watchableRows.length+" canlı yayın var.":"";status.hidden=!watchableRows.length;}
- if(box){box.innerHTML=watchableRows.map(x=>'<div class="liveCard"><span>🔴 '+esc(x.title||"Canlı yayın")+'</span><button type="button" data-join-live="'+esc(x.id)+'">Katıl</button></div>').join("");box.hidden=hostingOwnLive&&!watchableRows.length;}
+ if(status){status.textContent=rows.length?"Şu anda "+rows.length+" canlı yayın var.":"";status.hidden=!rows.length}
+ if(box){box.innerHTML=rows.map(x=>'<div class="liveCard"><span>🔴 '+esc(x.title||"Canlı yayın")+'</span><button type="button" data-join-live="'+esc(x.id)+'">Katıl</button></div>').join("");box.hidden=!rows.length}
 }
 async function loadTikoraLiveMarket(liveId,isHost=false){
  const screen=document.getElementById("live");if(!screen||!liveId)return;
@@ -1755,15 +1765,19 @@ let tikoraLiveStarting=false;
 // The temporary stream is always released before Jitsi opens its own camera.
 async function warmTikoraLiveCamera(){
  if(!navigator.mediaDevices?.getUserMedia)return false;
- let request;
  try{
-  request=navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"user"},width:{ideal:320},height:{ideal:240}}});
-  const stream=await Promise.race([request,new Promise(resolve=>setTimeout(()=>resolve(null),1400))]);
-  if(!stream){
-   request.then(lateStream=>lateStream.getTracks().forEach(track=>track.stop())).catch(()=>{});
-   return false;
-  }
+  // Start camera capture while the room record/JWT are requested. Keep this
+  // stream alive until Jitsi confirms its own camera is unmuted, avoiding a
+  // stop/reopen hand-off on Android WebView.
+  const stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"user"},width:{ideal:320},height:{ideal:240},frameRate:{ideal:20,max:24}}});
+  if(window.tikoraLiveWarmupCancelled){stream.getTracks().forEach(track=>track.stop());return false}
   window.tikoraLiveCameraWarmupStream=stream;
+  const room=document.getElementById("liveRoom");
+  if(room){
+   let preview=document.getElementById("tikoraCameraWarmPreview");
+   if(!preview){preview=document.createElement("video");preview.id="tikoraCameraWarmPreview";preview.autoplay=true;preview.muted=true;preview.playsInline=true;preview.setAttribute("aria-label","Kamera önizlemesi");preview.style.cssText="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);z-index:1;background:#000";room.style.position="relative";room.appendChild(preview)}
+   preview.srcObject=stream;preview.play().catch(error=>console.warn("Kamera önizlemesi otomatik oynatılamadı:",error));
+  }
   return true;
  }catch(error){
   console.warn("Canlı yayın kamera ön hazırlığı atlandı; Jitsi normal şekilde deneyecek:",error);
@@ -1771,8 +1785,11 @@ async function warmTikoraLiveCamera(){
  }
 }
 function releaseTikoraLiveCameraWarmup(){
+ window.tikoraLiveWarmupCancelled=true;
  const stream=window.tikoraLiveCameraWarmupStream;
  window.tikoraLiveCameraWarmupStream=null;
+ const preview=document.getElementById("tikoraCameraWarmPreview");
+ if(preview){preview.pause();preview.srcObject=null;preview.remove()}
  if(stream)stream.getTracks().forEach(track=>{try{track.stop()}catch{}});
 }
 function prepareTikoraLiveScreen(){
@@ -1793,6 +1810,8 @@ async function startTikoraLive(){
  const btn=$("liveStartBtn");if(btn)btn.disabled=true;
  let host=null;
  let cameraWarmup=Promise.resolve(false);
+ window.tikoraLiveWarmupCancelled=false;
+ releaseTikoraLiveCameraWarmup();
  try{
   // Auth state may still be restoring when the story picker is tapped.
   // Rehydrate the signed-in user from Supabase before deciding the host is logged out.
@@ -1812,9 +1831,13 @@ async function startTikoraLive(){
   if(liveNav){liveNav.hidden=true;liveNav.style.setProperty("display","none","important");}
   if(status){status.hidden=true;status.textContent="";}
 
-  // Preload only the Jitsi script. Do not open/close a separate camera stream:
-  // Android may take several seconds to release and reacquire the camera device.
+  // Warm Jitsi and request camera permission while the server creates the room/token.
+  // The short-lived preview stream is released immediately before Jitsi takes camera ownership.
+  // Avoid opening/stopping a temporary camera stream before Jitsi: Android camera handoff can add delay.
   preloadTikoraJitsi().catch(error=>console.warn("Jitsi ön yüklemesi başarısız; normal bağlantı denenecek:",error));
+  // Begin camera capture now, in parallel with server authorization, so the
+  // phone does not wait for the Jitsi room join before initializing its camera.
+  cameraWarmup=warmTikoraLiveCamera();
   const roomName="tikora-"+host.id.replace(/-/g,"")+"-"+Date.now().toString(36);
   const title="TIKORA Canlı";
   // The live record and signed room token are independent. Request them together,
@@ -1849,6 +1872,7 @@ async function startTikoraLive(){
   if(status)status.textContent="Canlı yayın başladı.";
   loadLiveStreams().catch(error=>console.error("Canlı yayın listesi yenilenemedi:",error));
  }catch(e){
+  releaseTikoraLiveCameraWarmup();
   console.error("Canlı yayın başlatılamadı",e);
   if(tikoraLiveApi){try{tikoraLiveApi.dispose()}catch{}tikoraLiveApi=null}window.tikoraLiveJoined=false;
   if(tikoraLiveRecord?.id&&host?.id&&tikoraLiveRecord.user_id===host.id){
@@ -1978,8 +2002,19 @@ function mountTikoraJitsi(roomName,isHost,jwt,appId,isGuest=false){
      }catch(cameraStartError){console.warn("Canlı yayın kamerası otomatik etkinleştirilemedi:",cameraStartError)}
      if(!settled){settled=true;resolve(true)}
     });
-    tikoraLiveApi.addListener("cameraError",event=>console.error("TIKORA LIVE: Android/Jitsi camera error",event));
-    tikoraLiveApi.addListener("videoMuteStatusChanged",event=>console.info("TIKORA LIVE: camera mute status",event));
+    tikoraLiveApi.addListener("cameraError",event=>{
+     console.error("TIKORA LIVE: Android/Jitsi camera error",event);
+     if(isHost){
+      // If the temporary warm capture conflicts with the iframe camera on a
+      // particular Android build, release it; the joined handler will retry
+      // Jitsi video after checking its mute state.
+      releaseTikoraLiveCameraWarmup();
+     }
+    });
+    tikoraLiveApi.addListener("videoMuteStatusChanged",event=>{
+     console.info("TIKORA LIVE: camera mute status",event);
+     if(isHost&&event?.muted===false)releaseTikoraLiveCameraWarmup();
+    });
     tikoraLiveApi.addListener("incomingMessage",event=>renderTikoraLiveComment(event));
     tikoraLiveApi.addListener("readyToClose",()=>{if(isHost)endTikoraLive()});
     tikoraLiveApi.addListener("errorOccurred",event=>{console.error("Jitsi hata olayı:",event);if(!settled)fail(new Error(event?.message||"Canlı yayın bağlantısı kurulamadı"))});
@@ -2023,6 +2058,7 @@ async function joinTikoraLive(id){
 async function endTikoraLive(){
  stopTikoraGuestPolling();tikoraLiveGuestMode=false;
  if(tikoraLiveApi){try{tikoraLiveApi.dispose()}catch{}tikoraLiveApi=null}
+ releaseTikoraLiveCameraWarmup();
  if(tikoraLiveRecord?.id&&tikoraLiveRecord.user_id===user?.id){
   const r=await client.from("live_streams").update({status:"ended",ended_at:new Date().toISOString()}).eq("id",tikoraLiveRecord.id).eq("user_id",user.id);
   if(r.error)console.error("Yayın kapatma kaydı:",r.error);
