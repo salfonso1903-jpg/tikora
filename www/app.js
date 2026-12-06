@@ -492,8 +492,8 @@ async function loadProfile(){
  if(!user?.id){toast("Profil için oturum bilgisi bulunamadı.");return}
  const profileBox=$("myProfile");if(profileBox&&!profileBox.querySelector(".instagramProfile"))profileBox.innerHTML='<div class="profileGridEmpty"><b>Profil yükleniyor…</b></div>';
  const [profileR,mineR]=await Promise.all([
-  client.from("profiles").select("*").eq("id",user.id).maybeSingle(),
-  client.from("posts").select("id,user_id,media_url,media_type,caption,created_at").eq("user_id",user.id).order("created_at",{ascending:false})
+  client.from("profiles").select("id,username,is_private,avatar_url,display_name,bio,is_verified").eq("id",user.id).maybeSingle(),
+  client.from("posts").select("id,user_id,media_url,media_type,caption,created_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(60)
  ]);
  const countsPromise=Promise.all([
   client.from("follows").select("follower_id",{count:"exact",head:true}).eq("following_id",user.id),
@@ -980,8 +980,10 @@ async function addStory(){
   if(musicFile&&musicFile.size>20*1024*1024){toast("Müzik dosyası 20 MB sınırını aşıyor");return}
   publish.disabled=true;publish.textContent="Yükleniyor…";const stamp=Date.now();let mediaPath=null,musicPath=null,mediaUrl="",musicUrl="";
   try{
-   if(mediaFile){const ext=(mediaFile.name.split(".").pop()||"bin").toLowerCase();mediaPath=user.id+"/stories/"+stamp+"-media."+ext;const up=await client.storage.from("media").upload(mediaPath,mediaFile,{contentType:mediaFile.type,upsert:false});if(up.error)throw up.error;mediaUrl=client.storage.from("media").getPublicUrl(mediaPath).data.publicUrl}
-   if(musicFile){const ext=(musicFile.name.split(".").pop()||"mp3").toLowerCase();musicPath=user.id+"/stories/"+stamp+"-music."+ext;const up=await client.storage.from("media").upload(musicPath,musicFile,{contentType:musicFile.type,upsert:false});if(up.error)throw up.error;musicUrl=client.storage.from("media").getPublicUrl(musicPath).data.publicUrl}else if(catalogTrack){musicUrl=catalogTrack.url}
+   const uploads=[];
+   if(mediaFile){const ext=(mediaFile.name.split(".").pop()||"bin").toLowerCase();mediaPath=user.id+"/stories/"+stamp+"-media."+ext;uploads.push(client.storage.from("media").upload(mediaPath,mediaFile,{contentType:mediaFile.type,upsert:false}).then(up=>{if(up.error)throw up.error;mediaUrl=client.storage.from("media").getPublicUrl(mediaPath).data.publicUrl}))}
+   if(musicFile){const ext=(musicFile.name.split(".").pop()||"mp3").toLowerCase();musicPath=user.id+"/stories/"+stamp+"-music."+ext;uploads.push(client.storage.from("media").upload(musicPath,musicFile,{contentType:musicFile.type,upsert:false}).then(up=>{if(up.error)throw up.error;musicUrl=client.storage.from("media").getPublicUrl(musicPath).data.publicUrl}))}else if(catalogTrack){musicUrl=catalogTrack.url}
+   await Promise.all(uploads);
    const musicAttribution=catalogTrack?catalogTrack.title+" | Sanatçı: "+catalogTrack.artist+" | Lisans: "+catalogTrack.license+" | Kaynak: "+catalogTrack.source:musicFile?.name||null;
    const payload={user_id:user.id,media_url:mediaUrl,media_type:mediaFile?(mediaFile.type.startsWith("video/")?"video":"image"):"text",expires_at:new Date(Date.now()+86400000).toISOString(),text_overlay:overlay||null,text_color:color,music_url:musicUrl||null,music_name:musicAttribution};
    const result=await client.from("stories").insert(payload);if(result.error)throw result.error;toast("Hikâyen paylaşıldı");d.close();loadStories();
