@@ -861,11 +861,11 @@ function bindInboxThreadActions(box){
 }
 async function loadInbox(force=false){
  const box=$("inboxList");if(!box)return;
+ if(!user?.id){box.innerHTML='<div class="dmEmpty"><b>Mesajlar için giriş yapmalısın.</b><button type="button" id="retryInboxLoad">Yeniden dene</button></div>';$("retryInboxLoad")?.addEventListener("click",()=>loadInbox(true));return}
  if(!force&&box.dataset.loaded==="1"&&Date.now()-loadState.inboxLoadedAt<60000)return;
  if(loadState.inboxPromise)return loadState.inboxPromise;
  if(box.dataset.loaded!=="1")box.innerHTML='<p class="empty" role="status">Mesajlar yükleniyor…</p>';
  const showRetry=(message)=>{
-  if(box.dataset.loaded==="1")return;
   box.innerHTML='<div class="dmEmpty"><b>Mesajlar açılamadı</b><p>'+esc(message)+'</p><button type="button" id="retryInboxLoad">Yeniden dene</button></div>';
   $("retryInboxLoad")?.addEventListener("click",()=>loadInbox(true));
  };
@@ -875,14 +875,17 @@ async function loadInbox(force=false){
    client.from("message_hidden_for_user").select("message_id").eq("user_id",user.id),
    client.from("conversation_clears").select("peer_id,cleared_at").eq("user_id",user.id)
   ]),"Mesaj kutusu",12000);
-  if(messagesResult.error||hiddenResult.error||clearResult.error){
-   const failure=messagesResult.error||hiddenResult.error||clearResult.error;
-   console.warn("Mesaj kutusu yüklenemedi:",failure);
-   showRetry(failure.message||"Sunucudan yanıt alınamadı.");return;
+  if(messagesResult.error){
+   console.warn("Mesajlar alınamadı:",messagesResult.error);
+   showRetry(messagesResult.error.message||"Mesajlar sunucudan alınamadı.");return;
   }
+  // Message visibility metadata is optional for rendering the inbox. A failure
+  // in either auxiliary table must not leave the entire inbox unavailable.
+  if(hiddenResult.error)console.warn("Gizlenen mesaj bilgileri alınamadı:",hiddenResult.error);
+  if(clearResult.error)console.warn("Sohbet temizleme bilgileri alınamadı:",clearResult.error);
   const rawRows=messagesResult.data||[];
-  const hiddenIds=new Set((hiddenResult.data||[]).map(x=>x.message_id));
-  const cleared=Object.fromEntries((clearResult.data||[]).map(x=>[x.peer_id,x.cleared_at]));
+  const hiddenIds=new Set((hiddenResult.error?[]:(hiddenResult.data||[])).map(x=>x.message_id));
+  const cleared=Object.fromEntries((clearResult.error?[]:(clearResult.data||[])).map(x=>[x.peer_id,x.cleared_at]));
   const rows=rawRows.filter(m=>{
    const peer=m.sender_id===user.id?m.receiver_id:m.sender_id;
    return !hiddenIds.has(m.id)&&(!cleared[peer]||new Date(m.created_at)>new Date(cleared[peer]));
