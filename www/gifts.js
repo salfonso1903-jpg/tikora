@@ -64,11 +64,45 @@ export function initTikoraGiftSystem({client,getUser,getLiveRecord,getProfile,to
     try{
       const balance=await loadBalance();loading.remove();body.prepend(renderBalanceCard(balance));
       const actions=el("div","tikoraGiftActions");
+      if(mode==="wallet"){
+        const earnings=el("button","tikoraGiftAction","Yayıncı Kazancım");earnings.type="button";
+        earnings.addEventListener("click",()=>render("earnings"));actions.append(earnings);
+      }
       const daily=el("button","tikoraGiftAction","Günlük 10 jetonunu al");daily.type="button";
       daily.addEventListener("click",async()=>{if(busy)return;busy=true;daily.disabled=true;try{const {data,error}=await client.rpc("tikora_claim_daily_coins");if(error)throw error;const result=Array.isArray(data)?data[0]:data;if(result?.already_claimed)toast("Bugünkü jeton ödülünü zaten aldın.");else toast("10 jeton cüzdanına eklendi!");await render("wallet")}catch(e){toast(e.message||"Günlük ödül alınamadı")}finally{busy=false}});
       actions.append(daily);
       const refresh=el("button","tikoraGiftAction","Yenile");refresh.type="button";refresh.addEventListener("click",()=>render(mode));actions.append(refresh);body.append(actions);
-      if(mode==="gift"){
+      if(mode==="earnings"){
+        body.append(el("h3","","Yayıncı kazanç cüzdanı"));
+        const {data:cash,error:cashError}=await client.from("creator_cash_wallets").select("available_try,reserved_try,lifetime_earned_try,lifetime_paid_try").eq("user_id",user.id).maybeSingle();
+        if(cashError)throw cashError;
+        const available=Number(cash?.available_try||0),reserved=Number(cash?.reserved_try||0);
+        const cashCard=el("div","tikoraCoinBalance");cashCard.append(el("small","","ÇEKİLEBİLİR TL BAKİYESİ"));
+        cashCard.append(el("strong","",new Intl.NumberFormat("tr-TR",{style:"currency",currency:"TRY"}).format(available)));body.append(cashCard);
+        const stats=el("div","tikoraGiftLedger");
+        for(const [label,value] of [["Bekleyen çekim",reserved],["Toplam kazanılan",Number(cash?.lifetime_earned_try||0)],["Toplam ödenen",Number(cash?.lifetime_paid_try||0)]]){
+          const row=el("div","tikoraGiftLedgerRow");row.append(el("span","",label),el("b","",new Intl.NumberFormat("tr-TR",{style:"currency",currency:"TRY"}).format(value)));stats.append(row);
+        }body.append(stats);
+        const heading=el("h3","","Banka hesabım");body.append(heading);
+        const {data:methods,error:methodError}=await client.from("creator_payout_methods").select("id,account_holder,iban").eq("user_id",user.id).eq("is_default",true).limit(1);
+        if(methodError)throw methodError;
+        const holder=el("input");holder.type="text";holder.autocomplete="name";holder.placeholder="Hesap sahibi adı soyadı";holder.maxLength=120;holder.value=methods?.[0]?.account_holder||"";
+        const iban=el("input");iban.type="text";iban.autocomplete="off";iban.placeholder="TR ile başlayan 26 haneli IBAN";iban.maxLength=34;iban.value=methods?.[0]?.iban||"";
+        const save=el("button","tikoraGiftAction","IBAN bilgilerimi kaydet");save.type="button";
+        save.addEventListener("click",async()=>{if(busy)return;busy=true;save.disabled=true;try{const {error}=await client.rpc("tikora_save_payout_iban",{p_account_holder:holder.value,p_iban:iban.value});if(error)throw error;toast("Banka hesabın kaydedildi")}catch(e){toast(e.message||"IBAN kaydedilemedi")}finally{busy=false;save.disabled=false}});
+        body.append(holder,iban,save);
+        const amount=el("input");amount.type="number";amount.min="500";amount.step="0.01";amount.inputMode="decimal";amount.placeholder="Çekmek istediğin tutar (en az 500 TL)";
+        const request=el("button","tikoraGiftAction","Para çekme talebi oluştur");request.type="button";
+        request.addEventListener("click",async()=>{if(busy)return;busy=true;request.disabled=true;try{const {error}=await client.rpc("tikora_request_withdrawal",{p_amount_try:Number(amount.value)});if(error)throw error;toast("Çekim talebin alındı");await render("earnings")}catch(e){toast(e.message||"Çekim talebi oluşturulamadı")}finally{busy=false;request.disabled=false}});
+        body.append(el("h3","","Para çekme"),amount,request);
+        const {data:requests,error:requestError}=await client.from("creator_withdrawal_requests").select("amount_try,status,requested_at").eq("user_id",user.id).order("requested_at",{ascending:false}).limit(10);
+        if(requestError)throw requestError;
+        body.append(el("h3","","Çekim geçmişim"));
+        const history=el("div","tikoraGiftLedger");
+        for(const item of requests||[]){const row=el("div","tikoraGiftLedgerRow");row.append(el("span","",({pending:"Bekliyor",processing:"İşleniyor",paid:"Ödendi",rejected:"Reddedildi",failed:"Başarısız"})[item.status]||item.status),el("b","",new Intl.NumberFormat("tr-TR",{style:"currency",currency:"TRY"}).format(Number(item.amount_try))));history.append(row)}
+        if(!requests?.length)history.append(el("p","tikoraGiftEmpty","Henüz çekim talebin yok."));body.append(history);
+        body.append(el("p","tikoraGiftNote","Minimum çekim 500 TL'dir. Jeton/TL dönüşüm kuru ve ödeme sağlayıcısı etkinleştirilmeden gerçek para kazancı oluşturulmaz veya ödeme yapılmaz."));
+      }else if(mode==="gift"){
         const live=getLiveRecord();
         if(!live?.user_id||live.user_id===user.id){body.append(el("p","tikoraGiftEmpty","Hediye göndermek için başka bir kullanıcının canlı yayınına katılmalısın."));return}
         const grid=el("div","tikoraGiftGrid");body.append(el("h3","","TIKORA'ya özel hediyeler"));
