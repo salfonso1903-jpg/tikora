@@ -113,6 +113,5 @@ export function initTikoraGiftSystem({client,getUser,getLiveRecord,getProfile,to
   }
   function openGiftTray(){showModal("gift")}
   mountWalletButton();
-  const observer=new MutationObserver(mountWalletButton);observer.observe(document.body,{childList:true,subtree:true});
   return {openWallet:()=>showModal("wallet"),openGiftTray,refreshWallet:()=>render("wallet")};
 }
