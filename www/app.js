@@ -58,7 +58,7 @@ window.addEventListener("unhandledrejection",event=>{
 });
 let user=null,profile=null,activePeer=null,posts=[];
 let userPrefs={archive_ids:[],favorite_ids:[],muted_ids:[],restricted_ids:[],close_friend_ids:[],hide_like_counts:false,notifications_enabled:true,live_notifications_enabled:true,reduce_motion:false,large_text:false,high_contrast:false,data_saver:false,auto_save_media:false,quiet_notifications:false,story_replies:true,allow_tags:'everyone',allow_mentions:'everyone',comment_filter:false,hidden_words:'',language:'tr',daily_limit_minutes:0};
-const loadState={feedPromise:null,videoPromise:null,inboxPromise:null,profilePromise:null,feedLoadedAt:0,feedCacheKey:"",videoLoadedAt:0,inboxLoadedAt:0,profileLoadedAt:0,profileCacheUserId:""};
+const loadState={feedPromise:null,videoPromise:null,inboxPromise:null,feedLoadedAt:0,feedCacheKey:"",videoLoadedAt:0,inboxLoadedAt:0,profileLoadedAt:0,profileCacheUserId:""};
 window.tikoraFeedMode=window.tikoraFeedMode||"forYou";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function chatBodyHtml(body){const m=String(body||"").match(/^\[TIKORA_MEDIA:(image|video|audio)\](https?:\/\/\S+)$/);if(!m)return esc(body).replace(/\n/g,"<br>");const url=esc(m[2]);return m[1]==="image"?`<img class="dmMedia" src="${url}" alt="Paylaşılan fotoğraf">`:m[1]==="video"?`<video class="dmMedia" controls playsinline src="${url}"></video>`:`<audio controls src="${url}"></audio>`;}
@@ -491,7 +491,6 @@ async function loadSettings(){
 async function loadProfile(){
  if(!user?.id){toast("Profil için oturum bilgisi bulunamadı.");return}
  if($("myProfile")?.dataset.loaded==="1"&&loadState.profileCacheUserId===user.id&&Date.now()-loadState.profileLoadedAt<60000)return;
- if(loadState.profilePromise)return loadState.profilePromise;
  const profileBox=$("myProfile");if(profileBox&&!profileBox.querySelector(".instagramProfile"))profileBox.innerHTML='<div class="profileGridEmpty"><b>Profil yükleniyor…</b></div>';
  const [profileR,mineR]=await Promise.all([
   client.from("profiles").select("id,username,is_private,avatar_url,display_name,bio,is_verified").eq("id",user.id).maybeSingle(),
