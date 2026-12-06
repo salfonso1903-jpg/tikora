@@ -1691,13 +1691,17 @@ async function loadLiveStreams(){
  const box=$("liveList"),status=$("liveStatus");if(box){box.innerHTML="";box.hidden=true}
  if(!user){if(status){status.textContent="Canlı yayınları görmek ve yayın açmak için giriş yapmalısın.";status.hidden=false}return}
  if(status){status.textContent="";status.hidden=true}
- // A previous app crash can leave this account's own row marked as live.
- // Keep only the room created by this running app session; close orphaned own rows.
+ const oneHourAgo=new Date(Date.now()-60*60*1000).toISOString();
+ // Ended rooms older than one hour are purged; live rows older than one hour are stale.
+ const purge=await client.from("live_streams").delete().eq("status","ended").lt("ended_at",oneHourAgo);
+ if(purge.error)console.warn("Bir saatten eski yayın kayıtları silinemedi:",purge.error.message);
+ const stale=await client.from("live_streams").update({status:"ended",ended_at:new Date().toISOString()}).eq("status","live").lt("started_at",oneHourAgo);
+ if(stale.error)console.warn("Süresi geçmiş canlı yayınlar kapatılamadı:",stale.error.message);
  if(!tikoraLiveRecord?.id||tikoraLiveRecord.user_id!==user.id||tikoraLiveRecord.status==="ended"){
-  const stale=await client.from("live_streams").update({status:"ended",ended_at:new Date().toISOString()}).eq("user_id",user.id).eq("status","live");
-  if(stale.error)console.warn("Eski kullanıcı canlı yayın kayıtları kapatılamadı:",stale.error.message);
+  const ownStale=await client.from("live_streams").update({status:"ended",ended_at:new Date().toISOString()}).eq("user_id",user.id).eq("status","live");
+  if(ownStale.error)console.warn("Eski kullanıcı canlı yayın kayıtları kapatılamadı:",ownStale.error.message);
  }
- const own=await client.from("live_streams").select("id,title,stream_url,status,started_at,user_id").eq("status","live").neq("user_id",user.id).order("started_at",{ascending:false}).limit(30);
+ const own=await client.from("live_streams").select("id,title,stream_url,status,started_at,user_id").eq("status","live").gt("started_at",oneHourAgo).neq("user_id",user.id).order("started_at",{ascending:false}).limit(30);
  if(own.error){if(status){status.textContent="Canlı yayın listesi alınamadı: "+own.error.message;status.hidden=false}return}
  const rows=own.data||[];
  if(status){status.textContent=rows.length?"Şu anda "+rows.length+" canlı yayın var.":"";status.hidden=!rows.length}
@@ -1817,7 +1821,7 @@ async function startTikoraLive(){
 
   // Warm Jitsi and request camera permission while the server creates the room/token.
   // The short-lived preview stream is released immediately before Jitsi takes camera ownership.
-  cameraWarmup=warmTikoraLiveCamera();
+  // Avoid opening/stopping a temporary camera stream before Jitsi: Android camera handoff can add delay.
   preloadTikoraJitsi().catch(error=>console.warn("Jitsi ön yüklemesi başarısız; normal bağlantı denenecek:",error));
   const roomName="tikora-"+host.id.replace(/-/g,"")+"-"+Date.now().toString(36);
   const title="TIKORA Canlı";
@@ -1839,9 +1843,6 @@ async function startTikoraLive(){
   if(tokenResult.error){console.error("TIKORA LIVE: jaas-token request failed",tokenResult.error);throw new Error(tokenResult.data?.error||tokenResult.error.message||"Canlı yayın yetkisi alınamadı")}
   console.info("TIKORA LIVE: jaas-token response received", {hasToken:!!tokenResult.data?.token,hasAppId:!!tokenResult.data?.appId});
   if(!tokenResult.data?.token||!tokenResult.data?.appId)throw new Error(tokenResult.data?.error||"JaaS yetkilendirme yanıtı eksik");
-  // Finish camera permission warmup in parallel with the room/token requests.
-  await cameraWarmup.catch(()=>false);
-  releaseTikoraLiveCameraWarmup();
   if(status)status.textContent="Canlı yayına başla";
   // Keep an explicit end control available even while the Jitsi pre-join
   // screen is waiting for the host to press "Join meeting".
@@ -1856,7 +1857,6 @@ async function startTikoraLive(){
   if(status)status.textContent="Canlı yayın başladı.";
   loadLiveStreams().catch(error=>console.error("Canlı yayın listesi yenilenemedi:",error));
  }catch(e){
-  releaseTikoraLiveCameraWarmup();
   console.error("Canlı yayın başlatılamadı",e);
   if(tikoraLiveApi){try{tikoraLiveApi.dispose()}catch{}tikoraLiveApi=null}window.tikoraLiveJoined=false;
   if(tikoraLiveRecord?.id&&host?.id&&tikoraLiveRecord.user_id===host.id){
