@@ -9,7 +9,7 @@ on:
   push:
     branches: [main, security/account-takeover-protection-isolated, feature/live-camera-biometric-session]
   pull_request:
-    branches: [main]
+    branches: [main, security/account-takeover-protection-isolated]
 
 permissions:
   contents: write
