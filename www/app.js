@@ -1765,15 +1765,19 @@ let tikoraLiveStarting=false;
 // The temporary stream is always released before Jitsi opens its own camera.
 async function warmTikoraLiveCamera(){
  if(!navigator.mediaDevices?.getUserMedia)return false;
- let request;
  try{
-  request=navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"user"},width:{ideal:320},height:{ideal:240}}});
-  const stream=await Promise.race([request,new Promise(resolve=>setTimeout(()=>resolve(null),1400))]);
-  if(!stream){
-   request.then(lateStream=>lateStream.getTracks().forEach(track=>track.stop())).catch(()=>{});
-   return false;
-  }
+  // Start camera capture while the room record/JWT are requested. Keep this
+  // stream alive until Jitsi confirms its own camera is unmuted, avoiding a
+  // stop/reopen hand-off on Android WebView.
+  const stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"user"},width:{ideal:320},height:{ideal:240},frameRate:{ideal:20,max:24}}});
+  if(window.tikoraLiveWarmupCancelled){stream.getTracks().forEach(track=>track.stop());return false}
   window.tikoraLiveCameraWarmupStream=stream;
+  const room=document.getElementById("liveRoom");
+  if(room){
+   let preview=document.getElementById("tikoraCameraWarmPreview");
+   if(!preview){preview=document.createElement("video");preview.id="tikoraCameraWarmPreview";preview.autoplay=true;preview.muted=true;preview.playsInline=true;preview.setAttribute("aria-label","Kamera önizlemesi");preview.style.cssText="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);z-index:1;background:#000";room.style.position="relative";room.appendChild(preview)}
+   preview.srcObject=stream;preview.play().catch(error=>console.warn("Kamera önizlemesi otomatik oynatılamadı:",error));
+  }
   return true;
  }catch(error){
   console.warn("Canlı yayın kamera ön hazırlığı atlandı; Jitsi normal şekilde deneyecek:",error);
@@ -1781,8 +1785,11 @@ async function warmTikoraLiveCamera(){
  }
 }
 function releaseTikoraLiveCameraWarmup(){
+ window.tikoraLiveWarmupCancelled=true;
  const stream=window.tikoraLiveCameraWarmupStream;
  window.tikoraLiveCameraWarmupStream=null;
+ const preview=document.getElementById("tikoraCameraWarmPreview");
+ if(preview){preview.pause();preview.srcObject=null;preview.remove()}
  if(stream)stream.getTracks().forEach(track=>{try{track.stop()}catch{}});
 }
 function prepareTikoraLiveScreen(){
@@ -1803,6 +1810,8 @@ async function startTikoraLive(){
  const btn=$("liveStartBtn");if(btn)btn.disabled=true;
  let host=null;
  let cameraWarmup=Promise.resolve(false);
+ window.tikoraLiveWarmupCancelled=false;
+ releaseTikoraLiveCameraWarmup();
  try{
   // Auth state may still be restoring when the story picker is tapped.
   // Rehydrate the signed-in user from Supabase before deciding the host is logged out.
@@ -1826,6 +1835,9 @@ async function startTikoraLive(){
   // The short-lived preview stream is released immediately before Jitsi takes camera ownership.
   // Avoid opening/stopping a temporary camera stream before Jitsi: Android camera handoff can add delay.
   preloadTikoraJitsi().catch(error=>console.warn("Jitsi ön yüklemesi başarısız; normal bağlantı denenecek:",error));
+  // Begin camera capture now, in parallel with server authorization, so the
+  // phone does not wait for the Jitsi room join before initializing its camera.
+  cameraWarmup=warmTikoraLiveCamera();
   const roomName="tikora-"+host.id.replace(/-/g,"")+"-"+Date.now().toString(36);
   const title="TIKORA Canlı";
   // The live record and signed room token are independent. Request them together,
@@ -1860,6 +1872,7 @@ async function startTikoraLive(){
   if(status)status.textContent="Canlı yayın başladı.";
   loadLiveStreams().catch(error=>console.error("Canlı yayın listesi yenilenemedi:",error));
  }catch(e){
+  releaseTikoraLiveCameraWarmup();
   console.error("Canlı yayın başlatılamadı",e);
   if(tikoraLiveApi){try{tikoraLiveApi.dispose()}catch{}tikoraLiveApi=null}window.tikoraLiveJoined=false;
   if(tikoraLiveRecord?.id&&host?.id&&tikoraLiveRecord.user_id===host.id){
@@ -1990,7 +2003,10 @@ function mountTikoraJitsi(roomName,isHost,jwt,appId,isGuest=false){
      if(!settled){settled=true;resolve(true)}
     });
     tikoraLiveApi.addListener("cameraError",event=>console.error("TIKORA LIVE: Android/Jitsi camera error",event));
-    tikoraLiveApi.addListener("videoMuteStatusChanged",event=>console.info("TIKORA LIVE: camera mute status",event));
+    tikoraLiveApi.addListener("videoMuteStatusChanged",event=>{
+     console.info("TIKORA LIVE: camera mute status",event);
+     if(isHost&&event?.muted===false)releaseTikoraLiveCameraWarmup();
+    });
     tikoraLiveApi.addListener("incomingMessage",event=>renderTikoraLiveComment(event));
     tikoraLiveApi.addListener("readyToClose",()=>{if(isHost)endTikoraLive()});
     tikoraLiveApi.addListener("errorOccurred",event=>{console.error("Jitsi hata olayı:",event);if(!settled)fail(new Error(event?.message||"Canlı yayın bağlantısı kurulamadı"))});
@@ -2034,6 +2050,7 @@ async function joinTikoraLive(id){
 async function endTikoraLive(){
  stopTikoraGuestPolling();tikoraLiveGuestMode=false;
  if(tikoraLiveApi){try{tikoraLiveApi.dispose()}catch{}tikoraLiveApi=null}
+ releaseTikoraLiveCameraWarmup();
  if(tikoraLiveRecord?.id&&tikoraLiveRecord.user_id===user?.id){
   const r=await client.from("live_streams").update({status:"ended",ended_at:new Date().toISOString()}).eq("id",tikoraLiveRecord.id).eq("user_id",user.id);
   if(r.error)console.error("Yayın kapatma kaydı:",r.error);
