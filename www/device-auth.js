@@ -187,8 +187,8 @@ export function initTikoraDeviceAuth(client) {
 
   App.addListener("backButton", event => {
     if (!lockOverlay) return;
-    event?.canGoBack === false;
-    // Keep the authentication gate visible; never route to the sign-in page.
+    // Consume Android back while the local device-auth gate is visible.
+    history.pushState({ tikoraDeviceAuthLock: true }, "", location.href);
     showLock("TIKORA kilitli. Devam etmek için cihazını doğrula.");
   }).then(handle => { backListener = handle; })
     .catch(error => console.warn("TIKORA geri tuşu koruması başlatılamadı:", error));
