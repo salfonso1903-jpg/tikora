@@ -53,4 +53,56 @@ on conflict (code) do update set
   is_active=excluded.is_active,
   sort_order=excluded.sort_order;
 
+
+-- Harden gift sending: the recipient must own an active live stream at send time.
+create or replace function public.tikora_send_virtual_gift(
+  p_creator_id uuid, p_gift_id uuid, p_quantity integer default 1
+)
+returns table(event_id uuid, new_balance bigint, coins_spent bigint)
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_sender uuid := auth.uid();
+  v_price integer;
+  v_total bigint;
+  v_balance bigint;
+  v_creator_balance bigint;
+  v_event uuid;
+begin
+  if v_sender is null then raise exception 'Oturum gerekli'; end if;
+  if p_creator_id is null or p_creator_id=v_sender then raise exception 'Geçersiz alıcı'; end if;
+  if p_quantity is null or p_quantity < 1 or p_quantity > 100 then raise exception 'Geçersiz adet'; end if;
+  if not exists (
+    select 1 from public.live_streams
+    where user_id=p_creator_id and status='live'
+  ) then raise exception 'Hediye yalnızca aktif canlı yayında gönderilebilir'; end if;
+  select coin_price into v_price from public.creator_gifts_catalog
+    where id=p_gift_id and is_active=true;
+  if v_price is null then raise exception 'Hediye şu anda kullanılamıyor'; end if;
+  v_total := v_price::bigint * p_quantity;
+  insert into public.coin_wallets(user_id,balance) values(v_sender,0)
+    on conflict(user_id) do nothing;
+  perform 1 from public.coin_wallets where user_id=v_sender for update;
+  update public.coin_wallets set balance=balance-v_total,updated_at=now()
+    where user_id=v_sender and balance>=v_total returning balance into v_balance;
+  if v_balance is null then raise exception 'Yetersiz jeton'; end if;
+  insert into public.creator_gift_events(sender_id,creator_id,gift_id,quantity,coins_spent)
+    values(v_sender,p_creator_id,p_gift_id,p_quantity,v_total) returning id into v_event;
+  insert into public.coin_ledger(user_id,delta,balance_after,event_type,reference_id)
+    values(v_sender,-v_total,v_balance,'gift_sent',v_event);
+  insert into public.coin_wallets(user_id,balance) values(p_creator_id,0)
+    on conflict(user_id) do nothing;
+  update public.coin_wallets set balance=balance+v_total,updated_at=now()
+    where user_id=p_creator_id returning balance into v_creator_balance;
+  insert into public.coin_ledger(user_id,delta,balance_after,event_type,reference_id)
+    values(p_creator_id,v_total,v_creator_balance,'gift_received',v_event);
+  return query select v_event,v_balance,v_total;
+end;
+$;
+
+revoke all on function public.tikora_send_virtual_gift(uuid,uuid,integer) from public, anon;
+grant execute on function public.tikora_send_virtual_gift(uuid,uuid,integer) to authenticated;
+
 commit;
