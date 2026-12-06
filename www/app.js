@@ -1794,33 +1794,6 @@ function prepareTikoraLiveScreen(){
  document.body.classList.remove("tikora-live-mode");
  const nav=document.getElementById("nav");if(nav){nav.hidden=false;nav.style.setProperty("display","flex","important");}
 }
-async function notifyLiveFollowers(liveRecord){
- if(!user?.id||!liveRecord?.id||liveRecord.user_id!==user.id)return;
- // Only followers of this host are recipients; do not notify the host.
- const followResult=await client.from("follows").select("follower_id").eq("following_id",user.id);
- if(followResult.error)throw followResult.error;
- const followerIds=[...new Set((followResult.data||[]).map(row=>row.follower_id).filter(id=>id&&id!==user.id))];
- if(!followerIds.length)return;
- // Respect each follower's master and live-notification preferences.
- const settingsResult=await client.from("user_settings").select("user_id,notifications_enabled,preferences").in("user_id",followerIds);
- if(settingsResult.error)throw settingsResult.error;
- const settingsByUser=new Map((settingsResult.data||[]).map(row=>[row.user_id,row]));
- const eligible=followerIds.filter(id=>{
-  const settings=settingsByUser.get(id);
-  const prefs=settings?.preferences||{};
-  return settings?.notifications_enabled!==false&&prefs.notifications_enabled!==false&&prefs.notice_live!==false&&prefs.quiet_notifications!==true;
- });
- if(!eligible.length)return;
- // Idempotency guard: a retry after a successful insert must not notify twice.
- const existingResult=await client.from("notifications").select("user_id").eq("type","live").eq("reference_id",liveRecord.id).in("user_id",eligible);
- if(existingResult.error)throw existingResult.error;
- const alreadyNotified=new Set((existingResult.data||[]).map(row=>row.user_id));
- const rows=eligible.filter(id=>!alreadyNotified.has(id)).map(id=>({user_id:id,actor_id:user.id,type:"live",reference_id:liveRecord.id,content:"Takip ettiğin kişi canlı yayın başlattı."}));
- if(!rows.length)return;
- const insertResult=await client.from("notifications").insert(rows);
- if(insertResult.error)throw insertResult.error;
- console.info("TIKORA LIVE: follower notifications sent once", {liveId:liveRecord.id,recipientCount:rows.length});
-}
 async function startTikoraLive(){
  let liveDom;
  try{liveDom=ensureTikoraLiveDom()}catch(domError){toast("Canlı yayın alanı oluşturulamadı: "+(domError?.message||"Bilinmeyen hata"));console.error(domError);return}
