@@ -195,6 +195,57 @@ end; $$;
 revoke all on function public.tikora_record_creator_gift_earning(uuid,uuid,bigint) from public,anon,authenticated;
 grant execute on function public.tikora_record_creator_gift_earning(uuid,uuid,bigint) to service_role;
 
+
+-- Gift RPC extension: preserve the existing virtual coin movement and also
+-- accrue the creator's 70% TRY earnings atomically when a verified rate exists.
+create or replace function public.tikora_send_virtual_gift(
+  p_creator_id uuid, p_gift_id uuid, p_quantity integer default 1
+) returns table(event_id uuid,new_balance bigint,coins_spent bigint)
+language plpgsql security definer set search_path = ''
+as $
+declare v_sender uuid:=auth.uid(); v_price integer; v_total bigint;
+  v_balance bigint; v_creator_balance bigint; v_event uuid;
+begin
+  if v_sender is null then raise exception 'Oturum gerekli'; end if;
+  if p_creator_id is null or p_creator_id=v_sender then raise exception 'Geçersiz alıcı'; end if;
+  if p_quantity is null or p_quantity<1 or p_quantity>100 then raise exception 'Geçersiz adet'; end if;
+  if not exists(select 1 from public.live_streams where user_id=p_creator_id and status='live') then
+    raise exception 'Hediye yalnızca aktif canlı yayında gönderilebilir';
+  end if;
+  select coin_price into v_price from public.creator_gifts_catalog where id=p_gift_id and is_active=true;
+  if v_price is null then raise exception 'Hediye şu anda kullanılamıyor'; end if;
+  v_total:=v_price::bigint*p_quantity;
+  insert into public.coin_wallets(user_id,balance) values(v_sender,0) on conflict(user_id) do nothing;
+  perform 1 from public.coin_wallets where user_id=v_sender for update;
+  update public.coin_wallets set balance=balance-v_total,updated_at=now()
+    where user_id=v_sender and balance>=v_total returning balance into v_balance;
+  if v_balance is null then raise exception 'Yetersiz jeton'; end if;
+  insert into public.creator_gift_events(sender_id,creator_id,gift_id,quantity,coins_spent)
+    values(v_sender,p_creator_id,p_gift_id,p_quantity,v_total) returning id into v_event;
+  insert into public.coin_ledger(user_id,delta,balance_after,event_type,reference_id)
+    values(v_sender,-v_total,v_balance,'gift_sent',v_event);
+  insert into public.coin_wallets(user_id,balance) values(p_creator_id,0) on conflict(user_id) do nothing;
+  update public.coin_wallets set balance=balance+v_total,updated_at=now()
+    where user_id=p_creator_id returning balance into v_creator_balance;
+  insert into public.coin_ledger(user_id,delta,balance_after,event_type,reference_id)
+    values(p_creator_id,v_total,v_creator_balance,'gift_received',v_event);
+  perform public.tikora_record_creator_gift_earning(p_creator_id,v_event,v_total);
+  return query select v_event,v_balance,v_total;
+end; $;
+revoke all on function public.tikora_send_virtual_gift(uuid,uuid,integer) from public,anon;
+grant execute on function public.tikora_send_virtual_gift(uuid,uuid,integer) to authenticated;
+
+create or replace function public.tikora_admin_set_payout_config(p_try_per_coin numeric)
+returns void language plpgsql security definer set search_path = ''
+as $
+begin
+  if auth.role()<>'service_role' then raise exception 'Yönetici yetkisi gerekli'; end if;
+  if p_try_per_coin is null or p_try_per_coin<=0 then raise exception 'Geçerli jeton/TL kuru gerekli'; end if;
+  update public.creator_payout_config set try_per_coin=p_try_per_coin,updated_at=now() where id=true;
+end; $;
+revoke all on function public.tikora_admin_set_payout_config(numeric) from public,anon,authenticated;
+grant execute on function public.tikora_admin_set_payout_config(numeric) to service_role;
+
 comment on table public.creator_cash_wallets is 'Cash-denominated creator earnings in TRY; separate from virtual coin balance.';
 comment on table public.creator_withdrawal_requests is 'Partial creator cash withdrawal requests; requested funds are reserved atomically.';
 comment on table public.creator_payout_methods is 'Creator payout destination details; access restricted to account owner and service role.';
