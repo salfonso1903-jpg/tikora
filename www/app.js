@@ -3,12 +3,16 @@ import { App } from "@capacitor/app";
 import { Share } from "@capacitor/share";
 import { Clipboard } from "@capacitor/clipboard";
 import { initializeTikoraAds, updateTikoraAdsForScreen, onTikoraReelCompleted } from "./ads.js";
+import { initTikoraGiftSystem } from "./gifts.js";
+import { initTikoraMarket } from "./marketplace.js";
+import { initTikoraBiometricSecurity, openTikoraSecuritySettings } from "./biometric.js";
 const cfg=window.TIKORA_CONFIG||{};
 if(!cfg.supabaseUrl || !cfg.supabaseAnonKey) {
   document.addEventListener("DOMContentLoaded",()=>{const a=document.getElementById("authMsg");if(a)a.textContent="Supabase ayarı bulunamadı. www/config.js dosyasını kontrol edin.";});
   throw new Error("TIKORA Supabase config missing");
 }
 const client=createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);
+initTikoraMarket(client,{getUser:()=>user,navigate:name=>showScreen(name)});
 const $=id=>document.getElementById(id);
 // Bind bottom navigation immediately, before optional screen initializers.
 // This keeps navigation alive even if a later feature initializer throws.
@@ -110,7 +114,8 @@ function showScreen(name,opts={}){
  document.body.classList.toggle("tikora-live-mode",liveMode);
  if(app){app.hidden=false;app.style.display="block";}
  if(nav){nav.hidden=liveMode;nav.style.setProperty("display",liveMode?"none":"flex","important");}
- updateTikoraAdsForScreen(name).catch(error=>console.warn("Reklam ekranı güncellenemedi:",error));
+ // Keep optional ad work off the navigation critical path so the destination paints first.
+ runWhenIdle(()=>{if(window.tikoraCurrentScreen===name)updateTikoraAdsForScreen(name).catch(error=>console.warn("Reklam ekranı güncellenemedi:",error))},900);
  document.body.classList.toggle("screen-home",name==="home");
  document.body.classList.toggle("screen-profile",name==="profile");
  const activeNav=document.querySelector("#nav button.active");
@@ -261,6 +266,7 @@ async function afterAuth(){
  $("auth").hidden=true;$("auth").style.display="none";
  $("app").hidden=false;$("app").style.display="block";
  initializeTikoraAds().catch(error=>console.warn("AdMob başlatılamadı:",error));
+ initTikoraBiometricSecurity({onPasswordFallback:async()=>{await client.auth.signOut();user=null;authView(false);}}).catch(error=>console.warn("Biyometrik güvenlik başlatılamadı:",error));
  const nav=$("nav");
  if(nav){nav.hidden=false;nav.removeAttribute("hidden");nav.style.setProperty("display","flex","important");}
  document.querySelectorAll("main .screen").forEach(screen=>{screen.hidden=screen.id!=="home";});
@@ -338,7 +344,28 @@ async function loadFeed(force=false){
  }).finally(()=>loadState.feedPromise=null);
  return loadState.feedPromise;
 }
-async function hydrateLikeStates(){const buttons=[...document.querySelectorAll("[data-like]")];if(!user||!buttons.length)return;const ids=[...new Set(buttons.map(b=>b.dataset.like))];const [lr,cr]=await Promise.all([client.from("likes").select("post_id,user_id").in("post_id",ids),client.from("comments").select("post_id").in("post_id",ids)]);if(lr.error||cr.error){console.warn("Beğeni durumları yüklenemedi",lr.error||cr.error);return}const liked=new Set(),lc={},cc={};(lr.data||[]).forEach(x=>{const id=String(x.post_id);lc[id]=(lc[id]||0)+1;if(String(x.user_id)===String(user.id))liked.add(id)});(cr.data||[]).forEach(x=>{const id=String(x.post_id);cc[id]=(cc[id]||0)+1});buttons.forEach(b=>{const on=liked.has(String(b.dataset.like));b.setAttribute("aria-pressed",String(on));b.classList.toggle("liked",on);b.textContent=on?"♥ Beğenildi":"♡ Beğen"});ids.forEach(id=>{document.querySelectorAll(`[data-like-count="${CSS.escape(String(id))}"]`).forEach(el=>el.textContent=lc[String(id)]||0);document.querySelectorAll(`[data-comment-count="${CSS.escape(String(id))}"]`).forEach(el=>el.textContent=cc[String(id)]||0)})}
+async function hydrateLikeStates(){
+ const buttons=[...document.querySelectorAll("[data-like]")];
+ if(!user||!buttons.length)return;
+ const ids=[...new Set(buttons.map(b=>b.dataset.like))].slice(0,50);
+ let statsResult=await client.rpc("tikora_get_post_stats",{p_post_ids:ids});
+ let stats=statsResult.data||[];
+ if(statsResult.error){
+  // Compatibility fallback until the accompanying SQL migration is installed.
+  const [lr,cr]=await Promise.all([
+   client.from("likes").select("post_id,user_id").in("post_id",ids),
+   client.from("comments").select("post_id").in("post_id",ids)
+  ]);
+  if(lr.error||cr.error){console.warn("Beğeni durumları yüklenemedi",lr.error||cr.error);return}
+  const counts={};
+  (lr.data||[]).forEach(x=>{const id=String(x.post_id);if(!counts[id])counts[id]={post_id:id,like_count:0,comment_count:0,is_liked:false};counts[id].like_count++;if(String(x.user_id)===String(user.id))counts[id].is_liked=true});
+  (cr.data||[]).forEach(x=>{const id=String(x.post_id);if(!counts[id])counts[id]={post_id:id,like_count:0,comment_count:0,is_liked:false};counts[id].comment_count++});
+  stats=Object.values(counts);
+ }
+ const byId=new Map(stats.map(x=>[String(x.post_id),x]));
+ buttons.forEach(b=>{const row=byId.get(String(b.dataset.like));const on=!!row?.is_liked;b.setAttribute("aria-pressed",String(on));b.classList.toggle("liked",on);b.textContent=on?"♥ Beğenildi":"♡ Beğen"});
+ ids.forEach(id=>{const row=byId.get(String(id));document.querySelectorAll(`[data-like-count="${CSS.escape(String(id))}"]`).forEach(el=>el.textContent=row?.like_count||0);document.querySelectorAll(`[data-comment-count="${CSS.escape(String(id))}"]`).forEach(el=>el.textContent=row?.comment_count||0)});
+}
 async function hydratePostStats(ids){const [lr,cr]=await Promise.all([client.from("likes").select("post_id").in("post_id",ids),client.from("comments").select("post_id").in("post_id",ids)]);if(lr.error||cr.error)return;const lc={},cc={};(lr.data||[]).forEach(x=>lc[x.post_id]=(lc[x.post_id]||0)+1);(cr.data||[]).forEach(x=>cc[x.post_id]=(cc[x.post_id]||0)+1);ids.forEach(id=>{const l=document.querySelector(`[data-like-count="${CSS.escape(String(id))}"]`),c=document.querySelector(`[data-comment-count="${CSS.escape(String(id))}"]`);if(l)l.textContent=lc[id]||0;if(c)c.textContent=cc[id]||0})}
 document.addEventListener("click",event=>{if(event.target.closest("#retryFeed")){const feed=$("feed");if(feed)feed.innerHTML="";loadFeed(true)}});
 function bindPostActions(){document.querySelectorAll("[data-like]").forEach(b=>b.onclick=()=>toggleLike(b.dataset.like));document.querySelectorAll("[data-comments]").forEach(b=>b.onclick=()=>showComments(b.dataset.comments));document.querySelectorAll("[data-likers]").forEach(b=>b.onclick=()=>showLikers(b.dataset.likers));document.querySelectorAll("[data-share]").forEach(b=>b.onclick=()=>sharePost(b.dataset.share));
@@ -436,7 +463,7 @@ async function openUser(id){
  const isFollowing=!!followR.data,isPrivate=!!p.is_private&&!isFollowing&&id!==user.id,rows=isPrivate?[]:(postsR.data||[]);
  const avatar=p.avatar_url?'<img class="avatarImg" src="'+esc(p.avatar_url)+'" alt="">':'<span class="avatar">'+esc((p.username||"?")[0].toUpperCase())+'</span>';
  const actions=id===user.id?'':'<button id="followThis">'+(isFollowing?"Takip ediliyor":"Takip et")+'</button><button id="messageThis" class="secondary">Mesaj gönder</button><button id="blockThis" class="secondary">Hesabı engelle</button>';
- $("searchResults").innerHTML='<section class="otherProfile card"><div class="otherProfileHead">'+avatar+'<div><h2>@'+esc(p.username)+' '+verifiedBadge(p.is_verified)+founderBadge(p.id)+'</h2><b>'+esc(p.display_name||"")+'</b></div></div><p>'+esc(p.bio||"")+'</p><div class="otherProfileStats"><span><b>'+rows.length+'</b> gönderi</span><span><b>'+(followersR.count||0)+'</b> takipçi</span><span><b>'+(followingR.count||0)+'</b> takip</span></div><div class="otherProfileActions">'+actions+'</div>'+(isPrivate?'<p class="empty">Bu hesap gizli. Gönderilerini görmek için takip et.</p>':'')+'</section>'+rows.map(postCard).join("");
+ $("searchResults").innerHTML='<section class="otherProfile card"><div class="otherProfileHead">'+avatar+'<div><h2>@'+esc(p.username)+' '+verifiedBadge(p.is_verified)+founderBadge(p.id)+'</h2><b>'+esc(p.display_name||"")+'</b></div></div><p>'+esc(p.bio||"")+'</p><div class="otherProfileStats"><span><b>'+rows.length+'</b> gönderi</span><span><b>'+0+'</b> takipçi</span><span><b>'+0+'</b> takip</span></div><div class="otherProfileActions">'+actions+'</div>'+(isPrivate?'<p class="empty">Bu hesap gizli. Gönderilerini görmek için takip et.</p>':'')+'</section>'+rows.map(postCard).join("");
  if($("followThis"))$("followThis").onclick=()=>toggleFollow(id);
  if($("messageThis"))$("messageThis").onclick=()=>openChat(id);
  if($("blockThis"))$("blockThis").onclick=()=>toggleBlockUser(id,false);
@@ -462,12 +489,14 @@ async function loadSettings(){
 }
 async function loadProfile(){
  if(!user?.id){toast("Profil için oturum bilgisi bulunamadı.");return}
- const profileBox=$("myProfile");if(profileBox)profileBox.innerHTML='<div class="profileGridEmpty"><b>Profil yükleniyor…</b></div>';
- const [profileR,followersR,followingR,mineR]=await Promise.all([
+ const profileBox=$("myProfile");if(profileBox&&!profileBox.querySelector(".instagramProfile"))profileBox.innerHTML='<div class="profileGridEmpty"><b>Profil yükleniyor…</b></div>';
+ const [profileR,mineR]=await Promise.all([
   client.from("profiles").select("*").eq("id",user.id).maybeSingle(),
-  client.from("follows").select("follower_id",{count:"exact",head:true}).eq("following_id",user.id),
-  client.from("follows").select("following_id",{count:"exact",head:true}).eq("follower_id",user.id),
   client.from("posts").select("id,user_id,media_url,media_type,caption,created_at").eq("user_id",user.id).order("created_at",{ascending:false})
+ ]);
+ const countsPromise=Promise.all([
+  client.from("follows").select("follower_id",{count:"exact",head:true}).eq("following_id",user.id),
+  client.from("follows").select("following_id",{count:"exact",head:true}).eq("follower_id",user.id)
  ]);
  if(profileR.error){safeErr(profileR.error);return}
  profile=profileR.data;
@@ -479,7 +508,7 @@ async function loadProfile(){
  const avatarUrl=data.avatar_url||visibleOwnRows[0]?.media_url||null;
  renderTopIdentity(username,!!data.is_private);
  const avatar=avatarUrl?'<img class="profileAvatar" src="'+esc(avatarUrl)+'" alt="Profil fotoğrafı">':'<div class="profileAvatar profileAvatarFallback">'+esc(username.charAt(0).toUpperCase())+'</div>';
- $("myProfile").innerHTML='<div class="instagramProfile"><div class="profileSummary"><div class="profileAvatarWrap">'+avatar+'</div><div class="profileStats"><button id="profilePostsStat" class="profileStatButton"><b>'+visibleOwnRows.length+'</b><span>gönderi</span></button><button id="profileFollowersStat" class="profileStatButton"><b>'+(followersR.count||0)+'</b><span>takipçi</span></button><button id="profileFollowingStat" class="profileStatButton"><b>'+(followingR.count||0)+'</b><span>takip</span></button></div></div><div class="profileBio"><b>'+esc(data.display_name||username)+'</b>'+verifiedBadge(data.is_verified)+founderBadge(user.id)+(data.bio?'<p>'+esc(data.bio).replace(/\n/g,"<br>")+'</p>':"")+'</div><div class="profileHandlePills"><span>@ '+esc(username)+'</span></div><div class="profileActionButtons"><button id="editProfile">Profili düzenle</button><button id="shareProfile">Profili paylaş</button><button id="suggestPeople">♙+</button></div><div class="profileTabs"><button data-profile-tab="grid">▦</button><button data-profile-tab="reels">▷</button><button data-profile-tab="reposts">↻</button><button data-profile-tab="tagged">♙</button></div></div>';
+ $("myProfile").innerHTML='<div class="instagramProfile"><div class="profileSummary"><div class="profileAvatarWrap">'+avatar+'</div><div class="profileStats"><button id="profilePostsStat" class="profileStatButton"><b>'+visibleOwnRows.length+'</b><span>gönderi</span></button><button id="profileFollowersStat" class="profileStatButton"><b>'+0+'</b><span>takipçi</span></button><button id="profileFollowingStat" class="profileStatButton"><b>'+0+'</b><span>takip</span></button></div></div><div class="profileBio"><b>'+esc(data.display_name||username)+'</b>'+verifiedBadge(data.is_verified)+founderBadge(user.id)+(data.bio?'<p>'+esc(data.bio).replace(/\n/g,"<br>")+'</p>':"")+'</div><div class="profileHandlePills"><span>@ '+esc(username)+'</span></div><div class="profileActionButtons"><button id="editProfile">Profili düzenle</button><button id="shareProfile">Profili paylaş</button><button id="suggestPeople">♙+</button></div><button id="profileInsights" class="profileInsightsButton" type="button">▥ İstatistikler</button><div class="profileTabs"><button data-profile-tab="grid">▦</button><button data-profile-tab="reels">▷</button><button data-profile-tab="reposts">↻</button><button data-profile-tab="tagged">♙</button></div></div>';
  const profileGrid=document.createElement("div");
  profileGrid.id="ownPosts";profileGrid.className="profilePostGrid";profileGrid.setAttribute("aria-label","Paylaşılan fotoğraflar");
  profileGrid.style.cssText="display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:2px!important;width:100%!important;min-height:124px!important;height:auto!important;margin:0!important;padding:0!important;visibility:visible!important;opacity:1!important;align-content:start!important;overflow:visible!important;";
@@ -496,14 +525,57 @@ async function loadProfile(){
  $("editProfile").onclick=editProfile;
  $("shareProfile").onclick=async()=>{const link=location.origin+"/#profile";try{if(navigator.share)await navigator.share({title:"TIKORA",url:link});else{await navigator.clipboard.writeText(link);toast("Profil bağlantısı kopyalandı")}}catch(e){}};
  $("suggestPeople").onclick=()=>openSuggestedPeople();
+ $("profileInsights").onclick=()=>openProfileStatistics(visibleOwnRows);
  $("profilePostsStat").onclick=()=>{renderProfileGrid("grid");$("ownPosts")?.scrollIntoView({behavior:"smooth",block:"start"})};
  $("profileFollowersStat").onclick=()=>showProfilePeople("followers");
  $("profileFollowingStat").onclick=()=>showProfilePeople("following");
  window.tikoraProfilePosts=visibleOwnRows;window.tikoraProfileReposts=[];window.tikoraProfileTagged=[];
  document.querySelectorAll("[data-profile-tab]").forEach(b=>{b.type="button";b.onclick=()=>{const tab=b.dataset.profileTab;if(tab==="reposts"||tab==="tagged")loadProfileExtraTabs().then(()=>renderProfileGrid(tab));else renderProfileGrid(tab)}});
  renderProfileGrid("grid");
+ countsPromise.then(([followersR,followingR])=>{
+  if(user?.id!==data.id&&user?.id!==profileR.data?.id)return;
+  const followersCount=$("profileFollowersStat")?.querySelector("b");
+  const followingCount=$("profileFollowingStat")?.querySelector("b");
+  if(followersCount)followersCount.textContent=String(followersR.count||0);
+  if(followingCount)followingCount.textContent=String(followingR.count||0);
+ }).catch(error=>console.warn("Profil istatistikleri yüklenemedi:",error));
  if(mineR.error){$("ownPosts").innerHTML='<div class="profileGridEmpty">Gönderiler yüklenemedi: '+esc(mineR.error.message)+'</div>';return}
  requestAnimationFrame(()=>renderProfileGrid("grid"));
+}
+async function openProfileStatistics(ownPosts=[]){
+ if(!user?.id)return;
+ const d=settingsDialog("İstatistikler"),body=d.querySelector(".settingsDetailBody");
+ const loading=document.createElement("p");loading.className="settingsInfo";loading.textContent="İstatistiklerin yükleniyor…";body.appendChild(loading);
+ try{
+  const postIds=(ownPosts||[]).map(p=>p.id).filter(Boolean);
+  const [followersR,followingR,likesR,commentsR]=await Promise.all([
+   client.from("follows").select("follower_id",{count:"exact",head:true}).eq("following_id",user.id),
+   client.from("follows").select("following_id",{count:"exact",head:true}).eq("follower_id",user.id),
+   postIds.length?client.from("likes").select("id",{count:"exact",head:true}).in("post_id",postIds):Promise.resolve({count:0,error:null}),
+   postIds.length?client.from("comments").select("id",{count:"exact",head:true}).in("post_id",postIds):Promise.resolve({count:0,error:null})
+  ]);
+  const failed=[followersR,followingR,likesR,commentsR].find(r=>r?.error);
+  if(failed)throw failed.error;
+  loading.remove();
+  const rows=[
+   ["Gönderi",postIds.length],
+   ["Takipçi",followersR.count||0],
+   ["Takip",followingR.count||0],
+   ["Gönderilerine gelen beğeni",likesR.count||0],
+   ["Gönderilerine gelen yorum",commentsR.count||0]
+  ];
+  const summary=document.createElement("div");summary.className="profileInsightsGrid";
+  rows.forEach(([label,value])=>{
+   const item=document.createElement("div");item.className="profileInsightsItem";
+   const number=document.createElement("b");number.textContent=String(value);
+   const caption=document.createElement("span");caption.textContent=label;
+   item.append(number,caption);summary.appendChild(item);
+  });
+  body.appendChild(summary);
+  const note=document.createElement("p");note.className="settingsInfo";note.textContent="Bu değerler mevcut gönderi, beğeni, yorum ve takip kayıtlarından hesaplanır. Profil görüntülenme sayısı bu sürümde kaydedilmediği için gösterilmez.";body.appendChild(note);
+ }catch(error){
+  loading.textContent="İstatistikler yüklenemedi: "+(error?.message||"Bilinmeyen hata");
+ }
 }
 async function loadProfileExtraTabs(){
  const [sharesR,tagsR]=await Promise.all([
@@ -647,8 +719,68 @@ function bindInboxThreadActions(box){
   row.addEventListener("click",event=>{if(row.dataset.longPressTriggered==="1"){delete row.dataset.longPressTriggered;event.preventDefault();event.stopImmediatePropagation();return}openChat(row.dataset.peer)});
  });
 }
-async function loadInbox(force=false){const box=$("inboxList");if(!box)return;if(!force&&box.dataset.loaded==="1"&&Date.now()-loadState.inboxLoadedAt<20000)return;if(loadState.inboxPromise)return loadState.inboxPromise;loadState.inboxPromise=(async()=>{const {data,error}=await client.from("messages").select("id,sender_id,receiver_id,body,created_at").or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`).order("created_at",{ascending:false}).limit(150);if(error){box.innerHTML=`<p class="empty">Mesajlar yüklenemedi: ${esc(error.message)}</p>`;return}const rawRows=data||[];const [hiddenResult,clearResult]=await Promise.all([client.from("message_hidden_for_user").select("message_id").eq("user_id",user.id),client.from("conversation_clears").select("peer_id,cleared_at").eq("user_id",user.id)]);if(hiddenResult.error||clearResult.error){box.innerHTML="<p class=\"empty\">Mesajlar yüklenemedi.</p>";return}const hiddenIds=new Set((hiddenResult.data||[]).map(x=>x.message_id)),cleared=Object.fromEntries((clearResult.data||[]).map(x=>[x.peer_id,x.cleared_at]));const rows=rawRows.filter(m=>{const peer=m.sender_id===user.id?m.receiver_id:m.sender_id;return !hiddenIds.has(m.id)&&(!cleared[peer]||new Date(m.created_at)>new Date(cleared[peer]))}),ids=[...new Set(rows.map(m=>m.sender_id===user.id?m.receiver_id:m.sender_id))];if(!ids.length){box.innerHTML="<div class='dmEmpty'><div>✉</div><b>Mesajların</b><p>Arkadaşlarına fotoğraf, video ve mesaj gönder.</p></div>";box.dataset.loaded="1";return}const {data:people}=await client.from("profiles").select("id,username,avatar_url").in("id",ids);const peopleById=Object.fromEntries((people||[]).map(p=>[p.id,p]));const latest={};rows.forEach(m=>{const id=m.sender_id===user.id?m.receiver_id:m.sender_id;if(!latest[id])latest[id]=m});box.innerHTML=Object.entries(latest).map(([id,m])=>{const p=peopleById[id]||{},name=p.username||"kullanici",av=p.avatar_url?`<img class="dmAvatar" src="${esc(p.avatar_url)}">`:`<span class="dmAvatar dmInitial">${esc(name[0]?.toUpperCase()||"?")}</span>`;return `<button class="dmThread" data-peer="${id}">${av}<span class="dmThreadText"><b>@${esc(name)} ${founderBadge(id)}</b><small>${esc(m.body||"Medya")}</small></span><time>${new Date(m.created_at).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"})}</time></button>`}).join("");bindInboxThreadActions(box);box.dataset.loaded="1";loadState.inboxLoadedAt=Date.now();})().finally(()=>loadState.inboxPromise=null);return loadState.inboxPromise}
-async function openChat(id){if(!user||!id||id===user.id)return;activePeer=id;showScreen("messages",{skipInbox:true});const box=$("chatArea");if(!box)return;box.innerHTML="<p class='empty'>Sohbet yükleniyor…</p>";const [profileResult,messagesResult]=await Promise.all([client.from("profiles").select("username,avatar_url,is_verified").eq("id",id).maybeSingle(),client.from("messages").select("id,sender_id,receiver_id,body,created_at").or(`and(sender_id.eq.${user.id},receiver_id.eq.${id}),and(sender_id.eq.${id},receiver_id.eq.${user.id})`).order("created_at",{ascending:true}).limit(100)]);const p=profileResult.data,profileError=profileResult.error,rawMessages=messagesResult.data,error=messagesResult.error;if(profileError){box.innerHTML=`<p class='empty'>Kullanıcı bilgisi alınamadı: ${esc(profileError.message)}</p>`;return}if(error){box.innerHTML=`<p class='empty'>Sohbet açılamadı: ${esc(error.message)}</p>`;return}const [hiddenResult,clearResult]=await Promise.all([client.from("message_hidden_for_user").select("message_id").eq("user_id",user.id),client.from("conversation_clears").select("cleared_at").eq("user_id",user.id).eq("peer_id",id).maybeSingle()]);if(hiddenResult.error||clearResult.error){box.innerHTML="<p class=\"empty\">Sohbet bilgileri alınamadı.</p>";return}const hiddenIds=new Set((hiddenResult.data||[]).map(x=>x.message_id)),clearedAt=clearResult.data?.cleared_at;const data=(rawMessages||[]).filter(m=>!hiddenIds.has(m.id)&&(!clearedAt||new Date(m.created_at)>new Date(clearedAt)));const av=p?.avatar_url?`<img class="dmAvatar" src="${esc(p.avatar_url)}">`:`<span class="dmAvatar dmInitial">${esc((p?.username||"?")[0].toUpperCase())}</span>`;const history=(data||[]).map(renderChatMessage).join('');box.innerHTML=`<div class="chatHead dmChatHead"><button id="backInbox" type="button">‹</button>${av}<div><b>@${esc(p?.username||"kullanici")} ${verifiedBadge(p?.is_verified)}${founderBadge(id)}</b><small>TIKORA mesajları</small><button id="clearChatForMe" type="button" class="dmClearChat">Sohbeti temizle</button></div></div><div id="chatHistory" class="dmChatHistory">${history||"<p class='empty'>Henüz mesaj yok. Merhaba de!</p>"}</div><div class="chatComposer dmComposer"><button id="attachChat" type="button" aria-label="Fotoğraf veya video ekle">＋</button><input id="chatFile" type="file" accept="image/*,video/*" hidden><button id="recordVoice" type="button" aria-label="Sesli mesaj kaydet">🎙</button><textarea id="chatText" placeholder="Mesaj..." rows="1"></textarea><button id="sendChat" type="button" aria-label="Gönder">➤</button></div>`;$("backInbox").onclick=()=>{activePeer=null;box.innerHTML="";loadInbox(true)};$("clearChatForMe").onclick=clearChatForMe;$("clearChatForMe").onclick=clearChatForMe;$("sendChat").onclick=sendChat;$("chatText").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendChat()}});$("attachChat").onclick=()=>$("chatFile").click();$("chatFile").onchange=sendChatMedia;$("recordVoice").onclick=recordVoiceMessage;startChatRealtime(id);const hist=$("chatHistory");if(hist)hist.scrollTop=hist.scrollHeight;box.scrollIntoView({behavior:"auto",block:"start"})}
+async function loadInbox(force=false){
+ const box=$("inboxList");if(!box)return;
+ if(!user?.id){box.innerHTML="<p class='empty'>Mesajları görmek için giriş yapmalısın.</p>";return}
+ if(!force&&box.dataset.loaded==="1"&&Date.now()-loadState.inboxLoadedAt<20000)return;
+ if(loadState.inboxPromise)return loadState.inboxPromise;
+ // Keep the previous inbox visible during refresh; show a loader only on first entry.
+ if(box.dataset.loaded!=="1")box.innerHTML="<p class='empty'>Mesajlar yükleniyor…</p>";
+ const requestUserId=user.id;
+ loadState.inboxPromise=(async()=>{
+  try{
+   // Independent reads run together, removing two serial network round-trips.
+   const [messagesResult,hiddenResult,clearResult]=await Promise.all([
+    client.from("messages").select("id,sender_id,receiver_id,body,created_at").or(`sender_id.eq.${requestUserId},receiver_id.eq.${requestUserId}`).order("created_at",{ascending:false}).limit(150),
+    client.from("message_hidden_for_user").select("message_id").eq("user_id",requestUserId),
+    client.from("conversation_clears").select("peer_id,cleared_at").eq("user_id",requestUserId)
+   ]);
+   if(messagesResult.error||hiddenResult.error||clearResult.error)throw(messagesResult.error||hiddenResult.error||clearResult.error);
+   const rawRows=messagesResult.data||[];
+   const hiddenIds=new Set((hiddenResult.data||[]).map(x=>x.message_id)),cleared=Object.fromEntries((clearResult.data||[]).map(x=>[x.peer_id,x.cleared_at]));
+   const rows=rawRows.filter(m=>{const peer=m.sender_id===requestUserId?m.receiver_id:m.sender_id;return !hiddenIds.has(m.id)&&(!cleared[peer]||new Date(m.created_at)>new Date(cleared[peer]))});
+   const ids=[...new Set(rows.map(m=>m.sender_id===requestUserId?m.receiver_id:m.sender_id))];
+   if(!ids.length){box.innerHTML="<div class='dmEmpty'><div>✉</div><b>Mesajların</b><p>Arkadaşlarına fotoğraf, video ve mesaj gönder.</p></div>";box.dataset.loaded="1";loadState.inboxLoadedAt=Date.now();return}
+   const {data:people,error:peopleError}=await client.from("profiles").select("id,username,avatar_url").in("id",ids);
+   if(peopleError)throw peopleError;
+   const peopleById=Object.fromEntries((people||[]).map(p=>[p.id,p])),latest={};
+   rows.forEach(m=>{const id=m.sender_id===requestUserId?m.receiver_id:m.sender_id;if(!latest[id])latest[id]=m});
+   box.innerHTML=Object.entries(latest).map(([id,m])=>{const p=peopleById[id]||{},name=p.username||"kullanici",av=p.avatar_url?`<img class="dmAvatar" loading="lazy" decoding="async" src="${esc(p.avatar_url)}">`:`<span class="dmAvatar dmInitial">${esc(name[0]?.toUpperCase()||"?")}</span>`;return `<button type="button" class="dmThread" data-peer="${id}">${av}<span class="dmThreadText"><b>@${esc(name)} ${founderBadge(id)}</b><small>${esc(m.body||"Medya")}</small></span><time>${new Date(m.created_at).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"})}</time></button>`}).join("");
+   bindInboxThreadActions(box);box.dataset.loaded="1";loadState.inboxLoadedAt=Date.now();
+  }catch(error){console.error("Mesaj kutusu yüklenemedi:",error);if(box.dataset.loaded!=="1")box.innerHTML=`<p class='empty'>Mesajlar yüklenemedi: ${esc(error?.message||"Bağlantını kontrol et.")}</p><button type="button" id="retryInboxLoad">Tekrar dene</button>`;}
+ })().finally(()=>loadState.inboxPromise=null);
+ return loadState.inboxPromise;
+}
+async function openChat(id){
+ if(!user||!id||id===user.id)return;
+ activePeer=id;showScreen("messages",{skipInbox:true});
+ const box=$("chatArea");if(!box)return;
+ const requestUserId=user.id;
+ box.innerHTML="<p class='empty'>Sohbet yükleniyor…</p>";
+ try{
+  // Fetch peer, message history and visibility metadata concurrently.
+  const [profileResult,messagesResult,hiddenResult,clearResult]=await Promise.all([
+   client.from("profiles").select("username,avatar_url,is_verified").eq("id",id).maybeSingle(),
+   client.from("messages").select("id,sender_id,receiver_id,body,created_at").or(`and(sender_id.eq.${requestUserId},receiver_id.eq.${id}),and(sender_id.eq.${id},receiver_id.eq.${requestUserId})`).order("created_at",{ascending:true}).limit(100),
+   client.from("message_hidden_for_user").select("message_id").eq("user_id",requestUserId),
+   client.from("conversation_clears").select("cleared_at").eq("user_id",requestUserId).eq("peer_id",id).maybeSingle()
+  ]);
+  if(activePeer!==id||user?.id!==requestUserId)return;
+  if(profileResult.error){box.innerHTML=`<p class='empty'>Kullanıcı bilgisi alınamadı: ${esc(profileResult.error.message)}</p>`;return}
+  if(messagesResult.error){box.innerHTML=`<p class='empty'>Sohbet açılamadı: ${esc(messagesResult.error.message)}</p>`;return}
+  if(hiddenResult.error||clearResult.error){box.innerHTML="<p class='empty'>Sohbet bilgileri alınamadı.</p>";return}
+  const p=profileResult.data,rawMessages=messagesResult.data,hiddenIds=new Set((hiddenResult.data||[]).map(x=>x.message_id)),clearedAt=clearResult.data?.cleared_at;
+  const data=(rawMessages||[]).filter(m=>!hiddenIds.has(m.id)&&(!clearedAt||new Date(m.created_at)>new Date(clearedAt)));
+  const av=p?.avatar_url?`<img class="dmAvatar" loading="lazy" decoding="async" src="${esc(p.avatar_url)}">`:`<span class="dmAvatar dmInitial">${esc((p?.username||"?")[0].toUpperCase())}</span>`;
+  const history=data.map(renderChatMessage).join("");
+  box.innerHTML=`<div class="chatHead dmChatHead"><button id="backInbox" type="button">‹</button>${av}<div><b>@${esc(p?.username||"kullanici")} ${verifiedBadge(p?.is_verified)}${founderBadge(id)}</b><small>TIKORA mesajları</small><button id="clearChatForMe" type="button" class="dmClearChat">Sohbeti temizle</button></div></div><div id="chatHistory" class="dmChatHistory">${history||"<p class='empty'>Henüz mesaj yok. Merhaba de!</p>"}</div><div class="chatComposer dmComposer"><button id="attachChat" type="button" aria-label="Fotoğraf veya video ekle">＋</button><input id="chatFile" type="file" accept="image/*,video/*" hidden><button id="recordVoice" type="button" aria-label="Sesli mesaj kaydet">🎙</button><textarea id="chatText" placeholder="Mesaj..." rows="1"></textarea><button id="sendChat" type="button" aria-label="Gönder">➤</button></div>`;
+  $("backInbox").onclick=()=>{activePeer=null;box.innerHTML="";loadInbox(true)};
+  $("clearChatForMe").onclick=clearChatForMe;$("sendChat").onclick=sendChat;
+  $("chatText").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendChat()}});
+  $("attachChat").onclick=()=>$("chatFile").click();$("chatFile").onchange=sendChatMedia;$("recordVoice").onclick=recordVoiceMessage;
+  startChatRealtime(id);const hist=$("chatHistory");if(hist)hist.scrollTop=hist.scrollHeight;
+ }catch(error){console.error("Sohbet yüklenemedi:",error);if(activePeer===id)box.innerHTML=`<p class='empty'>Sohbet yüklenemedi: ${esc(error?.message||"Bağlantını kontrol et.")}</p>`;}
+}
 
 function renderChatMessage(m){const out=m.sender_id===user.id,unsent=m.body==='Bu mesaj gönderimden geri alındı.';let html='<div class="dmMessageRow '+(out?'outgoing':'incoming')+'" data-message-id="'+m.id+'"><p class="bubble '+(out?'mine':'theirs')+'">'+(unsent?esc(m.body):chatBodyHtml(m.body))+'</p><time>'+new Date(m.created_at).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})+'</time><div class="dmMessageActions"><button type="button" data-message-action="hide" data-message-id="'+m.id+'">Kendim için sil</button>'+(out&&!unsent?'<button type="button" data-message-action="unsend" data-message-id="'+m.id+'">Herkesten geri al</button>':'')+'</div></div>';return html}
 async function chatMessageAction(action,id){if(action==='unsend'&&!confirm('Mesaj iki taraftan geri alınacak. Emin misin?'))return;const {error}=await client.rpc(action==='hide'?'tikora_delete_message_for_me':'tikora_unsend_message',{p_message_id:id});if(error){toast(error.message);return}if(activePeer)await openChat(activePeer);loadInbox(true)}
@@ -708,6 +840,8 @@ function handleTikoraStoryLiveTap(event){
 
 
 async function addStory(){
+ // Warm up the live video SDK while the user is still choosing a story action.
+ preloadTikoraJitsi().catch(error=>console.warn("Canlı yayın servisi arka planda hazırlanamadı:",error));
  const d=document.createElement("dialog");d.className="storyComposerDialog instagramStoryPicker";
  d.innerHTML='<div class="igStoryTop"><button type="button" id="closeStoryComposer" aria-label="Kapat">×</button><b>Hikâyeye ekle</b><button type="button" id="storySettings" aria-label="Ayarlar">⚙</button></div><div class="igStoryShortcuts"><button type="button" id="storyTemplates"><span>💟</span>Şablonlar</button><button type="button" id="openStoryMusic"><span>🎵</span>Müzik</button><button type="button" id="storyCollage"><span>🖼️</span>Kolaj</button><button type="button" id="storyLive"><span>🔴</span>Canlı Yayın</button></div><div class="igGalleryHead"><b>Yakınlardakiler⌄</b><button type="button" id="pickMoreMedia">▢ Seç</button></div><div class="igGalleryNotice">TİKORA yalnızca seçtiğin fotoğraf ve videolara erişir.</div><div class="igGalleryGrid" id="igGalleryGrid"><button type="button" class="igCameraTile" id="openStoryCamera">◎</button><button type="button" class="igPickTile" id="openStoryGallery"><span>＋</span><b>Galeriyi aç</b><small>Fotoğraf veya video seç</small></button></div><input id="storyMediaInput" type="file" accept="image/*,video/*" hidden><input id="storyCollageInput" type="file" accept="image/*" multiple hidden><input id="storyCameraInput" type="file" accept="image/*" capture="environment" hidden><div class="igStoryEditor" id="igStoryEditor" hidden><div class="igStoryEditorTop"><button type="button" id="backToGallery">‹</button><b>Önizleme</b></div><div id="storyPreview" class="storyPreview"><span>Seçilen medya burada görünecek</span></div><label class="storyFieldLabel" for="storyTextInput">Metin ekle</label><textarea id="storyTextInput" maxlength="220" placeholder="Bir şeyler yaz..."></textarea><div class="storyEditorTools"><label>Yazı rengi <input id="storyTextColor" type="color" value="#ffffff"></label></div><div id="storyMusicPreview" class="storyMusicPreview"></div><button type="button" id="changeStoryMusic" class="igChangeMusic">♪ Müzik ekle</button><button type="button" id="publishStory" class="storyPublishButton">Hikâyeni paylaş</button></div><div class="igTemplateSheet" id="igTemplateSheet" hidden><div class="igTemplateHead"><b>Hikâye şablonu seç</b><button type="button" id="closeTemplateSheet">×</button></div><div class="igTemplateOptions"><button type="button" class="active" data-template-style="sunset"><span class="templateSwatch sunset"></span>Gün batımı</button><button type="button" data-template-style="ocean"><span class="templateSwatch ocean"></span>Okyanus</button><button type="button" data-template-style="lavender"><span class="templateSwatch lavender"></span>Lila</button><button type="button" data-template-style="midnight"><span class="templateSwatch midnight"></span>Gece</button><button type="button" data-template-style="cream"><span class="templateSwatch cream"></span>Sade</button><button type="button" data-template-style="forest"><span class="templateSwatch forest"></span>Doğa</button></div><textarea id="templateText" maxlength="220" placeholder="Şablonuna yazı ekle..."></textarea><button type="button" id="applyStoryTemplate" class="igMusicDone">Şablonu uygula</button></div><div class="igMusicSheet" id="igMusicSheet" hidden><div class="igMusicHandle"></div><div class="igMusicSearch"><span>⌕</span><input id="storyMusicSearch" type="search" placeholder="Ara..." maxlength="80"></div><div class="igMusicTabs"><button type="button" class="active" data-music-tab="turkish">Türkçe</button><button type="button" data-music-tab="trending">Gündemde</button><button type="button" data-music-tab="saved">Kaydedilenler</button><button type="button" data-music-tab="original">Orijinal sesler</button></div><div id="storyMusicResults" class="igMusicResults"><p class="igMusicHint">Şarkı veya sanatçı ara. Kullanılabilir lisanslı parçalar burada listelenir.</p></div><button type="button" id="closeMusicSheet" class="igMusicDone">Bitti</button></div><input id="storyMusicInput" type="file" accept="audio/*" hidden></div>';
  // Bind the Live action directly to this dialog's only Live button.
@@ -912,7 +1046,7 @@ document.querySelectorAll("[data-premium-plan]").forEach(b=>b.addEventListener("
 $("saveSettings").onclick=async()=>{const patch={user_id:user.id,private_account:$("privateAccount").checked,allow_messages:$("allowMessages").checked,notifications_enabled:$("notificationsEnabled").checked,updated_at:new Date().toISOString()};const {error}=await client.from("user_settings").upsert(patch,{onConflict:"user_id"});if(error){$("settingsStatus").textContent=error.message;return}const r=await client.from("profiles").update({is_private:patch.private_account,allow_messages:patch.allow_messages}).eq("id",user.id);$("settingsStatus").textContent=r.error?r.error.message:"Ayarlar kaydedildi.";if(profile){profile.is_private=patch.private_account;profile.allow_messages=patch.allow_messages}};
 $("blockedBtn").onclick=()=>openBlockedAccounts();
 
-const SETTINGS_GROUPS=[{title:"Hesabın",items:[["accounts","Hesaplar Merkezi"],["privacy","Hesap gizliliği"],["status","Hesap Durumu"],["verification","Doğrulanmış hesap"],["accountTools","Hesap türü ve araçları"]]},{title:"TIKORA'yı nasıl kullanıyorsun?",items:[["saved","Kaydedilenler"],["archive","Arşiv"],["activity","Hareketlerin"],["notifications","Bildirimler"],["time","Zaman yönetimi"],["favorites","Favoriler"]]},{title:"İçeriklerini kimler görebilir?",items:[["closeFriends","Yakın Arkadaşlar"],["blocked","Engellenenler"],["muted","Sessize alınan hesaplar"],["restricted","Kısıtlananlar"],["story","Hikâye, canlı yayın ve konum"]]},{title:"Başkalarının seninle etkileşimleri",items:[["messages","Mesajlar ve hikâye yanıtları"],["tags","Etiketler ve bahsetmeler"],["comments","Yorumlar"],["sharing","Paylaşım"],["limits","Etkileşimleri sınırla"],["hiddenWords","Gizlenen Sözcükler"],["invite","Arkadaşları takip et ve davet et"],["friendsActivity","Arkadaşlar akışındaki hareketler"],["crossShare","Çapraz paylaşım"]]},{title:"Neler görüyorsun?",items:[["content","İçerik tercihleri"],["likes","Beğenme ve paylaşım sayıları"]]},{title:"Uygulaman ve medya",items:[["appearance","Görünüm"],["permissions","Cihaz izinleri"],["downloads","Arşivleme ve indirme"],["accessibility","Erişilebilirlik"],["language","Dil ve çeviriler"],["data","Veri kullanımı ve medya kalitesi"],["sitePermissions","Uygulama internet sitesi izinleri"]]},{title:"Daha fazla bilgi ve destek",items:[["family","Aile Merkezi"],["subscriptions","Abonelikler"],["orders","Siparişler ve ödemeler"],["help","Yardım"],["metaAi","TIKORA destek"],["privacyCenter","Gizlilik Merkezi"],["deleteAccount","Hesabımı sil"],["about","Hakkında"]]}];
+const SETTINGS_GROUPS=[{title:"Hesabın",items:[["security","Giriş ve güvenlik"],["accounts","Hesaplar Merkezi"],["coins","Jeton satın al / Cüzdanım"],["privacy","Hesap gizliliği"],["status","Hesap Durumu"],["verification","Doğrulanmış hesap"],["accountTools","Hesap türü ve araçları"]]},{title:"TIKORA'yı nasıl kullanıyorsun?",items:[["saved","Kaydedilenler"],["archive","Arşiv"],["activity","Hareketlerin"],["notifications","Bildirimler"],["time","Zaman yönetimi"],["favorites","Favoriler"]]},{title:"İçeriklerini kimler görebilir?",items:[["closeFriends","Yakın Arkadaşlar"],["blocked","Engellenenler"],["muted","Sessize alınan hesaplar"],["restricted","Kısıtlananlar"],["story","Hikâye, canlı yayın ve konum"]]},{title:"Başkalarının seninle etkileşimleri",items:[["messages","Mesajlar ve hikâye yanıtları"],["tags","Etiketler ve bahsetmeler"],["comments","Yorumlar"],["sharing","Paylaşım"],["limits","Etkileşimleri sınırla"],["hiddenWords","Gizlenen Sözcükler"],["invite","Arkadaşları takip et ve davet et"],["friendsActivity","Arkadaşlar akışındaki hareketler"],["crossShare","Çapraz paylaşım"]]},{title:"Neler görüyorsun?",items:[["content","İçerik tercihleri"],["likes","Beğenme ve paylaşım sayıları"]]},{title:"Uygulaman ve medya",items:[["appearance","Görünüm"],["permissions","Cihaz izinleri"],["downloads","Arşivleme ve indirme"],["accessibility","Erişilebilirlik"],["language","Dil ve çeviriler"],["data","Veri kullanımı ve medya kalitesi"],["sitePermissions","Uygulama internet sitesi izinleri"]]},{title:"Daha fazla bilgi ve destek",items:[["family","Aile Merkezi"],["subscriptions","Abonelikler"],["orders","Siparişler ve ödemeler"],["help","Yardım"],["metaAi","TIKORA destek"],["privacyCenter","Gizlilik Merkezi"],["deleteAccount","Hesabımı sil"],["about","Hakkında"]]}];
 let tikoraUsageTimer=null;function startTikoraUsageTracking(){if(tikoraUsageTimer)clearInterval(tikoraUsageTimer);let last=Date.now();tikoraUsageTimer=setInterval(()=>{if(!user)return;const now=Date.now();if(document.visibilityState==="visible"){const delta=Math.max(0,Math.round((now-last)/1000)),key="tikora_usage_"+user.id+"_"+new Date().toISOString().slice(0,10);const total=(Number(localStorage.getItem(key))||0)+delta;localStorage.setItem(key,String(total));if(userPrefs.daily_limit_minutes&&total>=userPrefs.daily_limit_minutes*60&&!window.tikoraLimitWarned){window.tikoraLimitWarned=true;toast("Günlük TIKORA kullanım sınırına ulaştın")}}last=now},60000)}
 async function loadUserPrefs(){const r=await client.from("user_settings").select("preferences,notifications_enabled,dark_mode").eq("user_id",user.id).maybeSingle();if(!r.error&&r.data){if(r.data.preferences)userPrefs=Object.assign(userPrefs,r.data.preferences);userPrefs.notifications_enabled=r.data.notifications_enabled!==false;userPrefs.dark_mode=r.data.dark_mode===true}applyUserPrefs()}
 async function saveUserPrefs(){const r=await client.from("user_settings").upsert({user_id:user.id,preferences:userPrefs,updated_at:new Date().toISOString()},{onConflict:"user_id"});if(r.error){safeErr(r.error);return false}applyUserPrefs();return true}
@@ -1063,6 +1197,7 @@ async function openBlockedAccounts(){
  d.addEventListener("close",()=>d.remove());
 }
 async function openSettingsItem(id){
+ if(id==="coins"){tikoraGiftSystem.openWallet();return}
  if(id==="privacyCenter"){window.open("privacy.html","_blank","noopener");return}
  if(id==="deleteAccount"){
   const confirmation=prompt("Hesabını ve ilişkili verilerini kalıcı olarak silmek için HESABIMI SIL yaz.");
@@ -1090,6 +1225,7 @@ async function openSettingsItem(id){
  const addPublicSelect=(key,column,label,options)=>{const wrap=document.createElement("label");wrap.className="accountCenterField";const title=document.createElement("span");title.textContent=label;const select=document.createElement("select");select.className="settingsSelect";select.innerHTML=options.map(o=>'<option value="'+esc(o[0])+'">'+esc(o[1])+'</option>').join("");select.value=profile?.[column]||userPrefs[key]||options[0][0];select.onchange=async()=>{const {error}=await client.from("profiles").update({[column]:select.value}).eq("id",user.id);if(error){safeErr(error);select.value=profile?.[column]||options[0][0];return}if(profile)profile[column]=select.value;userPrefs[key]=select.value;await saveUserPrefs();toast("İzin tercihi kaydedildi")};wrap.append(title,select);body.appendChild(wrap);return select};
  const addText=(key,label,placeholder,multiline=false)=>{const wrap=document.createElement("label");wrap.className="accountCenterField";const title=document.createElement("span");title.textContent=label;const field=document.createElement(multiline?"textarea":"input");field.className="settingsTextarea";field.value=userPrefs[key]||"";field.placeholder=placeholder;wrap.append(title,field);body.appendChild(wrap);addButton("Kaydet",async()=>{userPrefs[key]=field.value.trim();if(await saveUserPrefs())toast("Ayar kaydedildi")});return field};
  const saveColumn=async(patch)=>{const {error}=await client.from("user_settings").upsert({user_id:user.id,...patch,updated_at:new Date().toISOString()},{onConflict:"user_id"});if(error){safeErr(error);return false}return true};
+ if(id==="security"){await openTikoraSecuritySettings();return}
  if(id==="appearance"){
   settingsInfo(d,"TIKORA'nın görünümünü açık veya koyu olarak seç. Tercihin hesabına kaydedilir.");
   const row=document.createElement("label");row.className="prefToggle";row.innerHTML='<span>Karanlık tema</span><input type="checkbox">';
@@ -1358,6 +1494,7 @@ function startChatRealtime(peer){
 /* TIKORA Live: Jitsi Meet room integration */
 let tikoraLiveRoom=null, tikoraLiveApi=null, tikoraLiveRecord=null;
 let tikoraGuestPollTimer=null,tikoraGuestPollBusy=false,tikoraLiveGuestMode=false;
+const tikoraGiftSystem=initTikoraGiftSystem({client,getUser:()=>user,getLiveRecord:()=>tikoraLiveRecord,getProfile:()=>profile,toast,sendLiveMessage:message=>{if(tikoraLiveApi&&window.tikoraLiveJoined)tikoraLiveApi.executeCommand("sendChatMessage",message,"",true)}});
 function stopTikoraGuestPolling(){if(tikoraGuestPollTimer){clearInterval(tikoraGuestPollTimer);tikoraGuestPollTimer=null}tikoraGuestPollBusy=false}
 async function createTikoraGuestInvite(direction,guestId){
  if(!tikoraLiveRecord?.id||!guestId)throw new Error("Aktif yayın veya kullanıcı bulunamadı");
@@ -1474,6 +1611,15 @@ function prepareTikoraLiveScreen(){
  liveDom.actions.innerHTML='<button type="button" id="liveStartBtn" class="liveControlBtn liveStartControl">🔴 Canlı yayına başla</button>';
  document.body.classList.remove("tikora-live-mode");
  const nav=document.getElementById("nav");if(nav){nav.hidden=false;nav.style.setProperty("display","flex","important");}
+ // Prepare the room authorization while the host is on the explicit live-start screen.
+ // This does not open the camera, microphone, or create a public live_streams record.
+ if(user?.id){
+  const host=user,roomName="tikora-"+user.id.replace(/-/g,"")+"-"+Date.now().toString(36);
+  const prepared={userId:user.id,roomName,createdAt:Date.now(),promise:null};
+  prepared.promise=client.functions.invoke("jaas-token",{body:{roomName,displayName:profile?.display_name||profile?.username||user.user_metadata?.username||"TIKORA kullanıcısı"}});
+  window.tikoraPreparedLiveAuth=prepared;
+  prepared.promise.catch(error=>console.warn("Canlı yayın yetkisi önceden hazırlanamadı; başlatma sırasında tekrar denenecek:",error));
+ }
 }
 async function startTikoraLive(){
  let liveDom;
@@ -1504,17 +1650,15 @@ async function startTikoraLive(){
 
   // Download Jitsi while the existing secure record/token setup is running.
   preloadTikoraJitsi().catch(error=>console.warn("Jitsi ön yüklemesi başarısız; normal bağlantı denenecek:",error));
-  const roomName="tikora-"+host.id.replace(/-/g,"")+"-"+Date.now().toString(36);
+  const prepared=window.tikoraPreparedLiveAuth;
+  const usePrepared=!!(prepared&&prepared.userId===host.id&&Date.now()-prepared.createdAt<90000);
+  const roomName=usePrepared?prepared.roomName:"tikora-"+host.id.replace(/-/g,"")+"-"+Date.now().toString(36);
+  const requestLiveToken=()=>client.functions.invoke("jaas-token",{body:{roomName,displayName:profile?.display_name||profile?.username||host.user_metadata?.username||"TIKORA kullanıcısı"}});const tokenPromise=usePrepared?prepared.promise.then(result=>result?.error?requestLiveToken():result).catch(()=>requestLiveToken()):requestLiveToken();
+  window.tikoraPreparedLiveAuth=null;
   const title="TIKORA Canlı";
   // Create the live record first; never open a room that is not registered as live.
-  console.info("TIKORA LIVE: sending live_streams insert", {user_id:host.id,roomName});
-  const ins=await client.from("live_streams").insert({user_id:host.id,title,stream_url:roomName,status:"live",started_at:new Date().toISOString()}).select("id,title,stream_url,status,user_id").single();
-  if(ins.error)throw new Error("Yayın kaydı oluşturulamadı: "+ins.error.message);
-  tikoraLiveRecord=ins.data;
-  console.info("TIKORA LIVE: live_streams insert succeeded", {liveId:ins.data?.id});
-  if(status)status.textContent="JaaS yayın yetkisi alınıyor…";
-  console.info("TIKORA LIVE: invoking jaas-token", {roomName});
-  const tokenResult=await client.functions.invoke("jaas-token",{body:{roomName,displayName:profile?.display_name||profile?.username||host.user_metadata?.username||"TIKORA kullanıcısı"}});
+  console.info("TIKORA LIVE: sending live_streams insert", {user_id:host.id,roomName,usingPreparedAuthorization:usePrepared});
+  const [ins,tokenResult]=await Promise.all([client.from("live_streams").insert({user_id:host.id,title,stream_url:roomName,status:"live",started_at:new Date().toISOString()}).select("id,title,stream_url,status,user_id").single(),tokenPromise]);if(ins.error)throw new Error("Yayın kaydı oluşturulamadı: "+ins.error.message);tikoraLiveRecord=ins.data;console.info("TIKORA LIVE: live_streams insert succeeded", {liveId:ins.data?.id});if(status)status.textContent="JaaS yayın yetkisi alınıyor…";console.info("TIKORA LIVE: jaas-token response received", {hasToken:!!tokenResult.data?.token,hasAppId:!!tokenResult.data?.appId});if(tokenResult.error){console.error("TIKORA LIVE: jaas-token request failed",tokenResult.error);throw new Error(tokenResult.data?.error||tokenResult.error.message||"Canlı yayın yetkisi alınamadı")}
   if(tokenResult.error){console.error("TIKORA LIVE: jaas-token request failed",tokenResult.error);throw new Error(tokenResult.data?.error||tokenResult.error.message||"Canlı yayın yetkisi alınamadı")}
   console.info("TIKORA LIVE: jaas-token response received", {hasToken:!!tokenResult.data?.token,hasAppId:!!tokenResult.data?.appId});
   if(!tokenResult.data?.token||!tokenResult.data?.appId)throw new Error(tokenResult.data?.error||"JaaS yetkilendirme yanıtı eksik");
@@ -1665,7 +1809,7 @@ async function joinTikoraLive(id){
  const tokenResult=await client.functions.invoke("jaas-token",{body:{roomName:q.data.stream_url,displayName:profile?.display_name||profile?.username||"TIKORA kullanıcısı"}});
  if(tokenResult.error||!tokenResult.data?.token||!tokenResult.data?.appId){if(status)status.textContent="Yayına katılınamadı: "+(tokenResult.data?.error||tokenResult.error?.message||"Yetki alınamadı");return}
  if(status)status.textContent="Şu an "+(q.data.title||"canlı yayın")+" izliyorsun.";
- $("liveActions").innerHTML='<button type="button" class="liveControlBtn" data-live-command="toggleAudio">🎙 Mikrofon</button><button type="button" class="liveControlBtn" data-live-command="toggleVideo">📷 Kamera</button><button type="button" class="liveControlBtn" id="liveChatMuteBtn" aria-label="Sohbeti sustur">🔕 Sohbeti sustur</button><button type="button" class="liveControlBtn" data-live-command="toggleTileView">▦ Katılımcılar</button><button type="button" class="liveControlBtn" id="liveGuestRequestBtn">＋ Konuk olma isteği gönder</button><button type="button" id="liveLeaveBtn" class="secondary liveEndControl">Yayından ayrıl</button>';
+ $("liveActions").innerHTML='<button type="button" class="liveControlBtn" data-live-command="toggleAudio">🎙 Mikrofon</button><button type="button" class="liveControlBtn" data-live-command="toggleVideo">📷 Kamera</button><button type="button" class="liveControlBtn" id="liveChatMuteBtn" aria-label="Sohbeti sustur">🔕 Sohbeti sustur</button><button type="button" class="liveControlBtn" data-live-command="toggleTileView">▦ Katılımcılar</button><button type="button" class="liveControlBtn" id="liveGiftBtn">🎁 Hediye gönder</button><button type="button" class="liveControlBtn" id="liveGuestRequestBtn">＋ Konuk olma isteği gönder</button><button type="button" id="liveLeaveBtn" class="secondary liveEndControl">Yayından ayrıl</button>';
  await mountTikoraJitsi(q.data.stream_url,false,tokenResult.data.token,tokenResult.data.appId);
  startTikoraGuestPolling();
 }
@@ -1711,6 +1855,7 @@ document.addEventListener("click",event=>{const ma=event.target.closest("[data-m
  if(event.target.closest("#liveStartBtn")){event.preventDefault();event.stopPropagation();startTikoraLive();return;}
  if(event.target.closest("#liveInviteBtn")){event.preventDefault();event.stopPropagation();shareTikoraLiveInvite().catch(error=>{console.error("Canlı yayın daveti açılamadı:",error);toast("Davet açılamadı: "+(error?.message||"Tekrar dene"))});return;}
  if(event.target.closest("#liveGuestInviteBtn")){event.preventDefault();inviteTikoraGuest();return;}
+ if(event.target.closest("#liveGiftBtn")){event.preventDefault();tikoraGiftSystem.openGiftTray();return;}
  if(event.target.closest("#liveGuestRequestBtn")){event.preventDefault();createTikoraGuestInvite("guest_request",tikoraLiveRecord?.user_id).then(()=>toast("Konuk olma isteğin gönderildi")).catch(e=>toast(e.message||"İstek gönderilemedi"));return;}
  const removeGuest=event.target.closest("[data-remove-live-guest]");
  if(removeGuest){event.preventDefault();client.rpc("remove_live_guest",{p_invite_id:removeGuest.dataset.removeLiveGuest}).then(r=>{if(r.error)throw r.error;toast("Konuk yayından çıkarıldı");pollTikoraGuestInvites()}).catch(e=>toast(e.message||"Konuk çıkarılamadı"));return;}
