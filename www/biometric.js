@@ -5,6 +5,8 @@ const PASSWORD_KEY = "tikora_password_login_v1";
 let initialized = false;
 let resumeHandle = null;
 let authenticationInProgress = null;
+let authenticationPromptActive = false;
+let lastAuthenticationPromptFinishedAt = 0;
 let settingsOpen = false;
 let callbacks = {};
 
@@ -31,14 +33,20 @@ async function getBiometry() {
   }
 }
 async function authenticate() {
-  await BiometricAuth.authenticate({
-    reason: "TIKORA hesabına güvenli giriş",
-    cancelTitle: "İptal",
-    allowDeviceCredential: true,
-    androidTitle: "TIKORA güvenli giriş",
-    androidSubtitle: "Parmak izini, yüzünü veya telefon kilidini doğrula",
-    androidConfirmationRequired: false
-  });
+  authenticationPromptActive = true;
+  try {
+    return await BiometricAuth.authenticate({
+      reason: "TIKORA hesabına güvenli giriş",
+      cancelTitle: "İptal",
+      allowDeviceCredential: true,
+      androidTitle: "TIKORA güvenli giriş",
+      androidSubtitle: "Parmak izini, yüzünü veya telefon kilidini doğrula",
+      androidConfirmationRequired: false
+    });
+  } finally {
+    authenticationPromptActive = false;
+    lastAuthenticationPromptFinishedAt = Date.now();
+  }
 }
 function lockOverlay() {
   let overlay = document.getElementById("tikoraBiometricLock");
@@ -103,6 +111,10 @@ export async function initTikoraBiometricSecurity(options = {}) {
   if (info.isAvailable || info.deviceIsSecure) {
     try {
       resumeHandle = await BiometricAuth.addResumeListener(() => {
+        // The native biometric sheet backgrounds/resumes the app itself. Ignore that
+        // resume (and duplicate callbacks immediately after it) to avoid prompting
+        // the user again after a successful fingerprint confirmation.
+        if (authenticationPromptActive || Date.now() - lastAuthenticationPromptFinishedAt < 2500) return;
         if (biometricEnabled()) guardWithBiometry().catch(error => console.warn("Biyometrik yeniden doğrulama başarısız:", error));
       });
     } catch (error) {
