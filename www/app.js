@@ -1856,6 +1856,7 @@ async function startTikoraLive(){
   if(status)status.textContent="Canlı yayın başladı.";
   loadLiveStreams().catch(error=>console.error("Canlı yayın listesi yenilenemedi:",error));
  }catch(e){
+  releaseTikoraLiveCameraWarmup();
   console.error("Canlı yayın başlatılamadı",e);
   if(tikoraLiveApi){try{tikoraLiveApi.dispose()}catch{}tikoraLiveApi=null}window.tikoraLiveJoined=false;
   if(tikoraLiveRecord?.id&&host?.id&&tikoraLiveRecord.user_id===host.id){
