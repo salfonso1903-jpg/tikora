@@ -1,7 +1,7 @@
 
 name: Build TIKORA APK
 # Trigger multilingual APK build from main
-# Rebuild after safe message delete/unsend feature integration.
+# Rebuild after device-auth, inbox timeout, and profile loading fixes.
 # Build trigger refresh 2026-12-02.
 
 on:
