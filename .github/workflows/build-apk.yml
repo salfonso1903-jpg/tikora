@@ -2,7 +2,7 @@
 name: Build TIKORA APK
 # Trigger multilingual APK build from main
 # Rebuild after device-auth, inbox timeout, and profile loading fixes.
-# Build trigger refresh 2026-12-02.
+# Build trigger refresh 2026-12-06: live-stream expiry and camera startup fix.
 
 on:
   workflow_dispatch:
