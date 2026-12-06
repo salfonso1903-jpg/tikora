@@ -52,7 +52,7 @@ export function initTikoraMarket(client, { getUser, navigate }) {
     screen.querySelectorAll("[data-market-tab]").forEach(b=>b.addEventListener("click",()=>{tab=b.dataset.marketTab;renderTab().catch(e=>msg(e.message||"Market yüklenemedi"));}));
   }
   async function loadProducts() {
-    products = await call(client.from("marketplace_products").select("*,marketplace_stores(store_name)").eq("is_active",true).order("created_at",{ascending:false}).limit(60));
+    products = await call(client.from("marketplace_products").select("*,marketplace_stores!marketplace_products_store_id_fkey(store_name)").eq("is_active",true).order("created_at",{ascending:false}).limit(60));
     const ids=products.map(p=>p.id);
     favorites=new Set();
     if(ids.length){const fav=await call(client.from("marketplace_favorites").select("product_id").eq("user_id",userId()).in("product_id",ids));fav.forEach(x=>favorites.add(x.product_id));}
@@ -67,11 +67,11 @@ export function initTikoraMarket(client, { getUser, navigate }) {
   }
   async function discover() {
     await loadProducts();
-    const cats=[...new Set(products.map(p=>p.category).filter(Boolean))];
+    const cats=[...new Set([...["Giyim","Elektronik","Ev ve yaşam","Kozmetik","Hobi","Yiyecek","Diğer"],...products.map(p=>p.category).filter(Boolean)])];
     screen.querySelector("[data-market-body]").innerHTML=`
       <div class="marketFilters"><input type="search" data-market-search placeholder="Ürün veya mağaza ara"><select data-market-category><option value="">Tüm kategoriler</option>${cats.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join("")}</select><select data-market-sort><option value="new">En yeni</option><option value="low">Fiyat: artan</option><option value="high">Fiyat: azalan</option></select></div>
       <div class="marketGrid" data-market-grid>${products.map(productCard).join("")||'<p class="marketEmpty">Henüz ürün yok. İlk mağazayı sen açabilirsin.</p>'}</div>`;
-    const apply=()=>{const q=screen.querySelector("[data-market-search]").value.toLocaleLowerCase("tr");const cat=screen.querySelector("[data-market-category]").value;const sort=screen.querySelector("[data-market-sort]").value;let rows=products.filter(p=>(!cat||p.category===cat)&&(!q||(p.title+" "+p.description+" "+(p.marketplace_stores?.store_name||"")).toLocaleLowerCase("tr").includes(q)));if(sort==="low")rows.sort((a,b)=>a.price_minor-b.price_minor);if(sort==="high")rows.sort((a,b)=>b.price_minor-a.price_minor);screen.querySelector("[data-market-grid]").innerHTML=rows.map(productCard).join("")||'<p class="marketEmpty">Aramana uygun ürün bulunamadı.</p>';bindProductActions();};
+    const apply=()=>{const q=screen.querySelector("[data-market-search]").value.toLocaleLowerCase("tr");const cat=screen.querySelector("[data-market-category]").value;const sort=screen.querySelector("[data-market-sort]").value;let rows=products.filter(p=>(!cat||p.category===cat)&&(!q||(p.title+" "+p.description+" "+(p.marketplace_stores?.store_name||"")).toLocaleLowerCase("tr").includes(q)));if(sort==="low")rows.sort((a,b)=>a.price_minor-b.price_minor);if(sort==="high")rows.sort((a,b)=>b.price_minor-a.price_minor);screen.querySelector("[data-market-grid]").innerHTML=rows.map(productCard).join("")||(cat?'<p class="marketEmpty">Bu kategoride henüz ürün yok. İlk ürünü mağazandan ekleyebilirsin.</p>':'<p class="marketEmpty">Aramana uygun ürün bulunamadı.</p>');bindProductActions();};
     ["input","change"].forEach(evt=>screen.querySelector("[data-market-search]").addEventListener(evt,apply));
     screen.querySelectorAll("[data-market-category],[data-market-sort]").forEach(el=>el.addEventListener("change",apply));
     bindProductActions();
@@ -115,13 +115,21 @@ export function initTikoraMarket(client, { getUser, navigate }) {
     const sellerHtml=sellerRows.map(x=>`<article class="marketOrder"><b>Satış · ${esc(x.title_snapshot)}</b><span>${x.quantity} adet · ${money(x.unit_price_minor*x.quantity)}</span><small>Sipariş #${x.order_id.slice(0,8)}</small></article>`).join("");
     screen.querySelector("[data-market-body]").innerHTML=`<h3>Alışveriş siparişlerim</h3>${buyerHtml||'<p class="marketEmpty">Henüz siparişin yok.</p>'}<h3>Mağaza satışlarım</h3>${sellerHtml||'<p class="marketEmpty">Henüz satışın yok.</p>'}`;
   }
+  function showLoadError(error){
+    const body=screen.querySelector("[data-market-body]");
+    if(body){
+      body.innerHTML='<div class="marketEmpty"><b>Market içeriği yüklenemedi.</b><p>'+esc(error?.message||"Bağlantını kontrol edip tekrar dene.")+'</p><button type="button" data-market-retry>Tekrar dene</button></div>';
+      body.querySelector("[data-market-retry]")?.addEventListener("click",()=>renderTab().catch(showLoadError));
+    }
+    msg(error?.message||"Market açılamadı.");
+  }
   async function renderTab(){
     if(!userId()){screen.querySelector("[data-market-body]").innerHTML='<p class="marketEmpty">Market için giriş yapmalısın.</p>';return;}
     screen.querySelectorAll("[data-market-tab]").forEach(b=>b.classList.toggle("active",b.dataset.marketTab===tab));
     const body=screen.querySelector("[data-market-body]");body.innerHTML='<p class="marketLoading">Yükleniyor…</p>';
     if(tab==="discover")await discover();else if(tab==="favorites")await favoritesView();else if(tab==="cart")await cartView();else if(tab==="seller")await sellerView();else await ordersView();
   }
-  navButton.addEventListener("click",()=>{shell();renderTab().catch(e=>msg(e.message||"Market açılamadı"));});
+  navButton.addEventListener("click",()=>{shell();renderTab().catch(showLoadError);});
   shell();
-  window.addEventListener("tikora-market-refresh",()=>{if(window.tikoraCurrentScreen==="market")renderTab().catch(e=>msg(e.message));});
+  window.addEventListener("tikora-market-refresh",()=>{if(window.tikoraCurrentScreen==="market")renderTab().catch(showLoadError);});
 }

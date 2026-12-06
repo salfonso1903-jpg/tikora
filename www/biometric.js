@@ -4,6 +4,9 @@ const BIOMETRIC_KEY = "tikora_biometric_login_v1";
 const PASSWORD_KEY = "tikora_password_login_v1";
 let initialized = false;
 let resumeHandle = null;
+let authenticationInProgress = null;
+let authenticationPromptActive = false;
+let lastAuthenticationPromptFinishedAt = 0;
 let settingsOpen = false;
 let callbacks = {};
 
@@ -30,14 +33,20 @@ async function getBiometry() {
   }
 }
 async function authenticate() {
-  await BiometricAuth.authenticate({
-    reason: "TIKORA hesabına güvenli giriş",
-    cancelTitle: "İptal",
-    allowDeviceCredential: false,
-    androidTitle: "TIKORA güvenli giriş",
-    androidSubtitle: "Parmak izini veya desteklenen biyometrik yöntemi doğrula",
-    androidConfirmationRequired: false
-  });
+  authenticationPromptActive = true;
+  try {
+    return await BiometricAuth.authenticate({
+      reason: "TIKORA hesabına güvenli giriş",
+      cancelTitle: "İptal",
+      allowDeviceCredential: true,
+      androidTitle: "TIKORA güvenli giriş",
+      androidSubtitle: "Parmak izini, yüzünü veya telefon kilidini doğrula",
+      androidConfirmationRequired: false
+    });
+  } finally {
+    authenticationPromptActive = false;
+    lastAuthenticationPromptFinishedAt = Date.now();
+  }
 }
 function lockOverlay() {
   let overlay = document.getElementById("tikoraBiometricLock");
@@ -45,7 +54,7 @@ function lockOverlay() {
   overlay = document.createElement("div");
   overlay.id = "tikoraBiometricLock";
   overlay.style.cssText = "position:fixed;inset:0;z-index:2147483000;background:#07111f;color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center";
-  overlay.innerHTML = '<div style="width:min(100%,340px)"><div style="font-size:52px;margin-bottom:16px">◉</div><h2 style="margin:0 0 10px">TIKORA güvenli giriş</h2><p id="tikoraBiometricLockMessage" style="opacity:.8">Hesabını açmak için biyometrik doğrulama yap.</p><button id="tikoraBiometricUnlock" type="button" style="width:100%;padding:14px;border:0;border-radius:12px;background:#168bd2;color:#fff;font-weight:700">Parmak iziyle aç</button><button id="tikoraBiometricPassword" type="button" style="width:100%;padding:12px;margin-top:10px;border:1px solid #8ba0b8;border-radius:12px;background:transparent;color:#fff">Şifreyle giriş ekranına dön</button></div>';
+  overlay.innerHTML = '<div style="width:min(100%,340px)"><div style="font-size:52px;margin-bottom:16px">◉</div><h2 style="margin:0 0 10px">TIKORA güvenli giriş</h2><p id="tikoraBiometricLockMessage" style="opacity:.8">Hesabını açmak için biyometrik doğrulama yap.</p><button id="tikoraBiometricUnlock" type="button" style="width:100%;padding:14px;border:0;border-radius:12px;background:#168bd2;color:#fff;font-weight:700">Parmak izi / yüz / telefon kilidiyle aç</button><button id="tikoraBiometricPassword" type="button" style="width:100%;padding:12px;margin-top:10px;border:1px solid #8ba0b8;border-radius:12px;background:transparent;color:#fff">Şifreyle giriş ekranına dön</button></div>';
   document.body.appendChild(overlay);
   overlay.querySelector("#tikoraBiometricUnlock").addEventListener("click", unlock);
   const fallback = overlay.querySelector("#tikoraBiometricPassword");
@@ -70,7 +79,7 @@ async function unlock() {
   button.textContent = "Doğrulanıyor…";
   try {
     const info = await getBiometry();
-    if (!info.isAvailable) throw new Error(info.reason || "Telefonda kayıtlı ve uygulamaların kullanabildiği biyometrik doğrulama bulunamadı.");
+    if (!info.isAvailable && !info.deviceIsSecure) throw new Error(info.reason || "Telefonunda kayıtlı parmak izi, yüz tanıma veya ekran kilidi bulunamadı.");
     await authenticate();
     overlay.remove();
   } catch (error) {
@@ -83,9 +92,15 @@ async function unlock() {
   }
 }
 async function guardWithBiometry() {
-  if (!biometricEnabled() || !document.getElementById("app") || document.getElementById("app").hidden) return;
-  lockOverlay();
-  await unlock();
+  const appRoot = document.getElementById("app");
+  if (!biometricEnabled() || !appRoot || appRoot.hidden) return;
+  if (authenticationInProgress) return authenticationInProgress;
+  authenticationInProgress = (async () => {
+    lockOverlay();
+    await unlock();
+  })();
+  try { await authenticationInProgress; }
+  finally { authenticationInProgress = null; }
 }
 
 export async function initTikoraBiometricSecurity(options = {}) {
@@ -93,24 +108,42 @@ export async function initTikoraBiometricSecurity(options = {}) {
   if (initialized) return;
   initialized = true;
   const info = await getBiometry();
-  if (info.isAvailable) {
+  if (info.isAvailable || info.deviceIsSecure) {
     try {
       resumeHandle = await BiometricAuth.addResumeListener(() => {
+        // The native biometric sheet backgrounds/resumes the app itself. Ignore that
+        // resume (and duplicate callbacks immediately after it) to avoid prompting
+        // the user again after a successful fingerprint confirmation.
+        if (authenticationPromptActive || Date.now() - lastAuthenticationPromptFinishedAt < 2500) return;
         if (biometricEnabled()) guardWithBiometry().catch(error => console.warn("Biyometrik yeniden doğrulama başarısız:", error));
       });
     } catch (error) {
-      console.warn("Uygulama devam ettiğinde biyometrik kontrol kaydedilemedi:", error);
+      console.warn("Biyometrik eklenti devam dinleyicisi kaydedilemedi:", error);
     }
   }
   if (biometricEnabled()) await guardWithBiometry();
+}
+
+export async function setTikoraBiometricEnabled(enabled) {
+  if (!enabled) {
+    writeFlag(BIOMETRIC_KEY, false);
+    return { enabled: false, message: "Cihaz doğrulamasıyla giriş kapatıldı." };
+  }
+  const info = await getBiometry();
+  if (!info.isAvailable && !info.deviceIsSecure) {
+    throw new Error(info.reason || "Telefonunda kayıtlı parmak izi, yüz tanıma veya ekran kilidi bulunamadı.");
+  }
+  await authenticate();
+  writeFlag(BIOMETRIC_KEY, true);
+  return { enabled: true, message: "Cihaz doğrulamasıyla güvenli giriş açıldı." };
 }
 
 export async function openTikoraSecuritySettings() {
   if (settingsOpen) return;
   settingsOpen = true;
   const dialog = document.createElement("dialog");
-  dialog.className = "settingsDetailDialog";
-  dialog.innerHTML = '<div class="settingsDetailHead"><button type="button" data-close>‹</button><b>Giriş ve güvenlik</b></div><div class="settingsDetailBody"><p class="settingsInfo">Parmak izi bu telefondaki gerçek Android biyometrik doğrulamasını kullanır. Şifren Supabase hesabında kalır; TIKORA şifreni cihazda saklamaz.</p><label class="prefToggle"><span>Parmak iziyle giriş</span><input id="tikoraBiometricToggle" type="checkbox"></label><label class="prefToggle"><span>Şifreyle giriş (yedek yöntem)</span><input id="tikoraPasswordToggle" type="checkbox"></label><p id="tikoraSecurityStatus" class="settingsInfo" role="status"></p></div>';
+  dialog.className = "settingsDetailDialog tikoraSecurityDialog";
+  dialog.innerHTML = '<div class="settingsDetailHead tikoraSecurityHead"><button type="button" data-close aria-label="Geri">‹</button><b>Giriş ve güvenlik</b></div><div class="settingsDetailBody tikoraSecurityBody"><div class="tikoraSecurityIntro"><span class="tikoraSecurityIcon">🔐</span><div><b>Hesabını koru</b><p>Bu cihazın kayıtlı biyometrik doğrulamasını kullan. TIKORA şifren cihazda saklanmaz.</p></div></div><label class="tikoraSecurityOption"><span><b>Parmak izi, yüz veya telefon kilidi</b><small>TIKORA açılırken telefonunun kayıtlı biyometrik doğrulamasını ya da PIN/desen/şifresini kullan</small></span><input id="tikoraBiometricToggle" type="checkbox"></label><label class="tikoraSecurityOption"><span><b>Şifreyle giriş</b><small>Biyometrik giriş kullanılamadığında yedek yöntem</small></span><input id="tikoraPasswordToggle" type="checkbox"></label><p id="tikoraSecurityStatus" class="tikoraSecurityStatus" role="status">Cihaz desteği kontrol ediliyor…</p></div>';
   document.body.appendChild(dialog);
   const body = dialog.querySelector(".settingsDetailBody");
   const biometric = dialog.querySelector("#tikoraBiometricToggle");
@@ -126,13 +159,13 @@ export async function openTikoraSecuritySettings() {
       if (biometric.checked) {
         status.textContent = "Telefonun biyometrik desteği kontrol ediliyor…";
         const info = await getBiometry();
-        if (!info.isAvailable) throw new Error(info.reason || "Bu telefonda uygulamalar için kayıtlı parmak izi bulunamadı.");
+        if (!info.isAvailable && !info.deviceIsSecure) throw new Error(info.reason || "Bu telefonda kayıtlı parmak izi, yüz tanıma veya ekran kilidi bulunamadı.");
         await authenticate();
         writeFlag(BIOMETRIC_KEY, true);
-        status.textContent = "Parmak iziyle giriş açıldı.";
+        status.textContent = "Cihaz doğrulamasıyla güvenli giriş açıldı.";
       } else {
         writeFlag(BIOMETRIC_KEY, false);
-        status.textContent = "Parmak iziyle giriş kapatıldı.";
+        status.textContent = "Cihaz doğrulamasıyla giriş kapatıldı.";
       }
     } catch (error) {
       biometric.checked = biometricEnabled();
@@ -157,5 +190,22 @@ export async function openTikoraSecuritySettings() {
   });
   dialog.addEventListener("click", event => { if (event.target === dialog) close(); });
   dialog.addEventListener("close", () => { settingsOpen = false; dialog.remove(); });
+  getBiometry().then(info => {
+    if (info.isAvailable || info.deviceIsSecure) {
+      const kind = info.biometryType === "fingerprintAuthentication" ? "Parmak izi" :
+        info.biometryType === "faceAuthentication" ? "Yüz tanıma" :
+        info.biometryType === "irisAuthentication" ? "İris" :
+        info.deviceIsSecure ? "Telefon kilidi (PIN/desen/şifre)" : "Biyometrik doğrulama";
+      status.textContent = kind + " bu cihazda kullanılabilir.";
+      biometric.disabled = false;
+    } else {
+      status.textContent = info.reason || "Bu cihazda uygulamalar için kullanılabilir kayıtlı parmak izi/yüz doğrulaması bulunamadı. Telefon ayarlarından biyometrik kayıt ekleyip tekrar dene.";
+      biometric.checked = false;
+      biometric.disabled = false;
+    }
+  }).catch(error => {
+    status.textContent = error?.message || "Cihazın biyometrik desteği kontrol edilemedi.";
+    biometric.disabled = false;
+  });
   dialog.showModal();
 }
