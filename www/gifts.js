@@ -65,6 +65,8 @@ export function initTikoraGiftSystem({client,getUser,getLiveRecord,getProfile,to
       const balance=await loadBalance();loading.remove();body.prepend(renderBalanceCard(balance));
       const actions=el("div","tikoraGiftActions");
       if(mode==="wallet"){
+        const buy=el("button","tikoraGiftAction","Jeton Satın Al");buy.type="button";
+        buy.addEventListener("click",()=>render("purchase"));actions.append(buy);
         const earnings=el("button","tikoraGiftAction","Yayıncı Kazancım");earnings.type="button";
         earnings.addEventListener("click",()=>render("earnings"));actions.append(earnings);
       }
@@ -72,7 +74,12 @@ export function initTikoraGiftSystem({client,getUser,getLiveRecord,getProfile,to
       daily.addEventListener("click",async()=>{if(busy)return;busy=true;daily.disabled=true;try{const {data,error}=await client.rpc("tikora_claim_daily_coins");if(error)throw error;const result=Array.isArray(data)?data[0]:data;if(result?.already_claimed)toast("Bugünkü jeton ödülünü zaten aldın.");else toast("10 jeton cüzdanına eklendi!");await render("wallet")}catch(e){toast(e.message||"Günlük ödül alınamadı")}finally{busy=false}});
       actions.append(daily);
       const refresh=el("button","tikoraGiftAction","Yenile");refresh.type="button";refresh.addEventListener("click",()=>render(mode));actions.append(refresh);body.append(actions);
-      if(mode==="earnings"){
+      if(mode==="purchase"){
+        body.append(el("h3","","TIKORA Jeton Paketleri"));
+        body.append(el("p","tikoraGiftNote","Jeton paketleri Google Play ödeme ürünleri ve sunucu taraflı satın alma doğrulaması tamamlandığında burada açılacak. Şu anda satın alma başlatılmaz ve hesabından ücret alınmaz."));
+        const status=el("div","tikoraCoinBalance");status.append(el("small","","SATIN ALMA DURUMU"),el("strong","","Henüz etkin değil"));body.append(status);
+        const back=el("button","tikoraGiftAction","Cüzdana dön");back.type="button";back.addEventListener("click",()=>render("wallet"));body.append(back);
+      }else if(mode==="earnings"){
         body.append(el("h3","","Yayıncı kazanç cüzdanı"));
         const {data:cash,error:cashError}=await client.from("creator_cash_wallets").select("available_try,reserved_try,lifetime_earned_try,lifetime_paid_try").eq("user_id",user.id).maybeSingle();
         if(cashError)throw cashError;
