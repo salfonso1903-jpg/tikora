@@ -1,10 +1,16 @@
 // TIKORA Market — isolated marketplace module. Existing social flows remain untouched.
 export function initTikoraMarket(client, { getUser, navigate }) {
   if (window.__tikoraMarketInit) return;
-  window.__tikoraMarketInit = true;
   const nav = document.getElementById("nav");
-  const main = document.querySelector("#app main");
-  if (!nav || !main) return;
+  // In TIKORA, #app is itself the main element (not a wrapper containing another <main>).
+  // Support both layouts so the Market initializer never silently exits.
+  const appRoot = document.getElementById("app");
+  const main = document.querySelector("#app main") || (appRoot?.tagName === "MAIN" ? appRoot : null);
+  if (!nav || !main) {
+    console.error("TIKORA Market başlatılamadı: gezinme veya ana ekran kökü bulunamadı.");
+    return;
+  }
+  window.__tikoraMarketInit = true;
   const navButton = document.createElement("button");
   navButton.type = "button";
   navButton.dataset.screen = "market";
