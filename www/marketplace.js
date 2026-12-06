@@ -67,11 +67,11 @@ export function initTikoraMarket(client, { getUser, navigate }) {
   }
   async function discover() {
     await loadProducts();
-    const cats=[...new Set(products.map(p=>p.category).filter(Boolean))];
+    const cats=[...new Set([...["Giyim","Elektronik","Ev ve yaşam","Kozmetik","Hobi","Yiyecek","Diğer"],...products.map(p=>p.category).filter(Boolean)])];
     screen.querySelector("[data-market-body]").innerHTML=`
       <div class="marketFilters"><input type="search" data-market-search placeholder="Ürün veya mağaza ara"><select data-market-category><option value="">Tüm kategoriler</option>${cats.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join("")}</select><select data-market-sort><option value="new">En yeni</option><option value="low">Fiyat: artan</option><option value="high">Fiyat: azalan</option></select></div>
       <div class="marketGrid" data-market-grid>${products.map(productCard).join("")||'<p class="marketEmpty">Henüz ürün yok. İlk mağazayı sen açabilirsin.</p>'}</div>`;
-    const apply=()=>{const q=screen.querySelector("[data-market-search]").value.toLocaleLowerCase("tr");const cat=screen.querySelector("[data-market-category]").value;const sort=screen.querySelector("[data-market-sort]").value;let rows=products.filter(p=>(!cat||p.category===cat)&&(!q||(p.title+" "+p.description+" "+(p.marketplace_stores?.store_name||"")).toLocaleLowerCase("tr").includes(q)));if(sort==="low")rows.sort((a,b)=>a.price_minor-b.price_minor);if(sort==="high")rows.sort((a,b)=>b.price_minor-a.price_minor);screen.querySelector("[data-market-grid]").innerHTML=rows.map(productCard).join("")||'<p class="marketEmpty">Aramana uygun ürün bulunamadı.</p>';bindProductActions();};
+    const apply=()=>{const q=screen.querySelector("[data-market-search]").value.toLocaleLowerCase("tr");const cat=screen.querySelector("[data-market-category]").value;const sort=screen.querySelector("[data-market-sort]").value;let rows=products.filter(p=>(!cat||p.category===cat)&&(!q||(p.title+" "+p.description+" "+(p.marketplace_stores?.store_name||"")).toLocaleLowerCase("tr").includes(q)));if(sort==="low")rows.sort((a,b)=>a.price_minor-b.price_minor);if(sort==="high")rows.sort((a,b)=>b.price_minor-a.price_minor);screen.querySelector("[data-market-grid]").innerHTML=rows.map(productCard).join("")||(cat?'<p class="marketEmpty">Bu kategoride henüz ürün yok. İlk ürünü mağazandan ekleyebilirsin.</p>':'<p class="marketEmpty">Aramana uygun ürün bulunamadı.</p>');bindProductActions();};
     ["input","change"].forEach(evt=>screen.querySelector("[data-market-search]").addEventListener(evt,apply));
     screen.querySelectorAll("[data-market-category],[data-market-sort]").forEach(el=>el.addEventListener("change",apply));
     bindProductActions();
