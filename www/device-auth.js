@@ -154,12 +154,22 @@ export function initTikoraDeviceAuth(client) {
         if (!info.isAvailable && !info.deviceIsSecure) {
           throw new Error("Telefonda kayıtlı parmak izi, yüz veya ekran kilidi bulunamadı.");
         }
-        await BiometricAuth.authenticate({
-          ...AUTH_OPTIONS,
-          reason: "TIKORA cihaz doğrulamasını etkinleştir"
-        });
-        localStorage.setItem(STORAGE_KEY, "1");
-        detail.textContent = "Cihaz doğrulaması etkin.";
+        if (promptActive) throw new Error("Cihaz doğrulama penceresi zaten açık.");
+        promptActive = true;
+        try {
+          await BiometricAuth.authenticate({
+            ...AUTH_OPTIONS,
+            reason: "TIKORA cihaz doğrulamasını etkinleştir"
+          });
+          localStorage.setItem(STORAGE_KEY, "1");
+          detail.textContent = "Cihaz doğrulaması etkin.";
+        } finally {
+          promptActive = false;
+          if (authWentBackground && authResumeSeen) {
+            authWentBackground = false;
+            authResumeSeen = false;
+          }
+        }
       } catch (error) {
         toggle.checked = false;
         detail.textContent = error?.message || "Doğrulama etkinleştirilemedi.";
