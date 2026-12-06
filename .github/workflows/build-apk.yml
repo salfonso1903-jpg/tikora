@@ -7,7 +7,7 @@ name: Build TIKORA APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, ui-polish-and-live-startup, coins-gifts-performance]
+    branches: [main, ui-polish-and-live-startup, coins-gifts-performance, feature/tikora-gifts-wallet]
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
