@@ -1824,3 +1824,46 @@ body.tikora-dark-mode .settingsDetailDialog[open] .settingsDetailBody .settingsI
 .settingsDetailDialog[open] .settingsDetailBody .accountCenterField>span{
  display:block!important;font-size:14px!important;line-height:1.4!important;
 }
+
+
+/* TIKORA Market — isolated styles */
+.tikoraMarket{padding:16px 14px 100px!important;color:var(--text,#172033)!important;background:var(--bg,#fff)!important}
+.marketTop{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:4px 0 18px}
+.marketEyebrow,.marketSellerHead small{font-size:10px;letter-spacing:1.5px;font-weight:800;color:#1684c7}
+.marketTop h2{font-size:25px;margin:4px 0;color:inherit}.marketTop p{font-size:13px;opacity:.72;margin:0}
+.marketCartBtn{border:1px solid #dce7ef;border-radius:13px;padding:10px;background:#f4f9fc;color:#17334a;font-weight:700;white-space:nowrap}
+.marketCartBtn b{background:#147fba;color:#fff;border-radius:20px;padding:2px 7px}
+.marketTabs{display:flex;gap:7px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none}
+.marketTabs button{flex:0 0 auto;border:1px solid #dce6ee;background:transparent;color:inherit;border-radius:22px;padding:9px 13px;font-size:12px;font-weight:700}
+.marketTabs button.active{background:#147fba;color:#fff;border-color:#147fba}
+.marketBody{min-height:160px}.marketFilters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:13px}
+.marketFilters input{grid-column:1/-1}.marketFilters input,.marketFilters select,.marketForm input,.marketForm select,.marketForm textarea,.marketCheckout input,.marketCheckout textarea,.marketCartRow input{min-width:0;width:100%;border:1px solid #dbe4eb;border-radius:11px;padding:11px;background:#fff;color:#182838;font-size:14px}
+.marketGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.marketProduct{min-width:0;overflow:hidden;border:1px solid #e4eaf0;border-radius:15px;background:#fff;color:#1d2b39;box-shadow:0 2px 10px #12283a0a}
+.marketProductMedia{height:145px;background:#eef4f8;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.marketProductMedia img,.marketProductMedia video{width:100%;height:100%;object-fit:cover}.marketNoMedia{font-weight:900;letter-spacing:2px;color:#1684c7}
+.marketProductInfo{display:flex;flex-direction:column;gap:6px;padding:10px}.marketProductInfo small{font-size:10px;color:#718092}.marketProductInfo>b{font-size:13px;line-height:1.3;min-height:32px;overflow-wrap:anywhere}.marketProductInfo strong{font-size:15px;color:#1177b4}.marketProductInfo span{font-size:11px;color:#657386}
+.marketProductActions{display:flex;gap:6px;margin-top:3px}.marketProductActions button{border:0;border-radius:9px;padding:8px;background:#eaf5fb;color:#126d9e;font-weight:800}.marketProductActions button:last-child{flex:1;background:#147fba;color:white;font-size:11px}.marketProductActions button:disabled{opacity:.45}
+.marketEmpty,.marketLoading{padding:24px 12px;text-align:center;color:#718092;font-size:13px}
+.marketForm,.marketCheckout{display:flex;flex-direction:column;gap:10px;padding:15px;margin:12px 0 20px;border:1px solid #dfe8ef;border-radius:16px;background:#f8fbfd;color:#1c2b39}
+.marketForm h3,.marketCheckout h3{margin:0;font-size:17px}.marketForm p,.marketCheckout small{margin:0;color:#68798a;font-size:12px;line-height:1.5}
+.marketForm button,.marketCheckout button{border:0;border-radius:11px;background:#147fba;color:white;padding:12px;font-weight:800}
+.marketForm button:disabled,.marketCheckout button:disabled{opacity:.5}
+.marketSellerHead{display:flex;justify-content:space-between;gap:12px;padding:14px;border-radius:14px;background:#edf7fc;margin-bottom:14px;color:#17334a}.marketSellerHead h3{margin:4px 0}.marketSellerHead p{font-size:12px;margin:0}.marketSellerStatus{font-size:11px;font-weight:800;color:#16834e}
+.marketCartRow{display:grid;grid-template-columns:1fr 62px auto;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid #e6edf2}.marketCartRow>div{min-width:0;display:flex;flex-direction:column;gap:4px}.marketCartRow b{font-size:13px}.marketCartRow small{font-size:11px;color:#6c7b8a}.marketCartRow strong{font-size:12px;white-space:nowrap}.marketCartRow input{padding:7px}.marketCartRow button{grid-column:1/-1;justify-self:end;border:0;background:transparent;color:#b43b46;font-size:12px}
+.marketCheckout{margin-top:20px}.marketCheckout>b{font-size:18px;color:#1378b4}
+.marketOrder{display:flex;flex-direction:column;gap:6px;padding:13px;margin:10px 0;border:1px solid #e1e9ef;border-radius:13px;background:#fff;color:#203040}.marketOrder span{font-weight:700;color:#1479b4}.marketOrder small{font-size:11px;color:#718092}.marketOrder p{font-size:12px;line-height:1.6}
+.marketStatus{min-height:18px;margin:10px 0;font-size:12px;color:#1479b4}.marketLegal{font-size:10px;line-height:1.5;color:#83909c;margin-top:20px}
+#nav [data-screen="market"] svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media(min-width:600px){.marketGrid{grid-template-columns:repeat(3,minmax(0,1fr))}.marketProductMedia{height:180px}}
+
+.marketCouponList{display:flex;flex-direction:column;gap:7px;padding:12px;margin:10px 0 18px;border:1px solid #e0e9ef;border-radius:13px;color:#263849;font-size:13px}.marketCouponList span,.marketCouponList small{font-size:12px;color:#627386}
+
+/* TIKORA live shopping shelf */
+.liveMarketShelf{position:relative;z-index:5;margin:12px 12px 18px;padding:12px;border:1px solid #dce8ef;border-radius:14px;background:rgba(10,25,38,.92);color:#fff}
+.liveMarketHeading{font-size:13px;font-weight:800;margin-bottom:9px}
+.liveMarketItems{display:flex;gap:9px;overflow-x:auto;padding-bottom:3px}
+.liveMarketItem{flex:0 0 190px;display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:11px;background:#fff;color:#203040}
+.liveMarketItem div{display:flex;flex-direction:column;gap:5px;min-width:0}
+.liveMarketItem b{font-size:12px;overflow-wrap:anywhere}.liveMarketItem span{font-size:13px;font-weight:800;color:#1179b5}
+.liveMarketItem button{border:0;border-radius:9px;padding:8px;background:#147fba;color:#fff;font-size:11px;font-weight:800}
