@@ -1927,3 +1927,47 @@ body.tikora-dark-mode .tikoraSecurityStatus{background:#252d39!important;color:#
 .profileInsightsItem span{font-size:12px!important;color:#526579!important}
 body.tikora-dark-mode .profileInsightsItem{background:#202733!important;border-color:#3b4655!important;color:#f3f4f6!important}
 body.tikora-dark-mode .profileInsightsItem span{color:#c1cad6!important}
+
+
+/* Final Market readability guard: override global light/dark theme rules only inside Market. */
+#market.tikoraMarket,
+#market.tikoraMarket *:not(.marketProductActions button:last-child):not(.marketTabs button.active):not(.marketForm button):not(.marketCheckout button):not(.marketCartBtn) {
+  color:#172033!important;
+  -webkit-text-fill-color:currentColor!important;
+  text-shadow:none!important;
+  opacity:1!important;
+}
+#market.tikoraMarket .marketTop h2,
+#market.tikoraMarket .marketProductInfo>b,
+#market.tikoraMarket .marketCartRow b,
+#market.tikoraMarket .marketSellerHead h3,
+#market.tikoraMarket .marketForm h3,
+#market.tikoraMarket .marketCheckout h3,
+#market.tikoraMarket .marketOrder b {color:#172033!important;-webkit-text-fill-color:#172033!important}
+#market.tikoraMarket .marketTop p,
+#market.tikoraMarket .marketProductInfo small,
+#market.tikoraMarket .marketProductInfo span,
+#market.tikoraMarket .marketForm p,
+#market.tikoraMarket .marketCheckout small,
+#market.tikoraMarket .marketLegal,
+#market.tikoraMarket .marketEmpty,
+#market.tikoraMarket .marketLoading,
+#market.tikoraMarket .marketOrder small {color:#526273!important;-webkit-text-fill-color:#526273!important}
+#market.tikoraMarket input,
+#market.tikoraMarket select,
+#market.tikoraMarket textarea {
+  color:#172033!important;-webkit-text-fill-color:#172033!important;
+  background:#fff!important;border-color:#cbd5e1!important;opacity:1!important
+}
+#market.tikoraMarket input::placeholder,
+#market.tikoraMarket textarea::placeholder {
+  color:#64748b!important;-webkit-text-fill-color:#64748b!important;opacity:1!important
+}
+#market.tikoraMarket .marketTabs button:not(.active),
+#market.tikoraMarket .marketProductActions button:first-child,
+#market.tikoraMarket .marketCartRow button {color:#075985!important;-webkit-text-fill-color:#075985!important}
+#market.tikoraMarket .marketTabs button.active,
+#market.tikoraMarket .marketProductActions button:last-child,
+#market.tikoraMarket .marketForm button,
+#market.tikoraMarket .marketCheckout button,
+#market.tikoraMarket .marketCartBtn {color:#fff!important;-webkit-text-fill-color:#fff!important}
