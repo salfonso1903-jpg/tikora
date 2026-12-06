@@ -109,8 +109,8 @@ export async function openTikoraSecuritySettings() {
   if (settingsOpen) return;
   settingsOpen = true;
   const dialog = document.createElement("dialog");
-  dialog.className = "settingsDetailDialog";
-  dialog.innerHTML = '<div class="settingsDetailHead"><button type="button" data-close>‹</button><b>Giriş ve güvenlik</b></div><div class="settingsDetailBody"><p class="settingsInfo">Parmak izi bu telefondaki gerçek Android biyometrik doğrulamasını kullanır. Şifren Supabase hesabında kalır; TIKORA şifreni cihazda saklamaz.</p><label class="prefToggle"><span>Parmak iziyle giriş</span><input id="tikoraBiometricToggle" type="checkbox"></label><label class="prefToggle"><span>Şifreyle giriş (yedek yöntem)</span><input id="tikoraPasswordToggle" type="checkbox"></label><p id="tikoraSecurityStatus" class="settingsInfo" role="status"></p></div>';
+  dialog.className = "settingsDetailDialog tikoraSecurityDialog";
+  dialog.innerHTML = '<div class="settingsDetailHead tikoraSecurityHead"><button type="button" data-close aria-label="Geri">‹</button><b>Giriş ve güvenlik</b></div><div class="settingsDetailBody tikoraSecurityBody"><div class="tikoraSecurityIntro"><span class="tikoraSecurityIcon">🔐</span><div><b>Hesabını koru</b><p>Bu cihazın kayıtlı biyometrik doğrulamasını kullan. TIKORA şifren cihazda saklanmaz.</p></div></div><label class="tikoraSecurityOption"><span><b>Biyometrik giriş</b><small>Parmak izi veya cihazın desteklediği biyometrik yöntem</small></span><input id="tikoraBiometricToggle" type="checkbox"></label><label class="tikoraSecurityOption"><span><b>Şifreyle giriş</b><small>Biyometrik giriş kullanılamadığında yedek yöntem</small></span><input id="tikoraPasswordToggle" type="checkbox"></label><p id="tikoraSecurityStatus" class="tikoraSecurityStatus" role="status">Cihaz desteği kontrol ediliyor…</p></div>';
   document.body.appendChild(dialog);
   const body = dialog.querySelector(".settingsDetailBody");
   const biometric = dialog.querySelector("#tikoraBiometricToggle");
