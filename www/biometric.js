@@ -100,7 +100,7 @@ export async function initTikoraBiometricSecurity(options = {}) {
   if (initialized) return;
   initialized = true;
   const info = await getBiometry();
-  if (info.isAvailable) {
+  if (info.isAvailable || info.deviceIsSecure) {
     try {
       resumeHandle = await BiometricAuth.addResumeListener(() => {
         if (biometricEnabled()) guardWithBiometry().catch(error => console.warn("Biyometrik yeniden doğrulama başarısız:", error));
@@ -110,6 +110,20 @@ export async function initTikoraBiometricSecurity(options = {}) {
     }
   }
   if (biometricEnabled()) await guardWithBiometry();
+}
+
+export async function setTikoraBiometricEnabled(enabled) {
+  if (!enabled) {
+    writeFlag(BIOMETRIC_KEY, false);
+    return { enabled: false, message: "Cihaz doğrulamasıyla giriş kapatıldı." };
+  }
+  const info = await getBiometry();
+  if (!info.isAvailable && !info.deviceIsSecure) {
+    throw new Error(info.reason || "Telefonunda kayıtlı parmak izi, yüz tanıma veya ekran kilidi bulunamadı.");
+  }
+  await authenticate();
+  writeFlag(BIOMETRIC_KEY, true);
+  return { enabled: true, message: "Cihaz doğrulamasıyla güvenli giriş açıldı." };
 }
 
 export async function openTikoraSecuritySettings() {
