@@ -508,7 +508,7 @@ async function loadProfile(){
  const avatarUrl=data.avatar_url||visibleOwnRows[0]?.media_url||null;
  renderTopIdentity(username,!!data.is_private);
  const avatar=avatarUrl?'<img class="profileAvatar" src="'+esc(avatarUrl)+'" alt="Profil fotoğrafı">':'<div class="profileAvatar profileAvatarFallback">'+esc(username.charAt(0).toUpperCase())+'</div>';
- $("myProfile").innerHTML='<div class="instagramProfile"><div class="profileSummary"><div class="profileAvatarWrap">'+avatar+'</div><div class="profileStats"><button id="profilePostsStat" class="profileStatButton"><b>'+visibleOwnRows.length+'</b><span>gönderi</span></button><button id="profileFollowersStat" class="profileStatButton"><b>'+0+'</b><span>takipçi</span></button><button id="profileFollowingStat" class="profileStatButton"><b>'+0+'</b><span>takip</span></button></div></div><div class="profileBio"><b>'+esc(data.display_name||username)+'</b>'+verifiedBadge(data.is_verified)+founderBadge(user.id)+(data.bio?'<p>'+esc(data.bio).replace(/\n/g,"<br>")+'</p>':"")+'</div><div class="profileHandlePills"><span>@ '+esc(username)+'</span></div><div class="profileActionButtons"><button id="editProfile">Profili düzenle</button><button id="shareProfile">Profili paylaş</button><button id="suggestPeople">♙+</button></div><div class="profileTabs"><button data-profile-tab="grid">▦</button><button data-profile-tab="reels">▷</button><button data-profile-tab="reposts">↻</button><button data-profile-tab="tagged">♙</button></div></div>';
+ $("myProfile").innerHTML='<div class="instagramProfile"><div class="profileSummary"><div class="profileAvatarWrap">'+avatar+'</div><div class="profileStats"><button id="profilePostsStat" class="profileStatButton"><b>'+visibleOwnRows.length+'</b><span>gönderi</span></button><button id="profileFollowersStat" class="profileStatButton"><b>'+0+'</b><span>takipçi</span></button><button id="profileFollowingStat" class="profileStatButton"><b>'+0+'</b><span>takip</span></button></div></div><div class="profileBio"><b>'+esc(data.display_name||username)+'</b>'+verifiedBadge(data.is_verified)+founderBadge(user.id)+(data.bio?'<p>'+esc(data.bio).replace(/\n/g,"<br>")+'</p>':"")+'</div><div class="profileHandlePills"><span>@ '+esc(username)+'</span></div><div class="profileActionButtons"><button id="editProfile">Profili düzenle</button><button id="shareProfile">Profili paylaş</button><button id="suggestPeople">♙+</button></div><button id="profileInsights" class="profileInsightsButton" type="button">▥ İstatistikler</button><div class="profileTabs"><button data-profile-tab="grid">▦</button><button data-profile-tab="reels">▷</button><button data-profile-tab="reposts">↻</button><button data-profile-tab="tagged">♙</button></div></div>';
  const profileGrid=document.createElement("div");
  profileGrid.id="ownPosts";profileGrid.className="profilePostGrid";profileGrid.setAttribute("aria-label","Paylaşılan fotoğraflar");
  profileGrid.style.cssText="display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:2px!important;width:100%!important;min-height:124px!important;height:auto!important;margin:0!important;padding:0!important;visibility:visible!important;opacity:1!important;align-content:start!important;overflow:visible!important;";
@@ -525,6 +525,7 @@ async function loadProfile(){
  $("editProfile").onclick=editProfile;
  $("shareProfile").onclick=async()=>{const link=location.origin+"/#profile";try{if(navigator.share)await navigator.share({title:"TIKORA",url:link});else{await navigator.clipboard.writeText(link);toast("Profil bağlantısı kopyalandı")}}catch(e){}};
  $("suggestPeople").onclick=()=>openSuggestedPeople();
+ $("profileInsights").onclick=()=>openProfileStatistics(visibleOwnRows);
  $("profilePostsStat").onclick=()=>{renderProfileGrid("grid");$("ownPosts")?.scrollIntoView({behavior:"smooth",block:"start"})};
  $("profileFollowersStat").onclick=()=>showProfilePeople("followers");
  $("profileFollowingStat").onclick=()=>showProfilePeople("following");
@@ -535,11 +536,46 @@ async function loadProfile(){
   if(user?.id!==data.id&&user?.id!==profileR.data?.id)return;
   const followersCount=$("profileFollowersStat")?.querySelector("b");
   const followingCount=$("profileFollowingStat")?.querySelector("b");
-  if(followersCount)followersCount.textContent=String0;
-  if(followingCount)followingCount.textContent=String0;
+  if(followersCount)followersCount.textContent=String(followersR.count||0);
+  if(followingCount)followingCount.textContent=String(followingR.count||0);
  }).catch(error=>console.warn("Profil istatistikleri yüklenemedi:",error));
  if(mineR.error){$("ownPosts").innerHTML='<div class="profileGridEmpty">Gönderiler yüklenemedi: '+esc(mineR.error.message)+'</div>';return}
  requestAnimationFrame(()=>renderProfileGrid("grid"));
+}
+async function openProfileStatistics(ownPosts=[]){
+ if(!user?.id)return;
+ const d=settingsDialog("İstatistikler"),body=d.querySelector(".settingsDetailBody");
+ const loading=document.createElement("p");loading.className="settingsInfo";loading.textContent="İstatistiklerin yükleniyor…";body.appendChild(loading);
+ try{
+  const postIds=(ownPosts||[]).map(p=>p.id).filter(Boolean);
+  const [followersR,followingR,likesR,commentsR]=await Promise.all([
+   client.from("follows").select("follower_id",{count:"exact",head:true}).eq("following_id",user.id),
+   client.from("follows").select("following_id",{count:"exact",head:true}).eq("follower_id",user.id),
+   postIds.length?client.from("likes").select("id",{count:"exact",head:true}).in("post_id",postIds):Promise.resolve({count:0,error:null}),
+   postIds.length?client.from("comments").select("id",{count:"exact",head:true}).in("post_id",postIds):Promise.resolve({count:0,error:null})
+  ]);
+  const failed=[followersR,followingR,likesR,commentsR].find(r=>r?.error);
+  if(failed)throw failed.error;
+  loading.remove();
+  const rows=[
+   ["Gönderi",postIds.length],
+   ["Takipçi",followersR.count||0],
+   ["Takip",followingR.count||0],
+   ["Gönderilerine gelen beğeni",likesR.count||0],
+   ["Gönderilerine gelen yorum",commentsR.count||0]
+  ];
+  const summary=document.createElement("div");summary.className="profileInsightsGrid";
+  rows.forEach(([label,value])=>{
+   const item=document.createElement("div");item.className="profileInsightsItem";
+   const number=document.createElement("b");number.textContent=String(value);
+   const caption=document.createElement("span");caption.textContent=label;
+   item.append(number,caption);summary.appendChild(item);
+  });
+  body.appendChild(summary);
+  const note=document.createElement("p");note.className="settingsInfo";note.textContent="Bu değerler mevcut gönderi, beğeni, yorum ve takip kayıtlarından hesaplanır. Profil görüntülenme sayısı bu sürümde kaydedilmediği için gösterilmez.";body.appendChild(note);
+ }catch(error){
+  loading.textContent="İstatistikler yüklenemedi: "+(error?.message||"Bilinmeyen hata");
+ }
 }
 async function loadProfileExtraTabs(){
  const [sharesR,tagsR]=await Promise.all([
