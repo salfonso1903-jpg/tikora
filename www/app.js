@@ -1794,6 +1794,33 @@ function prepareTikoraLiveScreen(){
  document.body.classList.remove("tikora-live-mode");
  const nav=document.getElementById("nav");if(nav){nav.hidden=false;nav.style.setProperty("display","flex","important");}
 }
+async function notifyLiveFollowers(liveRecord){
+ if(!user?.id||!liveRecord?.id||liveRecord.user_id!==user.id)return;
+ // Only followers of this host are recipients; do not notify the host.
+ const followResult=await client.from("follows").select("follower_id").eq("following_id",user.id);
+ if(followResult.error)throw followResult.error;
+ const followerIds=[...new Set((followResult.data||[]).map(row=>row.follower_id).filter(id=>id&&id!==user.id))];
+ if(!followerIds.length)return;
+ // Respect each follower's master and live-notification preferences.
+ const settingsResult=await client.from("user_settings").select("user_id,notifications_enabled,preferences").in("user_id",followerIds);
+ if(settingsResult.error)throw settingsResult.error;
+ const settingsByUser=new Map((settingsResult.data||[]).map(row=>[row.user_id,row]));
+ const eligible=followerIds.filter(id=>{
+  const settings=settingsByUser.get(id);
+  const prefs=settings?.preferences||{};
+  return settings?.notifications_enabled!==false&&prefs.notifications_enabled!==false&&prefs.notice_live!==false&&prefs.quiet_notifications!==true;
+ });
+ if(!eligible.length)return;
+ // Idempotency guard: a retry after a successful insert must not notify twice.
+ const existingResult=await client.from("notifications").select("user_id").eq("type","live").eq("reference_id",liveRecord.id).in("user_id",eligible);
+ if(existingResult.error)throw existingResult.error;
+ const alreadyNotified=new Set((existingResult.data||[]).map(row=>row.user_id));
+ const rows=eligible.filter(id=>!alreadyNotified.has(id)).map(id=>({user_id:id,actor_id:user.id,type:"live",reference_id:liveRecord.id,content:"Takip ettiğin kişi canlı yayın başlattı."}));
+ if(!rows.length)return;
+ const insertResult=await client.from("notifications").insert(rows);
+ if(insertResult.error)throw insertResult.error;
+ console.info("TIKORA LIVE: follower notifications sent once", {liveId:liveRecord.id,recipientCount:rows.length});
+}
 async function startTikoraLive(){
  let liveDom;
  try{liveDom=ensureTikoraLiveDom()}catch(domError){toast("Canlı yayın alanı oluşturulamadı: "+(domError?.message||"Bilinmeyen hata"));console.error(domError);return}
@@ -1971,7 +1998,7 @@ function mountTikoraJitsi(roomName,isHost,jwt,appId,isGuest=false){
     if(!jwt||!appId){fail(new Error("JaaS yayın yetkisi eksik"));return}
     const videoProfile=getTikoraLiveVideoProfile();
     console.info("TIKORA LIVE: adaptive local video profile",videoProfile);
-    tikoraLiveApi=new window.JitsiMeetExternalAPI("8x8.vc",{roomName:appId+"/"+roomName,jwt,parentNode:room,width:"100%",height:"100%",configOverwrite:{prejoinConfig:{enabled:false},resolution:videoProfile.height,constraints:{video:{width:{ideal:videoProfile.width,max:videoProfile.width,min:320},height:{ideal:videoProfile.height,max:videoProfile.height,min:180},frameRate:{ideal:videoProfile.frameRate,max:videoProfile.frameRate}}},videoQuality:{enableAdaptiveMode:true},subject:"",hideConferenceSubject:true,disableSelfView:false,disableSelfViewSettings:false,notifications:[],disabledNotifications:["notify.grantedTo","notify.moderator","notify.newDeviceAudioTitle","notify.newDeviceCameraTitle"],startWithAudioMuted:!isHost&&!isGuest,startWithVideoMuted:!isHost&&!isGuest,disableDeepLinking:true,enableWelcomePage:false,toolbarButtons:[]},interfaceConfigOverwrite:{TOOLBAR_ALWAYS_VISIBLE:false,SHOW_JITSI_WATERMARK:false,SHOW_BRAND_WATERMARK:false,DISABLE_JOIN_LEAVE_NOTIFICATIONS:true}});
+    tikoraLiveApi=new window.JitsiMeetExternalAPI("8x8.vc",{roomName:appId+"/"+roomName,jwt,parentNode:room,width:"100%",height:"100%",configOverwrite:{prejoinConfig:{enabled:false},resolution:videoProfile.height,constraints:{video:{width:{ideal:videoProfile.width,max:videoProfile.width,min:320},height:{ideal:videoProfile.height,max:videoProfile.height,min:180},frameRate:{ideal:videoProfile.frameRate,max:videoProfile.frameRate}}},channelLastN:3,startLastN:3,videoQuality:{enableAdaptiveMode:true,preferredCodec:"VP8",mobileCodecPreferenceOrder:["VP8","H264"]},subject:"",hideConferenceSubject:true,disableSelfView:false,disableSelfViewSettings:false,notifications:[],disabledNotifications:["notify.grantedTo","notify.moderator","notify.newDeviceAudioTitle","notify.newDeviceCameraTitle"],startWithAudioMuted:!isHost&&!isGuest,startWithVideoMuted:!isHost&&!isGuest,disableDeepLinking:true,enableWelcomePage:false,toolbarButtons:[]},interfaceConfigOverwrite:{TOOLBAR_ALWAYS_VISIBLE:false,SHOW_JITSI_WATERMARK:false,SHOW_BRAND_WATERMARK:false,DISABLE_JOIN_LEAVE_NOTIFICATIONS:true}});
     tikoraLiveApi.addListener("videoConferenceJoined",async()=>{
      window.tikoraLiveJoined=true;
      const liveConnection=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
@@ -2048,16 +2075,24 @@ async function endTikoraLive(){
  if(liveConnection?.removeEventListener&&window.tikoraLiveNetworkChangeHandler)liveConnection.removeEventListener("change",window.tikoraLiveNetworkChangeHandler);
  window.tikoraLiveNetworkChangeHandler=null;window.tikoraLiveAppliedVideoHeight=null;
  if(tikoraLiveApi){try{tikoraLiveApi.dispose()}catch{}tikoraLiveApi=null}
- if(tikoraLiveRecord?.id&&tikoraLiveRecord.user_id===user?.id){
-  const r=await client.from("live_streams").update({status:"ended",ended_at:new Date().toISOString()}).eq("id",tikoraLiveRecord.id).eq("user_id",user.id);
+ const endedRecord=tikoraLiveRecord;
+ if(endedRecord?.id&&endedRecord.user_id===user?.id){
+  const r=await client.from("live_streams").update({status:"ended",ended_at:new Date().toISOString()}).eq("id",endedRecord.id).eq("user_id",user.id);
   if(r.error)console.error("Yayın kapatma kaydı:",r.error);
  }
- tikoraLiveRecord=null;window.tikoraLiveJoined=false;window.tikoraLiveChatMuted=false;document.getElementById("liveTapToggle")?.remove();document.getElementById("liveChatFeed")?.replaceChildren();document.getElementById("liveChatComposer")?.setAttribute("hidden","");if($("liveRoom")){$("liveRoom").hidden=true;$("liveRoom").innerHTML=""}
+ tikoraLiveRecord=null;window.tikoraLiveJoined=false;window.tikoraLiveChatMuted=false;
+ window.tikoraStoryLiveTransition=false;window.tikoraLiveNavigationPending=false;window.tikoraLiveTransitionGuardUntil=0;
+ document.getElementById("liveTapToggle")?.remove();document.getElementById("liveChatFeed")?.replaceChildren();document.getElementById("liveChatComposer")?.setAttribute("hidden","");
+ if($("liveRoom")){$("liveRoom").hidden=true;$("liveRoom").innerHTML=""}
  if($("liveActions"))$("liveActions").innerHTML='';
- if($("liveStatus")){$("liveStatus").hidden=false;$("liveStatus").textContent="Yayın sona erdi.";}
+ if($("liveStatus")){$("liveStatus").hidden=false;$("liveStatus").textContent="";}
  document.body.classList.remove("tikora-live-mode");
  const liveNav=$("nav");if(liveNav){liveNav.hidden=false;liveNav.style.setProperty("display","flex","important");}
- loadLiveStreams();
+ // Return to the real Home screen and force a fresh feed request.
+ if($("feed"))delete $("feed").dataset.loaded;
+ loadState.feedCacheKey="";
+ showScreen("home");
+ loadFeed(true).catch(error=>console.error("Canlı yayın sonrası ana sayfa yüklenemedi:",error));
 }
 
 /* Delegated navigation: stable even after screens are re-rendered */
