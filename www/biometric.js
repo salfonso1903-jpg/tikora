@@ -1,9 +1,12 @@
 import { BiometricAuth } from "@aparajita/capacitor-biometric-auth";
+import { App } from "@capacitor/app";
 
 const BIOMETRIC_KEY = "tikora_biometric_login_v1";
 const PASSWORD_KEY = "tikora_password_login_v1";
 let initialized = false;
 let resumeHandle = null;
+let appStateHandle = null;
+let authenticationInProgress = null;
 let settingsOpen = false;
 let callbacks = {};
 
@@ -83,9 +86,15 @@ async function unlock() {
   }
 }
 async function guardWithBiometry() {
-  if (!biometricEnabled() || !document.getElementById("app") || document.getElementById("app").hidden) return;
-  lockOverlay();
-  await unlock();
+  const appRoot = document.getElementById("app");
+  if (!biometricEnabled() || !appRoot || appRoot.hidden) return;
+  if (authenticationInProgress) return authenticationInProgress;
+  authenticationInProgress = (async () => {
+    lockOverlay();
+    await unlock();
+  })();
+  try { await authenticationInProgress; }
+  finally { authenticationInProgress = null; }
 }
 
 export async function initTikoraBiometricSecurity(options = {}) {
@@ -99,7 +108,16 @@ export async function initTikoraBiometricSecurity(options = {}) {
         if (biometricEnabled()) guardWithBiometry().catch(error => console.warn("Biyometrik yeniden doğrulama başarısız:", error));
       });
     } catch (error) {
-      console.warn("Uygulama devam ettiğinde biyometrik kontrol kaydedilemedi:", error);
+      console.warn("Biyometrik eklenti devam dinleyicisi kaydedilemedi:", error);
+    }
+    try {
+      appStateHandle = await App.addListener("appStateChange", ({ isActive }) => {
+        if (isActive && biometricEnabled()) {
+          guardWithBiometry().catch(error => console.warn("Uygulama öne geldiğinde biyometrik doğrulama başarısız:", error));
+        }
+      });
+    } catch (error) {
+      console.warn("Android uygulama durumu dinleyicisi kaydedilemedi:", error);
     }
   }
   if (biometricEnabled()) await guardWithBiometry();
