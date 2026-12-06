@@ -7,7 +7,7 @@ name: Build TIKORA APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, security/account-takeover-protection-isolated]
+    branches: [main, security/account-takeover-protection-isolated, feature/live-camera-biometric-session]
   pull_request:
     branches: [main]
 
