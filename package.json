@@ -12,7 +12,8 @@
     "@capacitor/app": "^7.0.1",
     "@capacitor/share": "^7.0.1",
     "@capacitor/clipboard": "^7.0.1",
-    "@capacitor-community/admob": "^7.0.1"
+    "@capacitor-community/admob": "^7.0.1",
+    "@aparajita/capacitor-biometric-auth": "9.1.2"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.4.0",
