@@ -52,7 +52,7 @@ export function initTikoraMarket(client, { getUser, navigate }) {
     screen.querySelectorAll("[data-market-tab]").forEach(b=>b.addEventListener("click",()=>{tab=b.dataset.marketTab;renderTab().catch(e=>msg(e.message||"Market yüklenemedi"));}));
   }
   async function loadProducts() {
-    products = await call(client.from("marketplace_products").select("*,marketplace_stores(store_name)").eq("is_active",true).order("created_at",{ascending:false}).limit(60));
+    products = await call(client.from("marketplace_products").select("*,marketplace_stores!marketplace_products_store_id_fkey(store_name)").eq("is_active",true).order("created_at",{ascending:false}).limit(60));
     const ids=products.map(p=>p.id);
     favorites=new Set();
     if(ids.length){const fav=await call(client.from("marketplace_favorites").select("product_id").eq("user_id",userId()).in("product_id",ids));fav.forEach(x=>favorites.add(x.product_id));}
