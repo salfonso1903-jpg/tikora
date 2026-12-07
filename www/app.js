@@ -1715,17 +1715,27 @@ function openLiveScreen(opts={}){
  showScreen("live",opts);
 }
 async function loadLiveStreams(){
- const box=$("liveList"),status=$("liveStatus");if(box)box.innerHTML="";
- if(!user){if(status)status.textContent="Canlı yayınları görmek ve yayın açmak için giriş yapmalısın.";return}
- if(status)status.textContent="Canlı yayınlar kontrol ediliyor…";
+ const box=$("liveList"),status=$("liveStatus"),chatComposer=$("liveChatComposer"),chatFeed=$("liveChatFeed");
+ if(box)box.innerHTML="";
+ const inRoom=!!(window.tikoraLiveJoined&&tikoraLiveApi);
+ if(chatComposer)chatComposer.hidden=!inRoom;
+ if(chatFeed)chatFeed.hidden=!inRoom;
+ if(!user){if(status){status.textContent="Canlı yayınları görmek ve yayın açmak için giriş yapmalısın.";status.hidden=false}return}
+ if(status){status.hidden=false;status.textContent="Canlı yayınlar kontrol ediliyor…"}
  const own=await client.from("live_streams").select("id,title,stream_url,status,started_at,user_id").eq("status","live").order("started_at",{ascending:false}).limit(30);
- if(own.error){if(status)status.textContent="Canlı yayın listesi alınamadı: "+own.error.message;return}
+ if(own.error){if(status){status.textContent="Canlı yayın listesi alınamadı: "+own.error.message;status.hidden=false}return}
  const rows=own.data||[];
- // Do not show the empty "other broadcasts" notice over the host's own live room.
  const watchableRows=rows.filter(x=>x.user_id!==user.id);
  const hostingOwnLive=!!(tikoraLiveRecord?.user_id===user.id&&tikoraLiveRecord?.status!=="ended");
- if(status){status.textContent=watchableRows.length?"Şu anda "+watchableRows.length+" canlı yayın var.":"";status.hidden=!watchableRows.length;}
- if(box){box.innerHTML=watchableRows.map(x=>'<div class="liveCard"><span>🔴 '+esc(x.title||"Canlı yayın")+'</span><button type="button" data-join-live="'+esc(x.id)+'">Katıl</button></div>').join("");box.hidden=hostingOwnLive&&!watchableRows.length;}
+ if(status){
+  status.hidden=false;
+  status.textContent=watchableRows.length?"Şu anda "+watchableRows.length+" canlı yayın var.":"Şu anda aktif canlı yayın yok.";
+  status.classList.toggle("liveStatusEmpty",!watchableRows.length);
+ }
+ if(box){
+  box.innerHTML=watchableRows.map(x=>'<div class="liveCard"><span>🔴 '+esc(x.title||"Canlı yayın")+'</span><button type="button" data-join-live="'+esc(x.id)+'">Katıl</button></div>').join("");
+  box.hidden=hostingOwnLive&&!watchableRows.length;
+ }
 }
 async function notifyLiveFollowers(live){
  try{
@@ -1756,9 +1766,10 @@ function ensureTikoraLiveDom(){
  let list=document.getElementById("liveList");
  if(!list){list=document.createElement("div");list.id="liveList";list.className="liveList";screen.appendChild(list)}
  let chatFeed=document.getElementById("liveChatFeed");
- if(!chatFeed){chatFeed=document.createElement("div");chatFeed.id="liveChatFeed";chatFeed.className="liveChatFeed";chatFeed.setAttribute("aria-live","polite");screen.appendChild(chatFeed)}
+ if(!chatFeed){chatFeed=document.createElement("div");chatFeed.id="liveChatFeed";chatFeed.className="liveChatFeed";chatFeed.setAttribute("aria-live","polite");chatFeed.hidden=true;screen.appendChild(chatFeed)}
  let chatComposer=document.getElementById("liveChatComposer");
- if(!chatComposer){chatComposer=document.createElement("form");chatComposer.id="liveChatComposer";chatComposer.className="liveChatComposer";chatComposer.innerHTML='<input id="liveChatInput" type="text" maxlength="300" autocomplete="off" placeholder="Yorum yaz…"><button id="liveChatSend" type="submit" aria-label="Yorumu gönder">➤</button>';chatComposer.addEventListener("submit",event=>{event.preventDefault();sendTikoraLiveComment()});screen.appendChild(chatComposer)}
+ if(!chatComposer){chatComposer=document.createElement("form");chatComposer.id="liveChatComposer";chatComposer.className="liveChatComposer";chatComposer.hidden=true;chatComposer.innerHTML='<input id="liveChatInput" type="text" maxlength="300" autocomplete="off" placeholder="Yorum yaz…"><button id="liveChatSend" type="submit" aria-label="Yorumu gönder">➤</button>';chatComposer.addEventListener("submit",event=>{event.preventDefault();sendTikoraLiveComment()});screen.appendChild(chatComposer)}
+ chatComposer.hidden=!window.tikoraLiveJoined;chatFeed.hidden=!window.tikoraLiveJoined;
  return {screen,status,actions,room,list,chatFeed,chatComposer};
 }
 let tikoraLiveStarting=false;
@@ -1766,6 +1777,7 @@ function prepareTikoraLiveScreen(){
  const liveDom=ensureTikoraLiveDom();
  if(window.tikoraCurrentScreen!=="live")showScreen("live");
  liveDom.room.hidden=true;liveDom.room.innerHTML="";
+ liveDom.chatComposer.hidden=true;liveDom.chatFeed.hidden=true;
  liveDom.status.hidden=false;liveDom.status.textContent="Yayına başlamadan önce hazır olduğundan emin ol.";
  liveDom.actions.innerHTML='<button type="button" id="liveStartBtn" class="liveControlBtn liveStartControl">🔴 Canlı yayına başla</button>';
  document.body.classList.remove("tikora-live-mode");
@@ -1938,7 +1950,7 @@ function mountTikoraJitsi(roomName,isHost,jwt,appId,isGuest=false){
    try{
     if(!jwt||!appId){fail(new Error("JaaS yayın yetkisi eksik"));return}
     tikoraLiveApi=new window.JitsiMeetExternalAPI("8x8.vc",{roomName:appId+"/"+roomName,jwt,parentNode:room,width:"100%",height:"100%",configOverwrite:{prejoinConfig:{enabled:false},subject:"",hideConferenceSubject:true,disableSelfView:false,disableSelfViewSettings:false,notifications:[],disabledNotifications:["notify.grantedTo","notify.moderator","notify.newDeviceAudioTitle","notify.newDeviceCameraTitle"],startWithAudioMuted:!isHost&&!isGuest,startWithVideoMuted:!isHost&&!isGuest,disableDeepLinking:true,enableWelcomePage:false,toolbarButtons:[]},interfaceConfigOverwrite:{TOOLBAR_ALWAYS_VISIBLE:false,SHOW_JITSI_WATERMARK:false,SHOW_BRAND_WATERMARK:false,DISABLE_JOIN_LEAVE_NOTIFICATIONS:true}});
-    tikoraLiveApi.addListener("videoConferenceJoined",()=>{window.tikoraLiveJoined=true;if(window.tikoraCurrentScreen!=="live")showScreen("live");document.body.classList.add("tikora-live-mode");const nav=document.getElementById("nav");if(nav){nav.hidden=true;nav.style.setProperty("display","none","important");}const status=document.getElementById("liveStatus");if(status)status.hidden=true;ensureTikoraLiveTapToggle();setTikoraLiveChatMuted(false);setTikoraLiveControlsVisible(true);if(!settled){settled=true;resolve(true)}});
+    tikoraLiveApi.addListener("videoConferenceJoined",()=>{window.tikoraLiveJoined=true;if(window.tikoraCurrentScreen!=="live")showScreen("live");document.body.classList.add("tikora-live-mode");const nav=document.getElementById("nav");if(nav){nav.hidden=true;nav.style.setProperty("display","none","important");}const status=document.getElementById("liveStatus");if(status)status.hidden=true;const chatComposer=document.getElementById("liveChatComposer"),chatFeed=document.getElementById("liveChatFeed");if(chatComposer)chatComposer.hidden=false;if(chatFeed)chatFeed.hidden=false;ensureTikoraLiveTapToggle();setTikoraLiveChatMuted(false);setTikoraLiveControlsVisible(true);if(!settled){settled=true;resolve(true)}});
     tikoraLiveApi.addListener("incomingMessage",event=>renderTikoraLiveComment(event));
     tikoraLiveApi.addListener("readyToClose",()=>{if(isHost)endTikoraLive()});
     tikoraLiveApi.addListener("errorOccurred",event=>{console.error("Jitsi hata olayı:",event);if(!settled)fail(new Error(event?.message||"Canlı yayın bağlantısı kurulamadı"))});
@@ -1972,7 +1984,7 @@ async function endTikoraLive(){
   const r=await client.from("live_streams").update({status:"ended",ended_at:new Date().toISOString()}).eq("id",tikoraLiveRecord.id).eq("user_id",user.id);
   if(r.error)console.error("Yayın kapatma kaydı:",r.error);
  }
- tikoraLiveRecord=null;window.tikoraLiveJoined=false;window.tikoraLiveChatMuted=false;document.getElementById("liveTapToggle")?.remove();document.getElementById("liveChatFeed")?.replaceChildren();document.getElementById("liveChatComposer")?.setAttribute("hidden","");if($("liveRoom")){$("liveRoom").hidden=true;$("liveRoom").innerHTML=""}
+ tikoraLiveRecord=null;window.tikoraLiveJoined=false;window.tikoraLiveChatMuted=false;document.getElementById("liveTapToggle")?.remove();document.getElementById("liveChatFeed")?.replaceChildren();if(document.getElementById("liveChatFeed"))document.getElementById("liveChatFeed").hidden=true;if(document.getElementById("liveChatComposer"))document.getElementById("liveChatComposer").hidden=true;if($("liveRoom")){$("liveRoom").hidden=true;$("liveRoom").innerHTML=""}
  if($("liveActions"))$("liveActions").innerHTML='';
  if($("liveStatus")){$("liveStatus").hidden=false;$("liveStatus").textContent="Yayın sona erdi.";}
  document.body.classList.remove("tikora-live-mode");
