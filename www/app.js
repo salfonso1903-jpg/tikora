@@ -5,6 +5,7 @@ import { Clipboard } from "@capacitor/clipboard";
 import { initializeTikoraAds, updateTikoraAdsForScreen, onTikoraReelCompleted } from "./ads.js";
 import { initTikoraGiftSystem } from "./gifts.js";
 import { initTikoraMarket } from "./marketplace.js";
+import { initTikoraAdvertising } from "./advertising.js";
 import { initTikoraBiometricSecurity, openTikoraSecuritySettings, setTikoraBiometricEnabled } from "./biometric.js";
 const cfg=window.TIKORA_CONFIG||{};
 if(!cfg.supabaseUrl || !cfg.supabaseAnonKey) {
@@ -13,6 +14,7 @@ if(!cfg.supabaseUrl || !cfg.supabaseAnonKey) {
 }
 const client=createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);
 initTikoraMarket(client,{getUser:()=>user,navigate:name=>showScreen(name)});
+initTikoraAdvertising(client,{getUser:()=>user,navigate:name=>showScreen(name)});
 const $=id=>document.getElementById(id);
 // Bind bottom navigation immediately, before optional screen initializers.
 // This keeps navigation alive even if a later feature initializer throws.
