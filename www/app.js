@@ -5,6 +5,7 @@ import { Clipboard } from "@capacitor/clipboard";
 import { initializeTikoraAds, updateTikoraAdsForScreen, onTikoraReelCompleted } from "./ads.js";
 import { initTikoraGiftSystem } from "./gifts.js";
 import { initTikoraMarket } from "./marketplace.js";
+import { initTikoraAdvertising } from "./advertising.js";
 import { initTikoraBiometricSecurity, openTikoraSecuritySettings, setTikoraBiometricEnabled } from "./biometric.js";
 const cfg=window.TIKORA_CONFIG||{};
 if(!cfg.supabaseUrl || !cfg.supabaseAnonKey) {
@@ -13,6 +14,7 @@ if(!cfg.supabaseUrl || !cfg.supabaseAnonKey) {
 }
 const client=createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);
 initTikoraMarket(client,{getUser:()=>user,navigate:name=>showScreen(name)});
+initTikoraAdvertising(client,{getUser:()=>user,navigate:name=>showScreen(name)});
 const $=id=>document.getElementById(id);
 // Bind bottom navigation immediately, before optional screen initializers.
 // This keeps navigation alive even if a later feature initializer throws.
@@ -1852,7 +1854,7 @@ async function endTikoraLive(){
 }
 
 /* Delegated navigation: stable even after screens are re-rendered */
-document.addEventListener("click",event=>{const ma=event.target.closest("[data-message-action]");if(ma){event.preventDefault();chatMessageAction(ma.dataset.messageAction,ma.dataset.messageId);return;}
+document.addEventListener("click",event=>{const adBack=event.target.closest("[data-ad-back]");if(adBack){event.preventDefault();showScreen("profile");return;}const ma=event.target.closest("[data-message-action]");if(ma){event.preventDefault();chatMessageAction(ma.dataset.messageAction,ma.dataset.messageId);return;}
  const menuToggle=event.target.closest("#profileTopIdentity");
  const modeButton=event.target.closest("#feedModeMenu [data-feed-mode]");
  const menu=$("feedModeMenu");
