@@ -7,11 +7,12 @@ export function initTikoraAdvertising(client,{getUser,navigate}={}){
  btn.addEventListener("click",()=>{navigate?.("advertising");load();});
  screen.addEventListener("click",async e=>{
   const action=e.target.closest("[data-ad-action]"); if(!action)return;
-  const id=action.dataset.id, op=action.dataset.adAction;
+  const id=action.dataset.id, op=action.dataset.adAction, table=action.dataset.table||"ad_campaigns";
   action.disabled=true;
   try{
-   const {data,error}=await client.from("ad_campaigns").update({status:op==="pause"?"paused":"pending_review",updated_at:new Date().toISOString()}).eq("id",id).select("id").maybeSingle();
-   if(error)throw error;if(!data)throw new Error("İşlem yapılamadı. Kampanya yetkisini kontrol et.");
+   const patch=table==="advertiser_accounts"?{status:op==="activate"?"active":"rejected",updated_at:new Date().toISOString()}:{status:op==="approve"?"approved":op==="reject"?"rejected":op==="pause"?"paused":"pending_review",reviewed_at:new Date().toISOString(),updated_at:new Date().toISOString()};
+   const {data,error}=await client.from(table).update(patch).eq("id",id).select("id").maybeSingle();
+   if(error)throw error;if(!data)throw new Error("İşlem yapılamadı. Yönetici yetkisini kontrol et.");
    await load();
   }catch(err){status(err.message||"İşlem başarısız oldu");}finally{action.disabled=false;}
  });
@@ -29,9 +30,19 @@ export function initTikoraAdvertising(client,{getUser,navigate}={}){
  });
  async function load(){
   const user=getUser?.(); if(!user){screen.querySelector("#adDashboard").innerHTML="<p>Reklam panelini görmek için giriş yap.</p>";return;}
+  const dash=$("adDashboard");
+  const isAdmin=user.app_metadata?.role==="admin";
+  if(isAdmin){
+   const [accounts,campaigns]=await Promise.all([
+    client.from("advertiser_accounts").select("id,business_name,contact_email,status,created_at").order("created_at",{ascending:false}),
+    client.from("ad_campaigns").select("id,name,status,daily_budget,total_budget,headline,created_at").order("created_at",{ascending:false})
+   ]);
+   if(accounts.error||campaigns.error){status(accounts.error?.message||campaigns.error?.message);return;}
+   dash.innerHTML='<h3>Yönetici reklam moderasyonu</h3><h4>İşletme başvuruları</h4>'+(accounts.data?.length?accounts.data.map(a=>'<article class="adCampaign"><div><b>'+esc(a.business_name)+'</b><small>'+esc(a.contact_email||"E-posta yok")+' · '+esc(a.status)+'</small></div>'+(a.status==="pending"?'<span><button data-table="advertiser_accounts" data-ad-action="activate" data-id="'+a.id+'">Onayla</button> <button class="secondary" data-table="advertiser_accounts" data-ad-action="reject" data-id="'+a.id+'">Reddet</button></span>':"")+'</article>').join(""):'<p>Başvuru yok.</p>')+'<h4>Kampanya incelemeleri</h4>'+(campaigns.data?.length?campaigns.data.map(c=>'<article class="adCampaign"><div><b>'+esc(c.name)+'</b><small>'+esc(c.headline)+' · '+esc(c.status)+' · '+money(c.total_budget)+'</small></div>'+(c.status==="pending_review"?'<span><button data-table="ad_campaigns" data-ad-action="approve" data-id="'+c.id+'">Onayla</button> <button class="secondary" data-table="ad_campaigns" data-ad-action="reject" data-id="'+c.id+'">Reddet</button></span>':"")+'</article>').join(""):'<p>Kampanya yok.</p>');
+   $("adCampaignForm").hidden=true;return;
+  }
   const {data:account,error:ae}=await client.from("advertiser_accounts").select("*").eq("user_id",user.id).maybeSingle();
   if(ae){status(ae.message);return;}
-  const dash=$("adDashboard");
   if(!account){dash.innerHTML='<div class="adNotice"><b>Reklam veren hesabı</b><p>TIKORA üzerinde sponsorlu kampanya oluşturmak için işletme hesabı başvurusu yap.</p><form id="adAccountForm" class="adForm"><label>İşletme adı<input name="business_name" required minlength="2" maxlength="100"></label><label>İletişim e-postası<input name="contact_email" type="email"></label><label>Web sitesi<input name="website_url" type="url" placeholder="https://…"></label><button type="submit">Hesap başvurusu gönder</button></form></div>';
    $("adAccountForm").addEventListener("submit",async e=>{e.preventDefault();const fd=new FormData(e.currentTarget);const {error}=await client.from("advertiser_accounts").insert({user_id:user.id,business_name:fd.get("business_name"),contact_email:fd.get("contact_email")||null,website_url:fd.get("website_url")||null});status(error?error.message:"Başvurun alındı. Hesap yönetici onayından sonra aktif olacak.");if(!error)load();});return;
   }
