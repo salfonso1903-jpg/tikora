@@ -1134,7 +1134,7 @@ document.querySelectorAll("[data-premium-plan]").forEach(b=>b.addEventListener("
 $("saveSettings").onclick=async()=>{const patch={user_id:user.id,private_account:$("privateAccount").checked,allow_messages:$("allowMessages").checked,notifications_enabled:$("notificationsEnabled").checked,updated_at:new Date().toISOString()};const {error}=await client.from("user_settings").upsert(patch,{onConflict:"user_id"});if(error){$("settingsStatus").textContent=error.message;return}const r=await client.from("profiles").update({is_private:patch.private_account,allow_messages:patch.allow_messages}).eq("id",user.id);$("settingsStatus").textContent=r.error?r.error.message:"Ayarlar kaydedildi.";if(profile){profile.is_private=patch.private_account;profile.allow_messages=patch.allow_messages}};
 $("blockedBtn").onclick=()=>openBlockedAccounts();
 
-const SETTINGS_GROUPS=[{title:"Hesabın",items:[["accounts","Hesaplar Merkezi"],["privacy","Hesap gizliliği"],["status","Hesap Durumu"],["verification","Doğrulanmış hesap"],["accountTools","Hesap türü ve araçları"]]},{title:"TIKORA'yı nasıl kullanıyorsun?",items:[["saved","Kaydedilenler"],["archive","Arşiv"],["activity","Hareketlerin"],["notifications","Bildirimler"],["time","Zaman yönetimi"],["favorites","Favoriler"]]},{title:"İçeriklerini kimler görebilir?",items:[["closeFriends","Yakın Arkadaşlar"],["blocked","Engellenenler"],["muted","Sessize alınan hesaplar"],["restricted","Kısıtlananlar"],["story","Hikâye, canlı yayın ve konum"]]},{title:"Başkalarının seninle etkileşimleri",items:[["messages","Mesajlar ve hikâye yanıtları"],["tags","Etiketler ve bahsetmeler"],["comments","Yorumlar"],["sharing","Paylaşım"],["limits","Etkileşimleri sınırla"],["hiddenWords","Gizlenen Sözcükler"],["invite","Arkadaşları takip et ve davet et"],["friendsActivity","Arkadaşlar akışındaki hareketler"],["crossShare","Çapraz paylaşım"]]},{title:"Neler görüyorsun?",items:[["content","İçerik tercihleri"],["likes","Beğenme ve paylaşım sayıları"]]},{title:"Uygulaman ve medya",items:[["appearance","Görünüm"],["permissions","Cihaz izinleri"],["downloads","Arşivleme ve indirme"],["accessibility","Erişilebilirlik"],["language","Dil ve çeviriler"],["data","Veri kullanımı ve medya kalitesi"],["sitePermissions","Uygulama internet sitesi izinleri"]]},{title:"Daha fazla bilgi ve destek",items:[["family","Aile Merkezi"],["subscriptions","Abonelikler"],["orders","Siparişler ve ödemeler"],["help","Yardım"],["metaAi","TIKORA destek"],["privacyCenter","Gizlilik Merkezi"],["deleteAccount","Hesabımı sil"],["about","Hakkında"]]}];
+const SETTINGS_GROUPS=[{title:"Hesabın",items:[["accounts","Hesaplar Merkezi"],["privacy","Hesap gizliliği"],["status","Hesap Durumu"],["verification","Doğrulanmış hesap"],["accountTools","Hesap türü ve araçları"]]},{title:"TIKORA'yı nasıl kullanıyorsun?",items:[["saved","Kaydedilenler"],["archive","Arşiv"],["activity","Hareketlerin"],["notifications","Bildirimler"],["time","Zaman yönetimi"],["favorites","Favoriler"]]},{title:"İçeriklerini kimler görebilir?",items:[["closeFriends","Yakın Arkadaşlar"],["blocked","Engellenenler"],["muted","Sessize alınan hesaplar"],["restricted","Kısıtlananlar"],["story","Hikâye, canlı yayın ve konum"]]},{title:"Başkalarının seninle etkileşimleri",items:[["messages","Mesajlar ve hikâye yanıtları"],["tags","Etiketler ve bahsetmeler"],["comments","Yorumlar"],["sharing","Paylaşım"],["limits","Etkileşimleri sınırla"],["hiddenWords","Gizlenen Sözcükler"],["invite","Arkadaşları takip et ve davet et"],["friendsActivity","Arkadaşlar akışındaki hareketler"],["crossShare","Çapraz paylaşım"]]},{title:"Neler görüyorsun?",items:[["content","İçerik tercihleri"],["likes","Beğenme ve paylaşım sayıları"]]},{title:"Uygulaman ve medya",items:[["appearance","Görünüm"],["permissions","Cihaz izinleri"],["downloads","Arşivleme ve indirme"],["accessibility","Erişilebilirlik"],["language","Dil ve çeviriler"],["data","Veri kullanımı ve medya kalitesi"],["sitePermissions","Uygulama internet sitesi izinleri"]]},{title:"İşletme ve reklam",items:[["adCenter","Reklam merkezi"],["advertiserApply","Reklam veren başvurusu"],["adCampaign","Kampanya oluşturma"],["adWallet","Reklam bakiyesi ve kampanyalarım"]]},{title:"Daha fazla bilgi ve destek",items:[["family","Aile Merkezi"],["subscriptions","Abonelikler"],["orders","Siparişler ve ödemeler"],["help","Yardım"],["metaAi","TIKORA destek"],["privacyCenter","Gizlilik Merkezi"],["deleteAccount","Hesabımı sil"],["about","Hakkında"]]}];
 let tikoraUsageTimer=null;function startTikoraUsageTracking(){if(tikoraUsageTimer)clearInterval(tikoraUsageTimer);let last=Date.now();tikoraUsageTimer=setInterval(()=>{if(!user)return;const now=Date.now();if(document.visibilityState==="visible"){const delta=Math.max(0,Math.round((now-last)/1000)),key="tikora_usage_"+user.id+"_"+new Date().toISOString().slice(0,10);const total=(Number(localStorage.getItem(key))||0)+delta;localStorage.setItem(key,String(total));if(userPrefs.daily_limit_minutes&&total>=userPrefs.daily_limit_minutes*60&&!window.tikoraLimitWarned){window.tikoraLimitWarned=true;toast("Günlük TIKORA kullanım sınırına ulaştın")}}last=now},60000)}
 async function loadUserPrefs(){const r=await client.from("user_settings").select("preferences,notifications_enabled,dark_mode").eq("user_id",user.id).maybeSingle();if(!r.error&&r.data){if(r.data.preferences)userPrefs=Object.assign(userPrefs,r.data.preferences);userPrefs.notifications_enabled=r.data.notifications_enabled!==false;userPrefs.dark_mode=r.data.dark_mode===true}applyUserPrefs()}
 async function saveUserPrefs(){const r=await client.from("user_settings").upsert({user_id:user.id,preferences:userPrefs,updated_at:new Date().toISOString()},{onConflict:"user_id"});if(r.error){safeErr(r.error);return false}applyUserPrefs();return true}
@@ -1284,7 +1284,81 @@ async function openBlockedAccounts(){
  d.querySelectorAll("[data-unblock]").forEach(b=>b.onclick=async()=>{if(!confirm("Bu hesabın engelini kaldırmak istiyor musun?"))return;b.disabled=true;const {error}=await client.from("blocks").delete().eq("blocker_id",user.id).eq("blocked_id",b.dataset.unblock);if(error){safeErr(error);b.disabled=false;return}toast("Engel kaldırıldı");b.closest(".accountIdentityRow").remove();if(!d.querySelector("[data-unblock]"))d.querySelector(".settingsDetailBody").innerHTML='<p class="settingsInfo">Engellenen hesap bulunmuyor.</p>'});
  d.addEventListener("close",()=>d.remove());
 }
+
+async function openTikoraAdSection(id){
+ const titles={adCenter:"TIKORA Reklam Merkezi",advertiserApply:"Reklam veren başvurusu",adCampaign:"Kampanya oluşturma",adWallet:"Reklam bakiyesi ve kampanyalarım"};
+ const d=settingsDialog(titles[id]||"TIKORA Reklam"),body=d.querySelector(".settingsDetailBody");
+ const info=(message)=>{const p=document.createElement("p");p.className="settingsInfo";p.textContent=message;body.appendChild(p)};
+ const field=(label,placeholder,value="",type="text")=>{const wrap=document.createElement("label");wrap.className="accountCenterField";const title=document.createElement("span");title.textContent=label;const input=document.createElement(type==="textarea"?"textarea":"input");input.className=type==="textarea"?"settingsTextarea":"settingsInput";input.placeholder=placeholder;input.value=value||"";wrap.append(title,input);body.appendChild(wrap);return input};
+ const button=(label,fn)=>{const b=document.createElement("button");b.type="button";b.className="settingsSave";b.textContent=label;b.onclick=fn;body.appendChild(b);return b};
+ const [applicationResult,campaignResult]=await Promise.all([
+  client.from("tikora_advertiser_applications").select("id,business_name,status,created_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(1).maybeSingle(),
+  client.from("tikora_ad_campaigns").select("id,name,status,daily_budget,total_budget,created_at").eq("owner_id",user.id).order("created_at",{ascending:false}).limit(30)
+ ]);
+ const schemaError=applicationResult.error||campaignResult.error;
+ if(schemaError){info("Reklam merkezi veri tabanı güncellemesi henüz uygulanmamış. Supabase reklam merkezi migration dosyası çalıştırıldıktan sonra başvurular ve kampanya taslakları açılır. Ayrıntı: "+schemaError.message);return}
+ const application=applicationResult.data,campaigns=campaignResult.data||[];
+ const approved=application?.status==="approved";
+ if(id==="adCenter"){
+  info("TIKORA işletme reklamlarını tek merkezden yönet.");
+  const summary=document.createElement("div");summary.className="adCenterSummary";
+  summary.innerHTML="<b>Reklam veren durumu</b><span>"+(approved?"Onaylandı":application?.status==="pending"?"Başvuru incelemede":application?.status==="rejected"?"Başvuru reddedildi":"Henüz başvuru yok")+"</span><b>Kampanya taslakları</b><span>"+campaigns.length+"</span>";
+  body.appendChild(summary);
+  button("Reklam veren başvurusu",()=>{d.close();openTikoraAdSection("advertiserApply")});
+  button("Kampanya oluştur",()=>{d.close();openTikoraAdSection("adCampaign")});
+  button("Reklam bakiyesi ve kampanyalarım",()=>{d.close();openTikoraAdSection("adWallet")});
+  info("Not: Bu sürümde reklam veren başvurusu ve kampanya taslağı kaydı hazırlanıyor. Gerçek ödeme alma, bakiye yükleme, reklam inceleme ve reklam dağıtımı henüz etkin değil; bu yüzden burada ücret tahsil edilmez.");
+  return;
+ }
+ if(id==="advertiserApply"){
+  if(application?.status==="pending"){info("Başvurun incelemede. Onay veya ret kararı verildiğinde bu ekranda görebilirsin.");return}
+  if(approved){info("Reklam veren hesabın onaylanmış. Kampanya taslağı oluşturabilirsin.");button("Kampanya oluştur",()=>{d.close();openTikoraAdSection("adCampaign")});return}
+  if(application?.status==="rejected")info("Önceki başvurun reddedilmiş. Bilgilerini güncelleyerek yeniden başvurabilirsin.");
+  else info("İşletme bilgilerini gönder. Başvurun TIKORA tarafından incelenmek üzere kaydedilir.");
+  const business=field("İşletme adı","İşletme veya marka adı",application?.business_name||"");
+  const contact=field("Yetkili kişi","Ad soyad",profile?.display_name||"");
+  const email=field("E-posta","ornek@isletme.com",user.email||"","email");
+  const phone=field("Telefon","05xx xxx xx xx");
+  const website=field("İnternet sitesi","https://...");
+  const description=field("İşletmeni tanıt","Ürün veya hizmetlerini ve reklam hedefini anlat","", "textarea");
+  button("Başvuruyu gönder",async()=>{
+   if(!business.value.trim()||!contact.value.trim()||!email.value.trim()||description.value.trim().length<10){toast("Zorunlu alanları doldur. Açıklama en az 10 karakter olmalı.");return}
+   const {error}=await client.from("tikora_advertiser_applications").insert({user_id:user.id,business_name:business.value.trim(),contact_name:contact.value.trim(),email:email.value.trim(),phone:phone.value.trim()||null,website:website.value.trim()||null,description:description.value.trim(),status:"pending"});
+   if(error){safeErr(error);return}
+   toast("Reklam veren başvurun kaydedildi");d.close();openTikoraAdSection("adCenter");
+  });
+  return;
+ }
+ if(id==="adCampaign"){
+  if(!approved){info("Kampanya oluşturabilmek için önce reklam veren başvurunun onaylanması gerekiyor.");button("Reklam veren başvurusu",()=>{d.close();openTikoraAdSection("advertiserApply")});return}
+  info("Kampanya bilgilerini gir. Kaydedilen kampanya taslak olarak kalır; ödeme ve reklam dağıtımı henüz etkin değildir.");
+  const name=field("Kampanya adı","Örn. Yaz indirimi");
+  const objectiveWrap=document.createElement("label");objectiveWrap.className="accountCenterField";const objectiveTitle=document.createElement("span");objectiveTitle.textContent="Hedef";const objective=document.createElement("select");objective.className="settingsSelect";objective.innerHTML='<option value="reach">Daha fazla kişiye eriş</option><option value="profile_visits">Profil ziyaretleri</option><option value="website_clicks">İnternet sitesi tıklamaları</option>';objectiveWrap.append(objectiveTitle,objective);body.appendChild(objectiveWrap);
+  const daily=field("Günlük bütçe (TL)","Örn. 100","0","number");const total=field("Toplam bütçe (TL)","Örn. 1000","0","number");const target=field("Hedef bağlantı (isteğe bağlı)","https://...");
+  button("Kampanya taslağını kaydet",async()=>{
+   const dailyBudget=Number(daily.value),totalBudget=Number(total.value);
+   if(!name.value.trim()||!Number.isFinite(dailyBudget)||!Number.isFinite(totalBudget)||dailyBudget<0||totalBudget<dailyBudget){toast("Kampanya adını ve geçerli bütçeleri gir. Toplam bütçe günlük bütçeden az olamaz.");return}
+   if(target.value.trim()&&!/^https?:\/\//i.test(target.value.trim())){toast("Bağlantı http:// veya https:// ile başlamalı.");return}
+   const {error}=await client.from("tikora_ad_campaigns").insert({owner_id:user.id,name:name.value.trim(),objective:objective.value,daily_budget:dailyBudget,total_budget:totalBudget,target_url:target.value.trim()||null,status:"draft"});
+   if(error){safeErr(error);return}
+   toast("Kampanya taslağı kaydedildi");d.close();openTikoraAdSection("adWallet");
+  });
+  return;
+ }
+ if(id==="adWallet"){
+  info("Reklam bakiyesi: 0,00 TL. Ödeme sağlayıcısı bağlanmadığı için bakiye yükleme ve ücret tahsilatı kapalıdır.");
+  const disabled=document.createElement("button");disabled.type="button";disabled.className="settingsSave";disabled.textContent="Bakiye yükle · Henüz etkin değil";disabled.disabled=true;body.appendChild(disabled);
+  if(!campaigns.length){info("Henüz kampanya taslağın yok.");}
+  else{
+   const list=document.createElement("div");list.className="adCampaignList";
+   campaigns.forEach(c=>{const row=document.createElement("div");row.className="adCampaignRow";const title=document.createElement("b");title.textContent=c.name;const detail=document.createElement("span");detail.textContent=(c.status==="draft"?"Taslak":c.status)+" · Günlük "+Number(c.daily_budget).toLocaleString("tr-TR")+" TL · Toplam "+Number(c.total_budget).toLocaleString("tr-TR")+" TL";row.append(title,detail);list.appendChild(row)});
+   body.appendChild(list);
+  }
+  info("Kaydedilen taslaklar reklam olarak yayınlanmaz. Gerçek kampanya yayını için ödeme altyapısı, reklam onayı ve reklam gösterim sistemi tamamlanmalıdır.");
+ }
+}
 async function openSettingsItem(id){
+ if(["adCenter","advertiserApply","adCampaign","adWallet"].includes(id)){await openTikoraAdSection(id);return}
  if(id==="privacyCenter"){window.open("privacy.html","_blank","noopener");return}
  if(id==="deleteAccount"){
   const confirmation=prompt("Hesabını ve ilişkili verilerini kalıcı olarak silmek için HESABIMI SIL yaz.");
