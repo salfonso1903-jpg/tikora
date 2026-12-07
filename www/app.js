@@ -267,11 +267,11 @@ async function afterAuth(){
   runWhenIdle(()=>loadStories().catch(e=>console.warn("Hikâyeler yüklenemedi",e)),1500);
  runWhenIdle(()=>refreshNotificationCount().catch(e=>console.warn("Bildirim sayısı yüklenemedi",e)),1800);
  runWhenIdle(()=>{try{startNotificationRealtime()}catch(e){console.warn("Bildirim bağlantısı başlatılamadı",e)}},2200);
-  // Warm the next common destinations only while the user remains on Home.
-  runWhenIdle(()=>{if(window.tikoraCurrentScreen==="home")loadProfile().catch(e=>console.warn("Profil ön yüklemesi başarısız:",e))},4200);
-  runWhenIdle(()=>{if(window.tikoraCurrentScreen==="home")loadInbox().catch(e=>console.warn("Mesaj kutusu ön yüklemesi başarısız:",e))},5600);
-  runWhenIdle(()=>{if(window.tikoraCurrentScreen==="home")loadVideos().catch(e=>console.warn("Reels ön yüklemesi başarısız:",e))},7600);
-  runWhenIdle(()=>{if(window.tikoraCurrentScreen==="home")loadNotifications().catch(e=>console.warn("Bildirim ön yüklemesi başarısız:",e))},9200);
+  // Warm frequently used destinations shortly after first paint; cached screens open immediately.
+  runWhenIdle(()=>{if(window.tikoraCurrentScreen==="home")loadInbox().catch(e=>console.warn("Mesaj kutusu ön yüklemesi başarısız:",e))},1100);
+  runWhenIdle(()=>{if(window.tikoraCurrentScreen==="home")loadProfile().catch(e=>console.warn("Profil ön yüklemesi başarısız:",e))},2300);
+  runWhenIdle(()=>{if(window.tikoraCurrentScreen==="home")loadVideos().catch(e=>console.warn("Reels ön yüklemesi başarısız:",e))},3600);
+  runWhenIdle(()=>{if(window.tikoraCurrentScreen==="home")loadNotifications().catch(e=>console.warn("Bildirimler ön yüklemesi başarısız:",e))},4900);
  runWhenIdle(()=>client.from("profiles").select("*").eq("id",signedInUser.id).maybeSingle().then(async({data,error})=>{
   if(user?.id!==signedInUser.id||error)return;
   if(data){profile=data;renderTopIdentity(data.username||fallbackName,!!data.is_private);updateLaunchPlanUI(data);refreshLaunchCampaign();return}
