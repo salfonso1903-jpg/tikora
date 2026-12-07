@@ -16,7 +16,7 @@ const client=createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);
 initTikoraMarket(client,{getUser:()=>user,navigate:name=>showScreen(name)});
 initTikoraAdvertising(client,{getUser:()=>user,navigate:name=>showScreen(name)});
 const $=id=>document.getElementById(id);
-document.getElementById("newMessageButton")?.addEventListener("click",()=>openNewMessage());
+document.addEventListener("click",event=>{if(event.target.closest("#newMessageButton"))openNewMessage()});
 // Bind bottom navigation immediately, before optional screen initializers.
 // This keeps navigation alive even if a later feature initializer throws.
 document.querySelectorAll('#nav [data-screen]').forEach(button=>{
