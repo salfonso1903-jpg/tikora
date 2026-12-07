@@ -838,6 +838,19 @@ async function openChat(id){if(!user||!id||id===user.id)return;activeGroupId=nul
 function renderChatMessage(m){const out=m.sender_id===user.id,unsent=m.body==='Bu mesaj gönderimden geri alındı.';let html='<div class="dmMessageRow '+(out?'outgoing':'incoming')+'" data-message-id="'+m.id+'"><p class="bubble '+(out?'mine':'theirs')+'">'+(unsent?esc(m.body):chatBodyHtml(m.body))+'</p><time>'+new Date(m.created_at).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})+'</time><div class="dmMessageActions"><button type="button" data-message-action="hide" data-message-id="'+m.id+'">Kendim için sil</button>'+(out&&!unsent?'<button type="button" data-message-action="unsend" data-message-id="'+m.id+'">Herkesten geri al</button>':'')+'</div></div>';return html}
 async function chatMessageAction(action,id){if(action==='unsend'&&!confirm('Mesaj iki taraftan geri alınacak. Emin misin?'))return;const {error}=await client.rpc(action==='hide'?'tikora_delete_message_for_me':'tikora_unsend_message',{p_message_id:id});if(error){toast(error.message);return}if(activePeer)await openChat(activePeer);loadInbox(true)}
 async function clearChatForMe(){if(!activePeer||!confirm('Sohbet yalnızca senin tarafından temizlenecek. Devam edilsin mi?'))return;const {error}=await client.rpc('tikora_clear_chat_for_me',{p_peer_id:activePeer});if(error){toast(error.message);return}await openChat(activePeer);loadInbox(true)}
+async function canMessagePeer(peerId){
+ if(!user?.id||!peerId||peerId===user.id)return false;
+ const [target,blockedByMe,blockedMe]=await Promise.all([
+  client.from("profiles").select("id,allow_messages").eq("id",peerId).maybeSingle(),
+  client.from("blocks").select("id").eq("blocker_id",user.id).eq("blocked_id",peerId).maybeSingle(),
+  client.from("blocks").select("id").eq("blocker_id",peerId).eq("blocked_id",user.id).maybeSingle()
+ ]);
+ if(target.error||blockedByMe.error||blockedMe.error){safeErr(target.error||blockedByMe.error||blockedMe.error);return false}
+ if(!target.data){toast("Kullanıcı bulunamadı");return false}
+ if(target.data.allow_messages===false){toast("Bu kullanıcı mesaj almayı kapatmış");return false}
+ if(blockedByMe.data||blockedMe.data){toast("Engelleme nedeniyle bu kullanıcıya mesaj gönderemezsin");return false}
+ return true;
+}
 async function uploadChatMedia(file,type){
  if(!file||(!activePeer&&!activeGroupId)||!user)return;
  if(activePeer&&!(await canMessagePeer(activePeer)))return;
