@@ -77,8 +77,15 @@
 <div id="searchResults"></div>
 </section>
 
-<section id="messages" class="screen" hidden>
-<h2>Mesajlar</h2>
+<section id="messages" class="screen dmScreen" hidden>
+<div class="dmInboxHeader"><div><h2>Mesajlar</h2><p>Arkadaşlarınla bağlantıda kal</p></div><button id="newDmBtn" type="button" aria-label="Yeni mesaj veya grup oluştur" title="Yeni mesaj">＋</button></div>
+<div id="dmComposerPanel" class="dmComposerPanel" hidden>
+<div class="dmComposerPanelHead"><b>Yeni mesaj</b><button id="closeDmComposer" type="button" aria-label="Kapat">×</button></div>
+<input id="dmUserSearch" type="search" placeholder="Kişi ara..." autocomplete="off">
+<div id="dmUserResults" class="dmUserResults"><p class="dmHint">Mesaj göndermek veya grup oluşturmak için kişi ara.</p></div>
+<div class="dmGroupCreateRow"><input id="dmGroupName" type="text" maxlength="60" placeholder="Grup adı (grup için)"><button id="createDmGroup" type="button">Grup oluştur</button></div>
+<small id="dmComposerStatus" role="status"></small>
+</div>
 <div id="inboxList"></div>
 <div id="chatArea"></div>
 </section>
