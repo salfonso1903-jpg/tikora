@@ -798,20 +798,6 @@ async function openGroupChat(groupId){
  startGroupRealtime(groupId);
  const hist=$("chatHistory");if(hist)hist.scrollTop=hist.scrollHeight;
 }
-async function addDmGroupMembers(groupId){
- const raw=prompt("Eklemek istediğin kullanıcı adlarını virgülle ayırarak yaz (ör. ali, ayse):");
- if(!raw?.trim())return;
- const names=raw.split(",").map(x=>x.trim().replace(/^@/,"")).filter(Boolean);
- const ids=[];
- for(const name of names){
-  const {data,error}=await client.from("profiles").select("id").ilike("username",name).maybeSingle();
-  if(error||!data){toast("@"+name+" bulunamadı");return}
-  ids.push(data.id);
- }
- const {error}=await client.rpc("tikora_add_group_members",{p_group_id:groupId,p_member_ids:ids});
- if(error){safeErr(error);return}
- toast("Grup üyeleri güncellendi");await openGroupChat(groupId);loadInbox(true);
-}
 async function sendGroupChat(){
  const input=$("chatText"),body=input?.value.trim(),groupId=activeGroupId,btn=$("sendChat"),history=$("chatHistory");
  if(!body||!groupId||!user||!history||btn?.dataset.sending==="1")return;
