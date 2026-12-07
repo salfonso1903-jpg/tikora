@@ -1854,7 +1854,7 @@ async function endTikoraLive(){
 }
 
 /* Delegated navigation: stable even after screens are re-rendered */
-document.addEventListener("click",event=>{const ma=event.target.closest("[data-message-action]");if(ma){event.preventDefault();chatMessageAction(ma.dataset.messageAction,ma.dataset.messageId);return;}
+document.addEventListener("click",event=>{const adBack=event.target.closest("[data-ad-back]");if(adBack){event.preventDefault();showScreen("profile");return;}const ma=event.target.closest("[data-message-action]");if(ma){event.preventDefault();chatMessageAction(ma.dataset.messageAction,ma.dataset.messageId);return;}
  const menuToggle=event.target.closest("#profileTopIdentity");
  const modeButton=event.target.closest("#feedModeMenu [data-feed-mode]");
  const menu=$("feedModeMenu");
