@@ -280,6 +280,10 @@ async function afterAuth(){
  try{showScreen("home")}catch(e){console.warn("Ana sayfa geçişi tamamlanamadı",e);$("home").hidden=false;}
  runWhenIdle(()=>loadStories().catch(e=>console.warn("Hikâyeler yüklenemedi",e)),1500);
  runWhenIdle(()=>refreshNotificationCount().catch(e=>console.warn("Bildirim sayısı yüklenemedi",e)),1800);
+ // Preload frequently visited tabs only after the Home screen has settled.
+ // This keeps navigation taps responsive without competing with the first feed render.
+ runWhenIdle(()=>{if(user?.id===signedInUser.id&&window.tikoraCurrentScreen==="home"&&$("myProfile")?.dataset.loaded!=="1")loadProfile().catch(e=>console.warn("Profil ön yüklemesi tamamlanamadı",e))},4200);
+ runWhenIdle(()=>{if(user?.id===signedInUser.id&&window.tikoraCurrentScreen==="home"&&$("inboxList")?.dataset.loaded!=="1")loadInbox().catch(e=>console.warn("Mesajlar ön yüklemesi tamamlanamadı",e))},6200);
  runWhenIdle(()=>{try{startNotificationRealtime()}catch(e){console.warn("Bildirim bağlantısı başlatılamadı",e)}},2200);
  runWhenIdle(()=>client.from("profiles").select("*").eq("id",signedInUser.id).maybeSingle().then(async({data,error})=>{
   if(user?.id!==signedInUser.id||error)return;
