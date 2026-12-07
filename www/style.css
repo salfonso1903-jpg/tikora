@@ -1681,3 +1681,9 @@ body.tikora-live-mode #liveChatComposer.live-chat-above-controls{bottom:calc(env
 .dmChatHead>div{min-width:0}
 .dmChatHead>div>b,.dmChatHead>div>small{display:block;overflow-wrap:anywhere}
 @media(max-width:420px){.dmGroupCreateRow{flex-direction:column;align-items:stretch}.dmGroupCreateRow button{width:100%}.dmSearchUser{gap:7px}.dmSearchUser>button{padding:7px 9px}}
+
+.adCenterSummary{display:grid;grid-template-columns:1fr auto;gap:12px;padding:14px;margin:12px 0;border:1px solid var(--border,rgba(128,128,128,.2));border-radius:14px;background:var(--surface,#fff)}
+.adCenterSummary span{color:var(--muted,#85858d);text-align:right}
+.adCampaignList{display:grid;gap:9px;margin:14px 0}
+.adCampaignRow{display:grid;gap:5px;padding:13px;border:1px solid var(--border,rgba(128,128,128,.2));border-radius:12px}
+.adCampaignRow span{font-size:13px;color:var(--muted,#85858d)}
