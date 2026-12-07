@@ -5,6 +5,7 @@ const PASSWORD_KEY = "tikora_password_login_v1";
 let initialized = false;
 let resumeHandle = null;
 let settingsOpen = false;
+let allowPasswordLoginOnce = false;
 let callbacks = {};
 
 const readFlag = (key, fallback) => {
@@ -53,6 +54,7 @@ function lockOverlay() {
   fallback.addEventListener("click", async () => {
     if (!passwordEnabled()) return;
     try {
+      allowPasswordLoginOnce = true;
       await callbacks.onPasswordFallback?.();
       overlay.remove();
     } catch (error) {
@@ -90,7 +92,14 @@ async function guardWithBiometry() {
 
 export async function initTikoraBiometricSecurity(options = {}) {
   callbacks = options;
-  if (initialized) return;
+  if (initialized) {
+    if (allowPasswordLoginOnce) {
+      allowPasswordLoginOnce = false;
+      return;
+    }
+    if (biometricEnabled()) await guardWithBiometry();
+    return;
+  }
   initialized = true;
   const info = await getBiometry();
   if (info.isAvailable) {
