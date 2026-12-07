@@ -692,7 +692,7 @@ async function loadInbox(force=false){
   // Group conversations are loaded after the direct inbox is already visible.
   void (async()=>{
    const [groupsResult,groupMessagesResult]=await Promise.all([
-    client.from("tikora_chat_groups").select("id,name,avatar_url,created_at,updated_at").in("id",groupIds),
+    client.from("tikora_chat_groups").select("id,name,avatar_url,created_at").in("id",groupIds),
     client.from("tikora_chat_group_messages").select("id,group_id,sender_id,body,created_at").in("group_id",groupIds).order("created_at",{ascending:false}).limit(300)
    ]);
    if(groupsResult.error||groupMessagesResult.error){console.warn("Grup sohbetleri alınamadı:",groupsResult.error||groupMessagesResult.error);return}
@@ -702,7 +702,7 @@ async function loadInbox(force=false){
    const senderResult=senderIds.length?await client.from("profiles").select("id,username").in("id",senderIds):{data:[],error:null};
    if(senderResult.error){console.warn("Grup gönderenleri yüklenemedi:",senderResult.error.message);return}
    const senderNames=Object.fromEntries((senderResult.data||[]).map(p=>[p.id,p.username]));
-   const groupHtml=groups.sort((a,b)=>new Date(latestGroup[b.id]?.created_at||b.updated_at||b.created_at)-new Date(latestGroup[a.id]?.created_at||a.updated_at||a.created_at)).map(g=>{
+   const groupHtml=groups.sort((a,b)=>new Date(latestGroup[b.id]?.created_at||b.created_at)-new Date(latestGroup[a.id]?.created_at||a.created_at)).map(g=>{
     const m=latestGroup[g.id],label=g.name||"Grup sohbeti",preview=m?(senderNames[m.sender_id]||"Üye")+": "+(m.body||"Medya"):"Grup oluşturuldu";
     const av=g.avatar_url?`<img class="dmAvatar" src="${esc(g.avatar_url)}" alt="">`:'<span class="dmAvatar dmGroupAvatar">👥</span>';
     return `<button class="dmThread dmGroupThread" type="button" data-group="${esc(g.id)}">${av}<span class="dmThreadText"><b>${esc(label)}</b><small>${esc(preview)}</small></span><time>${m?new Date(m.created_at).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}):""}</time></button>`;
@@ -750,7 +750,7 @@ async function createDmGroup(){
  if(button)button.disabled=true;
  if(status)status.textContent="Grup oluşturuluyor…";
  try{
-  const {data,error}=await client.rpc("tikora_create_chat_group",{p_name:name,p_member_ids:Array.from(dmSelectedMembers)});
+  const {data,error}=await client.rpc("tikora_create_chat_group",{p_name:name,p_member_ids:[user.id,...Array.from(dmSelectedMembers)]});
   if(error)throw error;
   if(!data)throw new Error("Grup oluşturuldu ancak grup kimliği alınamadı.");
   panelCloseDmComposer();if($("dmUserSearch"))$("dmUserSearch").value="";if($("dmUserResults"))$("dmUserResults").innerHTML="";
