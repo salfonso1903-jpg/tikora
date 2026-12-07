@@ -1984,3 +1984,49 @@ body.tikora-dark-mode .profileInsightsItem span{color:#c1cad6!important}
 .tnmGroupChoice{display:flex;align-items:center;gap:14px;width:100%;margin:14px 0;padding:12px;border-radius:14px;background:#f5f6fa;color:#171717;text-align:left}.tnmGroupChoice>span:last-child{margin-left:auto;color:#687080;font-size:22px}.tnmGroupIcon{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#e5eaff;color:#2864ff;font-size:24px}
 .tnmResults{overflow:auto;max-height:calc(100% - 220px)}.tnmPerson{display:flex;align-items:center;gap:12px;width:100%;padding:10px 2px;background:#fff;color:#171717;text-align:left}.tnmPerson>img,.tnmPerson>span:first-child{width:48px;height:48px;border-radius:50%;object-fit:cover;background:#eee;display:grid;place-items:center}.tnmPerson>span:nth-child(2){display:flex;flex-direction:column;gap:4px;flex:1}.tnmPerson small{color:#777}.tnmCheck{width:24px;height:24px;border:1.5px solid #aaa;border-radius:50%;display:grid;place-items:center;color:white;font-style:normal}.tnmGroupFooter{position:sticky;bottom:0;background:white;padding-top:10px}.tnmGroupFooter button{width:100%;background:linear-gradient(100deg,#168bff,#743cff);color:white}
 .dmMessageRow>small{font-size:11px;color:#888;margin:0 6px}
+
+/* Instagram-style TIKORA direct-message inbox and conversation layout */
+#messages.dmInboxScreen{background:#fff!important;color:#111!important;min-height:calc(100dvh - 76px);padding:10px 0 24px!important}
+#messages .dmInboxHeader{padding:10px 18px 16px!important;display:flex;align-items:center;justify-content:space-between}
+#messages .dmInboxTitle{display:flex;align-items:center;gap:7px}
+#messages .dmInboxTitle h2{font-size:25px!important;font-weight:750;letter-spacing:-.6px}
+#messages .dmInboxTitle span{font-size:18px;color:#262626}
+#messages .dmNewMessageButton{width:42px;height:42px;border-radius:50%;background:transparent!important;box-shadow:none!important}
+#messages .dmNewMessageButton svg{stroke:#111!important;width:27px;height:27px}
+.dmInboxSearchWrap{margin:0 16px 18px;height:42px;border-radius:10px;background:#efefef;display:flex;align-items:center;gap:9px;padding:0 12px;color:#777}
+.dmInboxSearchWrap>span{font-size:24px;line-height:1}
+.dmInboxSearchWrap input{width:100%;height:100%;border:0!important;outline:0;background:transparent!important;color:#111!important;font-size:15px;margin:0;padding:0}
+.dmInboxSectionHead{display:flex;justify-content:space-between;align-items:center;padding:0 18px 8px}
+.dmInboxSectionHead b{font-size:16px;color:#111}
+.dmInboxSectionHead button{background:transparent;color:#737373;font-weight:600;padding:6px}
+#messages #inboxList{padding:0 10px}
+#messages .dmThread{width:100%;min-height:72px;display:flex;align-items:center;gap:12px;padding:9px 8px!important;border:0!important;border-radius:8px;text-align:left}
+#messages .dmThread:active{background:#f6f6f6}
+#messages .dmAvatar{width:54px;height:54px;min-width:54px;border-radius:50%;object-fit:cover}
+#messages .dmThreadText{min-width:0;flex:1;display:flex;flex-direction:column;gap:5px}
+#messages .dmThreadText b{font-size:14px;font-weight:600;color:#111}
+#messages .dmThreadText small{font-size:13px;color:#737373;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:65vw}
+#messages .dmThread time{font-size:12px;color:#8e8e8e}
+#messages.dm-chat-open .dmInboxHeader,#messages.dm-chat-open .dmInboxSearchWrap,#messages.dm-chat-open .dmInboxSectionHead,#messages.dm-chat-open #inboxList{display:none!important}
+#messages #chatArea{display:none}
+#messages.dm-chat-open #chatArea{display:flex;flex-direction:column;min-height:calc(100dvh - 145px);height:calc(100dvh - 145px);background:#fff}
+#messages .dmChatHead{height:62px;min-height:62px;padding:7px 14px;display:flex;align-items:center;gap:12px;border-bottom:1px solid #efefef;background:#fff}
+#messages .dmChatHead>button:first-child{font-size:30px;background:transparent;color:#111;padding:0 8px 0 0}
+#messages .dmChatHead .dmAvatar{width:38px;height:38px;min-width:38px}
+#messages .dmChatHead>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+#messages .dmChatHead b{font-size:15px;color:#111}
+#messages .dmChatHead small{font-size:12px;color:#777}
+#messages .dmClearChat{align-self:flex-start;background:transparent;color:#777;font-size:11px;padding:0}
+#messages .dmChatHistory{flex:1;overflow-y:auto;padding:18px 14px 12px;display:flex;flex-direction:column;gap:7px}
+#messages .dmMessageRow{max-width:78%;display:flex;flex-direction:column;gap:3px}
+#messages .dmMessageRow.outgoing{align-self:flex-end;align-items:flex-end}
+#messages .dmMessageRow.incoming{align-self:flex-start;align-items:flex-start}
+#messages .bubble{margin:0;padding:11px 15px;border-radius:21px;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+#messages .bubble.mine{background:linear-gradient(135deg,#3797f0,#7b45dc)!important;color:#fff!important;border-bottom-right-radius:6px}
+#messages .bubble.theirs{background:#efefef!important;color:#111!important;border-bottom-left-radius:6px}
+#messages .dmMessageRow time{font-size:10px;color:#999;padding:0 6px}
+#messages .dmComposer{position:sticky;bottom:0;margin:8px 12px 10px;padding:5px 7px;border:1px solid #dbdbdb;border-radius:28px;background:#fff;display:flex;align-items:center;gap:8px}
+#messages .dmComposer button{background:transparent;color:#1688e8;font-size:23px;padding:6px}
+#messages .dmComposer textarea{flex:1;min-height:36px;max-height:100px;border:0!important;outline:0;background:transparent!important;color:#111!important;resize:none;padding:8px 3px;font-size:14px}
+#messages .dmComposer #sendChat,#messages .dmComposer #sendGroupChat{font-size:15px;font-weight:700}
+#messages .dmInboxSearchWrap input::placeholder{color:#888!important}
