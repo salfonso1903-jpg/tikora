@@ -171,3 +171,15 @@ grant execute on function public.tikora_rename_group(uuid,text) to authenticated
 
 grant select on public.tikora_groups,public.tikora_group_members,public.tikora_group_messages to authenticated;
 grant insert on public.tikora_group_messages to authenticated;
+
+do $
+begin
+  if exists (select 1 from pg_publication where pubname='supabase_realtime') then
+    begin
+      execute 'alter publication supabase_realtime add table public.tikora_group_messages';
+    exception when duplicate_object then
+      null;
+    end;
+  end if;
+end;
+$;
