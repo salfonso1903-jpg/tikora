@@ -775,7 +775,7 @@ async function loadInbox(force=false){
    const hiddenIds=new Set((hiddenResult.data||[]).map(x=>x.message_id)),cleared=Object.fromEntries((clearResult.data||[]).map(x=>[x.peer_id,x.cleared_at]));
    const rows=rawRows.filter(m=>{const peer=m.sender_id===requestUserId?m.receiver_id:m.sender_id;return !hiddenIds.has(m.id)&&(!cleared[peer]||new Date(m.created_at)>new Date(cleared[peer]))});
    const ids=[...new Set(rows.map(m=>m.sender_id===requestUserId?m.receiver_id:m.sender_id))];
-   if(!ids.length){box.innerHTML="<div class='dmEmpty'><div>✉</div><b>Mesajların</b><p>Arkadaşlarına fotoğraf, video ve mesaj gönder.</p></div>";box.dataset.loaded="1";loadState.inboxLoadedAt=Date.now();return}
+   if(!ids.length){box.innerHTML="";}
    const {data:people,error:peopleError}=await client.from("profiles").select("id,username,avatar_url").in("id",ids);
    if(peopleError)throw peopleError;
    const peopleById=Object.fromEntries((people||[]).map(p=>[p.id,p])),latest={};
