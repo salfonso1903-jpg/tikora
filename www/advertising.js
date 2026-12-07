@@ -53,5 +53,4 @@ export function initTikoraAdvertising(client,{getUser,navigate}={}){
   dash.insertAdjacentHTML("beforeend",campaigns?.length?'<h3>Kampanyaların</h3><div class="adCampaignList">'+campaigns.map(c=>'<article class="adCampaign"><div><b>'+esc(c.name)+'</b><small>'+esc(c.status)+' · Günlük '+money(c.daily_budget)+' · Toplam '+money(c.total_budget)+'</small></div>'+(c.status==="draft"||c.status==="rejected"?'<button data-ad-action="submit" data-id="'+c.id+'">İncelemeye gönder</button>':c.status==="approved"?'<button class="secondary" data-ad-action="pause" data-id="'+c.id+'">Durdur</button>':"")+'</article>').join("")+'</div>':'<p>Henüz kampanya yok.</p>');
  }
  function status(message){const el=$("adStatus");if(el)el.textContent=message;}
- load();
 }
