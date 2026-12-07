@@ -10,6 +10,14 @@ export function initTikoraAdvertising(client,{getUser,navigate}={}){
   const id=action.dataset.id, op=action.dataset.adAction, table=action.dataset.table||"ad_campaigns";
   action.disabled=true;
   try{
+   if(table==="ad_campaigns"&&op==="submit"){
+    const {data:campaign,error:campaignError}=await client.from("ad_campaigns").select("advertiser_id,daily_budget").eq("id",id).single();
+    if(campaignError)throw campaignError;
+    const {data:ledger,error:ledgerError}=await client.from("ad_wallet_ledger").select("amount").eq("advertiser_id",campaign.advertiser_id).eq("status","posted");
+    if(ledgerError)throw ledgerError;
+    const balance=(ledger||[]).reduce((sum,row)=>sum+Number(row.amount||0),0);
+    if(balance<Number(campaign.daily_budget)){status("Kampanyayı incelemeye göndermek için en az bir günlük bütçe kadar onaylanmış bakiyen olmalı. Ödeme henüz açılmadı.");return;}
+   }
    const patch=table==="advertiser_accounts"?{status:op==="activate"?"active":"rejected",updated_at:new Date().toISOString()}:{status:op==="approve"?"approved":op==="reject"?"rejected":op==="pause"?"paused":"pending_review",reviewed_at:new Date().toISOString(),updated_at:new Date().toISOString()};
    const {data,error}=await client.from(table).update(patch).eq("id",id).select("id").maybeSingle();
    if(error)throw error;if(!data)throw new Error("İşlem yapılamadı. Yönetici yetkisini kontrol et.");
@@ -46,11 +54,22 @@ export function initTikoraAdvertising(client,{getUser,navigate}={}){
   if(!account){dash.innerHTML='<div class="adNotice"><b>Reklam veren hesabı</b><p>TIKORA üzerinde sponsorlu kampanya oluşturmak için işletme hesabı başvurusu yap.</p><form id="adAccountForm" class="adForm"><label>İşletme adı<input name="business_name" required minlength="2" maxlength="100"></label><label>İletişim e-postası<input name="contact_email" type="email"></label><label>Web sitesi<input name="website_url" type="url" placeholder="https://…"></label><button type="submit">Hesap başvurusu gönder</button></form></div>';
    $("adAccountForm").addEventListener("submit",async e=>{e.preventDefault();const fd=new FormData(e.currentTarget);const {error}=await client.from("advertiser_accounts").insert({user_id:user.id,business_name:fd.get("business_name"),contact_email:fd.get("contact_email")||null,website_url:fd.get("website_url")||null});status(error?error.message:"Başvurun alındı. Hesap yönetici onayından sonra aktif olacak.");if(!error)load();});return;
   }
-  dash.innerHTML='<div class="adAccountState"><b>'+esc(account.business_name)+'</b><span>Hesap durumu: '+esc(account.status)+'</span></div>';
+  const [ledgerResult,packageResult]=await Promise.all([
+   client.from("ad_wallet_ledger").select("amount,entry_type,created_at,description").eq("advertiser_id",account.id).eq("status","posted").order("created_at",{ascending:false}).limit(20),
+   client.from("ad_credit_packages").select("id,title,credit_amount,price_amount,enabled,google_play_product_id").eq("enabled",true).order("display_order")
+  ]);
+  if(ledgerResult.error){status(ledgerResult.error.message);return;}
+  if(packageResult.error&&packageResult.error.code!=="42P01"){status(packageResult.error.message);return;}
+  const ledger=ledgerResult.data||[];
+  const balance=ledger.reduce((sum,row)=>sum+Number(row.amount||0),0);
+  dash.innerHTML='<div class="adAccountState"><b>'+esc(account.business_name)+'</b><span>Hesap durumu: '+esc(account.status)+'</span></div>'+
+   '<section class="adWallet"><h3>Reklam bakiyen</h3><strong>'+money(balance)+'</strong><p>Yalnızca doğrulanmış ödemeler bakiyeye eklenir. Şu anda canlı ödeme kabul edilmiyor.</p><div class="adPackageList">'+
+   ((packageResult.data||[]).length?(packageResult.data||[]).map(p=>'<article class="adPackage"><b>'+esc(p.title)+'</b><span>'+money(p.credit_amount)+' reklam kredisi</span><small>'+money(p.price_amount)+' · Google Play ürünü</small><button type="button" disabled>Ödeme henüz açılmadı</button></article>').join(""):'<p>Reklam kredi paketleri Play Console ürünleri ve satın alma doğrulaması tamamlanınca etkinleştirilecek.</p>')+
+   '</div></section>'+(ledger.length?'<h3>Son cüzdan hareketleri</h3><div class="adLedgerList">'+ledger.map(row=>'<article class="adLedgerRow"><span>'+esc(row.description||row.entry_type)+'</span><b>'+money(row.amount)+'</b></article>').join("")+'</div>':'<p>Henüz cüzdan hareketi yok.</p>');
   $("adCampaignForm").hidden=account.status!=="active";
-  const {data:campaigns,error}=await client.from("ad_campaigns").select("id,name,status,daily_budget,total_budget,created_at").eq("advertiser_id",account.id).order("created_at",{ascending:false});
+  const {data:campaigns,error}=await client.from("ad_campaigns").select("id,name,status,daily_budget,total_budget,spent_amount,created_at").eq("advertiser_id",account.id).order("created_at",{ascending:false});
   if(error){status(error.message);return;}
-  dash.insertAdjacentHTML("beforeend",campaigns?.length?'<h3>Kampanyaların</h3><div class="adCampaignList">'+campaigns.map(c=>'<article class="adCampaign"><div><b>'+esc(c.name)+'</b><small>'+esc(c.status)+' · Günlük '+money(c.daily_budget)+' · Toplam '+money(c.total_budget)+'</small></div>'+(c.status==="draft"||c.status==="rejected"?'<button data-ad-action="submit" data-id="'+c.id+'">İncelemeye gönder</button>':c.status==="approved"?'<button class="secondary" data-ad-action="pause" data-id="'+c.id+'">Durdur</button>':"")+'</article>').join("")+'</div>':'<p>Henüz kampanya yok.</p>');
+  dash.insertAdjacentHTML("beforeend",campaigns?.length?'<h3>Kampanyaların</h3><div class="adCampaignList">'+campaigns.map(c=>'<article class="adCampaign"><div><b>'+esc(c.name)+'</b><small>'+esc(c.status)+' · Günlük '+money(c.daily_budget)+' · Toplam '+money(c.total_budget)+' · Harcanan '+money(c.spent_amount||0)+'</small></div>'+(c.status==="draft"||c.status==="rejected"?'<button data-ad-action="submit" data-id="'+c.id+'">İncelemeye gönder</button>':c.status==="approved"?'<button class="secondary" data-ad-action="pause" data-id="'+c.id+'">Durdur</button>':"")+'</article>').join("")+'</div>':'<p>Henüz kampanya yok.</p>');
  }
  function status(message){const el=$("adStatus");if(el)el.textContent=message;}
 }

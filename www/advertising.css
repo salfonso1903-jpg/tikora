@@ -1,1 +1,12 @@
 .adPanel{max-width:760px;margin:0 auto;padding:16px}.adPanel h2{margin:8px 0 16px}.adNotice,.adAccountState,.adCampaign{background:var(--card,#fff);border:1px solid rgba(100,120,130,.2);border-radius:14px;padding:14px;margin:12px 0}.adForm{display:grid;gap:12px}.adForm label{display:grid;gap:6px;font-weight:600}.adForm input,.adForm select,.adForm textarea{width:100%;min-height:42px;padding:10px;border:1px solid #8b9aa3;border-radius:9px;background:var(--input-bg,#fff);color:var(--text,#14202a)}.adChecks{display:flex;gap:14px;flex-wrap:wrap}.adChecks label{display:flex;align-items:center;gap:6px}.adCampaign{display:flex;justify-content:space-between;align-items:center;gap:12px}.adCampaign small,.adAccountState span{display:block;opacity:.75;margin-top:5px}.adPanel button{min-height:40px}.adStatus{min-height:24px;color:var(--text,#14202a);margin:10px 0}.adAccountState{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+.adWallet{background:var(--card,#fff);border:1px solid rgba(100,120,130,.2);border-radius:14px;padding:14px;margin:14px 0}
+.adWallet>strong{display:block;font-size:1.8rem;margin:6px 0}
+.adWallet>p{opacity:.75}
+.adPackageList{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+.adPackage{display:grid;gap:6px;border:1px solid rgba(100,120,130,.2);border-radius:12px;padding:12px}
+.adPackage small{opacity:.7}
+.adPackage button:disabled{opacity:.65;cursor:not-allowed}
+.adLedgerList{display:grid;gap:6px}
+.adLedgerRow{display:flex;justify-content:space-between;gap:10px;padding:9px 12px;border-bottom:1px solid rgba(100,120,130,.15)}
+.adLedgerRow b{white-space:nowrap}
