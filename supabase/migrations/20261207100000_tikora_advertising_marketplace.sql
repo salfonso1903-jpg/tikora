@@ -60,7 +60,7 @@ alter table public.ad_events enable row level security;
 drop policy if exists "advertiser account owner read" on public.advertiser_accounts;
 create policy "advertiser account owner read" on public.advertiser_accounts for select to authenticated using (user_id = auth.uid());
 drop policy if exists "advertiser account owner create" on public.advertiser_accounts;
-create policy "advertiser account owner create" on public.advertiser_accounts for insert to authenticated with check (user_id = auth.uid());
+create policy "advertiser account owner create" on public.advertiser_accounts for insert to authenticated with check (user_id = auth.uid() and status = 'pending');
 -- Advertiser owners cannot self-activate or change moderation status.
 drop policy if exists "advertiser account owner update" on public.advertiser_accounts;
 revoke update on public.advertiser_accounts from authenticated;
@@ -70,7 +70,7 @@ create policy "campaign owner read" on public.ad_campaigns for select to authent
 drop policy if exists "campaign owner create draft" on public.ad_campaigns;
 create policy "campaign owner create draft" on public.ad_campaigns for insert to authenticated with check (status = 'draft' and exists(select 1 from public.advertiser_accounts a where a.id = advertiser_id and a.user_id = auth.uid() and a.status = 'active'));
 drop policy if exists "campaign owner update draft" on public.ad_campaigns;
-create policy "campaign owner update draft" on public.ad_campaigns for update to authenticated using (status in ('draft','rejected','paused') and exists(select 1 from public.advertiser_accounts a where a.id = advertiser_id and a.user_id = auth.uid() and a.status = 'active')) with check (status in ('draft','rejected','paused','pending_review') and exists(select 1 from public.advertiser_accounts a where a.id = advertiser_id and a.user_id = auth.uid() and a.status = 'active'));
+create policy "campaign owner update draft" on public.ad_campaigns for update to authenticated using (status in ('draft','rejected','paused','approved') and exists(select 1 from public.advertiser_accounts a where a.id = advertiser_id and a.user_id = auth.uid() and a.status = 'active')) with check (status in ('draft','rejected','paused','pending_review') and exists(select 1 from public.advertiser_accounts a where a.id = advertiser_id and a.user_id = auth.uid() and a.status = 'active'));
 
 drop policy if exists "ad event owner analytics read" on public.ad_events;
 create policy "ad event owner analytics read" on public.ad_events for select to authenticated using (exists(select 1 from public.ad_campaigns c join public.advertiser_accounts a on a.id=c.advertiser_id where c.id=campaign_id and a.user_id=auth.uid()));
