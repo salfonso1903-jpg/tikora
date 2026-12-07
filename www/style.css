@@ -1850,3 +1850,25 @@ body.tikora-dark-mode .profileInsightsItem span{color:#c1cad6!important}
 .tikoraInlineSecurity label small{display:block;margin-top:8px;color:#c8c8d0;font-size:12px;line-height:1.45}
 .tikoraInlineSecurity input{width:26px!important;height:26px!important;accent-color:#19bce8;flex:none}
 .tikoraInlineSecurity p{margin:10px 0 0;color:#c8c8d0;font-size:13px;line-height:1.4}
+/* Instagram-inspired TIKORA Direct inbox layout */
+.dmInboxHeader{display:block;padding:16px 16px 8px}
+.dmInboxTitleRow{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.dmInboxTitleRow>div:first-child{min-width:0}
+.dmHeaderActions{display:flex;align-items:center;gap:8px}
+#dmGroupShortcut{min-height:42px;padding:0 12px;border:1px solid var(--border,#dedee3);border-radius:22px;background:var(--surface,#fff);color:var(--text,#18181b);font-size:13px;font-weight:700}
+#newDmBtn{width:42px;height:42px;background:transparent;color:var(--text,#18181b);box-shadow:none;border:1px solid var(--border,#dedee3);font-size:24px}
+.dmInboxSearch{display:flex;align-items:center;gap:10px;margin:16px 0 12px;padding:0 14px;height:46px;border-radius:24px;background:var(--input-bg,#f1f2f4);color:var(--muted,#7b7b83)}
+.dmInboxSearch>span{font-size:25px;line-height:1}
+.dmInboxSearch input{width:100%;min-width:0;border:0!important;outline:none;background:transparent!important;color:var(--text,#202027)!important;font-size:15px!important;padding:0!important}
+.dmQuickContacts{display:flex;gap:15px;overflow-x:auto;padding:8px 0 14px;scrollbar-width:none}
+.dmQuickContacts::-webkit-scrollbar{display:none}
+.dmQuickContact{flex:0 0 66px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0;border:0;background:transparent;color:var(--text,#222);min-width:0}
+.dmQuickContact img,.dmQuickContact>span{width:56px;height:56px;border-radius:50%;object-fit:cover;background:#29243e;color:#c7b5ff;display:grid;place-items:center;font-size:20px}
+.dmQuickContact small{max-width:66px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:var(--muted,#85858d)}
+.dmListHeading{display:flex;align-items:center;justify-content:space-between;padding:5px 0 8px}
+.dmListHeading b{font-size:18px;font-weight:750;color:var(--text,#202027)}
+#dmRequestsBtn{border:0;background:transparent;color:var(--accent,#3978d8);font-size:15px;font-weight:700;padding:6px 2px}
+.dmThread[hidden]{display:none!important}
+.dmRequestNote{color:var(--muted,#85858d);font-size:13px}
+.dmInboxHeader p{display:none}
+@media(max-width:390px){.dmInboxHeader{padding-left:12px;padding-right:12px}#dmGroupShortcut{font-size:12px;padding:0 9px}.dmQuickContacts{gap:10px}}
