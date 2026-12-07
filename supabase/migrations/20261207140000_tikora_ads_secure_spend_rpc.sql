@@ -10,7 +10,7 @@ create or replace function public.ad_post_wallet_entry(
   p_metadata jsonb default '{}'::jsonb
 ) returns uuid
 language plpgsql
-security definer
+security invoker
 set search_path = public, pg_temp
 as $$
 declare
@@ -94,6 +94,7 @@ begin
   from public.ad_wallet_ledger
   where advertiser_id=v_advertiser_id and status='posted'
     and entry_type='campaign_spend'
+    and reference_id=p_campaign_id::text
     and created_at >= date_trunc('day', now());
 
   if v_balance < p_amount
@@ -127,3 +128,8 @@ grant execute on function public.ad_charge_campaign_spend(uuid,numeric,text,text
 
 comment on function public.ad_charge_campaign_spend is
   'Atomic, idempotent server-only ad spend and event write; checks campaign approval, dates, placement, daily and total budgets, and advertiser wallet balance.';
+
+-- Stories are supported by the campaign UI and must also be accepted by event records.
+alter table public.ad_events drop constraint if exists ad_events_placement_check;
+alter table public.ad_events add constraint ad_events_placement_check
+  check (placement = any (array['feed'::text,'reels'::text,'stories'::text]));
