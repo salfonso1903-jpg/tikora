@@ -1687,3 +1687,10 @@ body.tikora-live-mode #liveChatComposer.live-chat-above-controls{bottom:calc(env
 .adCampaignList{display:grid;gap:9px;margin:14px 0}
 .adCampaignRow{display:grid;gap:5px;padding:13px;border:1px solid var(--border,rgba(128,128,128,.2));border-radius:12px}
 .adCampaignRow span{font-size:13px;color:var(--muted,#85858d)}
+
+
+/* Live list state: no chat composer before joining an actual room. */
+.liveStatus{background:#202127!important;color:#f5f6fa!important;border:1px solid #3b3d46!important}
+.liveStatus.liveStatusEmpty{background:#17181d!important;color:#d8dbe3!important}
+#liveChatComposer[hidden],#liveChatFeed[hidden]{display:none!important}
+#liveChatComposer:not([hidden]){display:flex}
