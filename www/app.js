@@ -19,17 +19,6 @@ document.querySelectorAll('#nav [data-screen]').forEach(button=>{
  button.addEventListener('click',event=>{
   event.preventDefault();event.stopImmediatePropagation();
   const name=button.dataset.screen;
-  const app=document.getElementById('app'),nav=document.getElementById('nav');
-  if(app){app.hidden=false;app.style.display='block';}
-  if(nav){nav.hidden=false;nav.style.display='flex';}
-  document.querySelectorAll('main .screen').forEach(screen=>{
-   const active=screen.id===name;screen.hidden=!active;
-   screen.style.display=active?'block':'none';
-  });
-  document.body.classList.toggle('screen-home',name==='home');
-  document.body.classList.toggle('screen-profile',name==='profile');
-  document.querySelectorAll('#nav button').forEach(item=>item.classList.toggle('active',item===button));
-  window.tikoraCurrentScreen=name;
   try{showScreen(name)}catch(error){console.error('Ekran geçişi hatası:',error)}
  },{capture:true});
 });
@@ -310,7 +299,7 @@ async function loadFeed(force=false){
    needsFollowing?client.from("follows").select("following_id").eq("follower_id",user.id):Promise.resolve({data:[],error:null})
   ];
   const feed=$("feed");
-  if(feed)feed.innerHTML='<p class="empty" role="status">Akış yükleniyor…</p>';
+  if(feed&&feed.dataset.loaded!=="1")feed.innerHTML='<p class="empty" role="status">Akış yükleniyor…</p>';
   let timeoutId;
   const timeout=new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(new Error("Akış sunucudan zamanında yanıt vermedi. İnternet bağlantını kontrol edip Yeniden dene.")),15000)});
   let results;
@@ -418,7 +407,7 @@ async function sharePost(id){
  d.addEventListener("close",()=>d.remove());
 }
 async function publish(){const file=$("media").files[0],caption=$("caption").value.trim();if(userPrefs.daily_post_limit>0){const start=new Date();start.setHours(0,0,0,0);const count=await client.from("posts").select("id",{count:"exact",head:true}).eq("user_id",user.id).gte("created_at",start.toISOString());if(count.error){safeErr(count.error);return}if((count.count||0)>=userPrefs.daily_post_limit){toast("Günlük gönderi paylaşma sınırına ulaştın");return}}if(!file&&!caption){toast("Metin veya fotoğraf/video ekle.");return}let media_url=null,media_type=null;if(file){if(file.size>100*1024*1024){toast("Dosya en fazla 100 MB olabilir");return}const ext=(file.name.split(".").pop()||"bin").toLowerCase(),path=`${user.id}/${Date.now()}.${ext}`;const up=await client.storage.from("media").upload(path,file,{upsert:false});if(up.error){toast("Medya yüklenemedi: "+up.error.message);return}media_url=client.storage.from("media").getPublicUrl(path).data.publicUrl;media_type=file.type.startsWith("video")?"video":"image"}const ins=await client.from("posts").insert({user_id:user.id,caption,media_url,media_type});if(ins.error){safeErr(ins.error);return}$("postDialog").close();$("caption").value="";$("media").value="";toast("Gönderin paylaşıldı");loadFeed(true);loadVideos(true)}
-async function loadVideos(force=false){if(!force&&$("videoFeed")?.dataset.loaded==="1"&&Date.now()-loadState.videoLoadedAt<35000)return;if(loadState.videoPromise)return loadState.videoPromise;loadState.videoPromise=(async()=>{let {data,error}=await client.from("posts").select("id,user_id,caption,media_url,media_type,created_at,profiles(username,avatar_url,is_verified)").eq("media_type","video").order("created_at",{ascending:false}).limit(20);if(error){$("videoFeed").innerHTML=`<p class="empty">${esc(error.message)}</p>`;return}$("videoFeed").innerHTML=(data||[]).filter(p=>!userPrefs.muted_ids.includes(String(p.user_id))&&!userPrefs.archive_ids.includes(String(p.id))).map(p=>`<article class="reel"><video controls playsinline preload="none" src="${esc(p.media_url)}"></video><p><b>@${esc(p.profiles?.username||"kullanici")}</b><br>${esc(p.caption||"")}<br><button data-like="${p.id}" aria-pressed="false">♡ Beğen</button> <button data-comments="${p.id}">Yorumlar</button></p></article>`).join("")||'<p class="empty">Henüz video yok. + tuşuyla video paylaş.</p>';$("videoFeed").querySelectorAll("video").forEach(video=>video.addEventListener("ended",()=>{onTikoraReelCompleted().catch(error=>console.warn("Geçiş reklamı hatası:",error))}));bindPostActions();$("videoFeed").dataset.loaded="1";loadState.videoLoadedAt=Date.now();})().finally(()=>loadState.videoPromise=null);return loadState.videoPromise}
+async function loadVideos(force=false){if(!force&&$("videoFeed")?.dataset.loaded==="1"&&Date.now()-loadState.videoLoadedAt<35000)return;if(loadState.videoPromise)return loadState.videoPromise;loadState.videoPromise=(async()=>{let {data,error}=await client.from("posts").select("id,user_id,caption,media_url,media_type,created_at,profiles(username,avatar_url,is_verified)").eq("media_type","video").order("created_at",{ascending:false}).limit(20);if(error){if($("videoFeed")?.dataset.loaded!=="1")$("videoFeed").innerHTML=`<p class="empty">${esc(error.message)}</p>`;return}$("videoFeed").innerHTML=(data||[]).filter(p=>!userPrefs.muted_ids.includes(String(p.user_id))&&!userPrefs.archive_ids.includes(String(p.id))).map(p=>`<article class="reel"><video controls playsinline preload="none" src="${esc(p.media_url)}"></video><p><b>@${esc(p.profiles?.username||"kullanici")}</b><br>${esc(p.caption||"")}<br><button data-like="${p.id}" aria-pressed="false">♡ Beğen</button> <button data-comments="${p.id}">Yorumlar</button></p></article>`).join("")||'<p class="empty">Henüz video yok. + tuşuyla video paylaş.</p>';$("videoFeed").querySelectorAll("video").forEach(video=>video.addEventListener("ended",()=>{onTikoraReelCompleted().catch(error=>console.warn("Geçiş reklamı hatası:",error))}));bindPostActions();$("videoFeed").dataset.loaded="1";loadState.videoLoadedAt=Date.now();})().finally(()=>loadState.videoPromise=null);return loadState.videoPromise}
 let searchTimer;
 $("search").addEventListener("input",()=>{clearTimeout(searchTimer);searchTimer=setTimeout(searchUsers,180)});
 async function searchUsers(){let q=$("search").value.trim();if(q.length<2){$("searchResults").innerHTML="";return}let {data,error}=await client.from("profiles").select("id,username,display_name,bio").ilike("username",`%${q.replace(/^#/,"")}%`).neq("id",user.id).limit(25);if(error){$("searchResults").innerHTML=esc(error.message);return}const postSearch=await client.from("posts").select("id,user_id,caption,media_url,media_type,created_at,profiles(username,avatar_url,is_verified)").ilike("caption",`%${q.replace(/^#/,"")}%`).order("created_at",{ascending:false}).limit(12);const postHtml=(postSearch.data||[]).map(p=>postCard(p)).join("");$("searchResults").innerHTML=postHtml+(data||[]).map(p=>`<div class="card userResult"><b>@${esc(p.username||"kullanici")}</b><span>${esc(p.display_name||"")}</span><button data-profile="${p.id}">Profil</button><button data-follow="${p.id}">Takip et</button><button data-message="${p.id}">Mesaj</button></div>`).join("")||'<p class="empty">Kullanıcı bulunamadı.</p>';const followBtns=[...document.querySelectorAll("[data-follow]")];if(followBtns.length){const ids=followBtns.map(b=>b.dataset.follow);const fr=await client.from("follows").select("following_id").eq("follower_id",user.id).in("following_id",ids);if(!fr.error){const followed=new Set((fr.data||[]).map(x=>String(x.following_id)));followBtns.forEach(b=>{const on=followed.has(String(b.dataset.follow));b.textContent=on?"Takip ediliyor":"Takip et";b.dataset.following=String(on)})}}document.querySelectorAll("[data-profile]").forEach(b=>b.onclick=()=>openUser(b.dataset.profile));document.querySelectorAll("[data-follow]").forEach(b=>b.onclick=()=>toggleFollow(b.dataset.follow));document.querySelectorAll("[data-message]").forEach(b=>b.onclick=()=>openChat(b.dataset.message))}
@@ -473,7 +462,7 @@ async function loadSettings(){
 }
 async function loadProfile(){
  if(!user?.id){toast("Profil için oturum bilgisi bulunamadı.");return}
- const profileBox=$("myProfile");if(profileBox)profileBox.innerHTML='<div class="profileGridEmpty"><b>Profil yükleniyor…</b></div>';
+ const profileBox=$("myProfile");if(profileBox&&profileBox.dataset.loaded!=="1")profileBox.innerHTML='<div class="profileGridEmpty"><b>Profil yükleniyor…</b></div>';
  const [profileR,followersR,followingR,mineR]=await Promise.all([
   client.from("profiles").select("*").eq("id",user.id).maybeSingle(),
   client.from("follows").select("follower_id",{count:"exact",head:true}).eq("following_id",user.id),
@@ -513,6 +502,7 @@ async function loadProfile(){
  window.tikoraProfilePosts=visibleOwnRows;window.tikoraProfileReposts=[];window.tikoraProfileTagged=[];
  document.querySelectorAll("[data-profile-tab]").forEach(b=>{b.type="button";b.onclick=()=>{const tab=b.dataset.profileTab;if(tab==="reposts"||tab==="tagged")loadProfileExtraTabs().then(()=>renderProfileGrid(tab));else renderProfileGrid(tab)}});
  renderProfileGrid("grid");
+ if(profileBox)profileBox.dataset.loaded="1";
  if(mineR.error){$("ownPosts").innerHTML='<div class="profileGridEmpty">Gönderiler yüklenemedi: '+esc(mineR.error.message)+'</div>';return}
  requestAnimationFrame(()=>renderProfileGrid("grid"));
 }
@@ -658,12 +648,16 @@ function bindInboxThreadActions(box){
   row.addEventListener("click",event=>{if(row.dataset.longPressTriggered==="1"){delete row.dataset.longPressTriggered;event.preventDefault();event.stopImmediatePropagation();return}openChat(row.dataset.peer)});
  });
 }
+function filterInboxThreads(){
+ const input=$("dmInboxSearchInput"),q=(input?.value||"").trim().toLocaleLowerCase("tr");
+ $("inboxList")?.querySelectorAll(".dmThread").forEach(row=>{const hay=(row.dataset.search||row.textContent||"").toLocaleLowerCase("tr");row.hidden=!!q&&!hay.includes(q)});
+}
 async function loadInbox(force=false){
  const box=$("inboxList");if(!box)return;
  if(!user?.id){box.innerHTML="<p class='empty'>Mesajları görmek için giriş yapmalısın.</p>";return}
  if(!force&&box.dataset.loaded==="1"&&Date.now()-loadState.inboxLoadedAt<20000)return;
  if(loadState.inboxPromise)return loadState.inboxPromise;
- box.innerHTML="<p class='empty'>Mesajlar yükleniyor…</p>";
+ if(box.dataset.loaded!=="1")box.innerHTML="<p class='empty'>Mesajlar yükleniyor…</p>";
  loadState.inboxPromise=(async()=>{
   const [directResult,hiddenResult,clearResult,memberResult]=await Promise.all([
    client.from("messages").select("id,sender_id,receiver_id,body,created_at").or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`).order("created_at",{ascending:false}).limit(150),
@@ -684,9 +678,12 @@ async function loadInbox(force=false){
   const directHtml=Object.entries(latest).map(([id,m])=>{
    const p=peopleById[id]||{},name=p.username||"kullanici";
    const av=p.avatar_url?`<img class="dmAvatar" src="${esc(p.avatar_url)}" alt="">`:`<span class="dmAvatar dmInitial">${esc(name[0]?.toUpperCase()||"?")}</span>`;
-   return `<button class="dmThread" type="button" data-peer="${esc(id)}">${av}<span class="dmThreadText"><b>@${esc(name)} ${founderBadge(id)}</b><small>${esc(m.body||"Medya")}</small></span><time>${new Date(m.created_at).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"})}</time></button>`;
+   return `<button class="dmThread" type="button" data-peer="${esc(id)}" data-search="${esc((name+" "+(m.body||"Medya")).toLocaleLowerCase("tr"))}">${av}<span class="dmThreadText"><b>@${esc(name)} ${founderBadge(id)}</b><small>${esc(m.body||"Medya")}</small></span><time>${new Date(m.created_at).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"})}</time></button>`;
   }).join("");
+  const quick=$("dmQuickContacts");
+  if(quick){const quickRows=Object.entries(latest).slice(0,10);quick.innerHTML=quickRows.map(([id,m])=>{const p=peopleById[id]||{},name=p.username||"kullanici",av=p.avatar_url?`<img src="${esc(p.avatar_url)}" alt="">`:`<span>${esc(name[0]?.toUpperCase()||"?")}</span>`;return `<button type="button" class="dmQuickContact" data-quick-peer="${esc(id)}">${av}<small>@${esc(name)}</small></button>`}).join("");quick.hidden=!quickRows.length;quick.querySelectorAll("[data-quick-peer]").forEach(b=>b.onclick=()=>openChat(b.dataset.quickPeer));}
   box.innerHTML=directHtml||"<div class='dmEmpty'><div>✉</div><b>Mesajların</b><p>Arkadaşlarına mesaj gönder veya yeni bir sohbet başlat.</p></div>";
+  filterInboxThreads();
   bindInboxThreadActions(box);
   box.dataset.loaded="1";loadState.inboxLoadedAt=Date.now();
   const groupIds=[...new Set((memberResult.data||[]).map(x=>x.group_id).filter(Boolean))];
@@ -708,12 +705,13 @@ async function loadInbox(force=false){
    const groupHtml=groups.sort((a,b)=>new Date(latestGroup[b.id]?.created_at||b.created_at)-new Date(latestGroup[a.id]?.created_at||a.created_at)).map(g=>{
     const m=latestGroup[g.id],label=g.name||"Grup sohbeti",preview=m?(senderNames[m.sender_id]||"Üye")+": "+(m.body||"Medya"):"Grup oluşturuldu";
     const av=g.avatar_url?`<img class="dmAvatar" src="${esc(g.avatar_url)}" alt="">`:'<span class="dmAvatar dmGroupAvatar">👥</span>';
-    return `<button class="dmThread dmGroupThread" type="button" data-group="${esc(g.id)}">${av}<span class="dmThreadText"><b>${esc(label)}</b><small>${esc(preview)}</small></span><time>${m?new Date(m.created_at).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}):""}</time></button>`;
+    return `<button class="dmThread dmGroupThread" type="button" data-group="${esc(g.id)}" data-search="${esc((label+" "+preview).toLocaleLowerCase("tr"))}">${av}<span class="dmThreadText"><b>${esc(label)}</b><small>${esc(preview)}</small></span><time>${m?new Date(m.created_at).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}):""}</time></button>`;
    }).join("");
    if(!groupHtml||!box.isConnected||box.dataset.loaded!=="1")return;
    box.querySelector(".dmEmpty")?.remove();
    box.insertAdjacentHTML("beforeend",groupHtml);
    box.querySelectorAll(".dmGroupThread[data-group]").forEach(row=>row.addEventListener("click",()=>openGroupChat(row.dataset.group)));
+   filterInboxThreads();
   })().catch(error=>console.warn("Grup sohbetleri arka planda yüklenemedi:",error));
  })().catch(error=>{console.error("Mesaj kutusu yüklenemedi:",error);box.innerHTML=`<p class="empty">Mesajlar yüklenemedi: ${esc(error?.message||"Bağlantını kontrol et.")}</p><button type="button" id="retryInboxLoad">Tekrar dene</button>`;$("retryInboxLoad")?.addEventListener("click",()=>loadInbox(true))}).finally(()=>loadState.inboxPromise=null);
  return loadState.inboxPromise;
@@ -721,6 +719,10 @@ async function loadInbox(force=false){
 let dmSearchTimer=null;
 function initDmComposer(){
  const open=$("newDmBtn"),close=$("closeDmComposer"),panel=$("dmComposerPanel"),search=$("dmUserSearch"),create=$("createDmGroup");
+ const groupShortcut=$("dmGroupShortcut"),requests=$("dmRequestsBtn"),inboxSearch=$("dmInboxSearchInput");
+ if(groupShortcut)groupShortcut.onclick=()=>{if(!user){toast("Grup oluşturmak için giriş yapmalısın");return}if(panel)panel.hidden=false;search?.focus();$("dmGroupName")?.focus();$("dmGroupName")?.scrollIntoView({behavior:"smooth",block:"center"});};
+ if(requests)requests.onclick=()=>showFriendRequests();
+ if(inboxSearch)inboxSearch.oninput=filterInboxThreads;
  if(open)open.onclick=()=>{if(!user){toast("Mesaj göndermek için giriş yapmalısın");return}panel.hidden=!panel.hidden;if(!panel.hidden){search?.focus();if(search?.value)searchDmUsers()}};
  if(close)close.onclick=()=>{panel.hidden=true;dmSelectedMembers.clear();if(search)search.value="";if($("dmUserResults"))$("dmUserResults").innerHTML="";if($("dmGroupName"))$("dmGroupName").value=""};
  if(search)search.oninput=()=>{clearTimeout(dmSearchTimer);dmSearchTimer=setTimeout(searchDmUsers,220)};
@@ -1656,7 +1658,7 @@ async function showFriendRequests(){
  if(ids.length){const r=await client.from("profiles").select("id,username").in("id",ids);people=r.data||[]}
  const names=Object.fromEntries(people.map(p=>[p.id,p.username]));
  const d=document.createElement("dialog");
- d.innerHTML='<h2>Arkadaşlık istekleri</h2>'+((data||[]).map(x=>`<p>@${esc(names[x.sender_id]||"kullanıcı")} <button data-accept="${x.id}">Kabul et</button> <button data-reject="${x.id}">Reddet</button></p>`).join("")||'<p>Bekleyen istek yok.</p>')+'<button id="closeReq">Kapat</button>';
+ d.innerHTML='<h2>İstekler</h2><p class="dmRequestNote">Bekleyen bağlantı isteklerin</p>'+((data||[]).map(x=>`<p>@${esc(names[x.sender_id]||"kullanıcı")} <button data-accept="${x.id}">Kabul et</button> <button data-reject="${x.id}">Reddet</button></p>`).join("")||'<p>Bekleyen istek yok.</p>')+'<button id="closeReq">Kapat</button>';
  document.body.appendChild(d);d.showModal();d.querySelector("#closeReq").onclick=()=>d.close();
  d.querySelectorAll("[data-accept]").forEach(b=>b.onclick=async()=>{const r=await client.from("friend_requests").update({status:"accepted"}).eq("id",b.dataset.accept).eq("receiver_id",user.id);if(r.error)safeErr(r.error);else{toast("İstek kabul edildi");b.parentElement.remove();refreshNotificationCount()}});
  d.querySelectorAll("[data-reject]").forEach(b=>b.onclick=async()=>{const r=await client.from("friend_requests").update({status:"rejected"}).eq("id",b.dataset.reject).eq("receiver_id",user.id);if(r.error)safeErr(r.error);else{b.parentElement.remove();refreshNotificationCount()}});
