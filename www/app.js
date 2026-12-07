@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
-import { initTikoraBiometricSecurity, openTikoraSecuritySettings } from "./biometric.js";
+import { initTikoraBiometricSecurity, openTikoraSecuritySettings, setTikoraBiometricEnabled } from "./biometric.js";
+import { initTikoraMarket } from "./marketplace.js";
 import { App } from "@capacitor/app";
 import { Share } from "@capacitor/share";
 import { Clipboard } from "@capacitor/clipboard";
@@ -10,6 +11,7 @@ if(!cfg.supabaseUrl || !cfg.supabaseAnonKey) {
   throw new Error("TIKORA Supabase config missing");
 }
 const client=createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);
+initTikoraMarket(client,{getUser:()=>user,navigate:name=>showScreen(name)});
 const $=id=>document.getElementById(id);
 // Bind bottom navigation immediately, before optional screen initializers.
 // This keeps navigation alive even if a later feature initializer throws.
@@ -126,6 +128,7 @@ function showScreen(name,opts={}){
   else if(name==="reels")loadVideos();
   else if(name==="explore"){if($("search"))$("search").value="";if($("searchResults"))$("searchResults").innerHTML="";}
   else if(name==="messages"&&!opts.skipInbox)loadInbox();
+  else if(name==="market")window.dispatchEvent(new CustomEvent("tikora-market-refresh"));
   else if(name==="notifications")loadNotifications();
   else if(name==="live"&&!tikoraLiveStarting){preloadTikoraJitsi().catch(error=>console.warn("Canlı yayın servisi önceden yüklenemedi:",error));loadLiveStreams().catch(error=>console.error("Canlı yayın listesi yüklenemedi:",error));}
   else if(name==="profile"&&!opts.skipProfile)loadProfile().catch(error=>{console.error("Profil yüklenemedi:",error);const box=$("myProfile");if(box)box.innerHTML='<div class="profileGridEmpty"><b>Profil yüklenemedi</b><span>Bağlantını kontrol edip profili yeniden aç.</span><button type="button" id="retryProfileLoad">Tekrar dene</button></div>';$("retryProfileLoad")?.addEventListener("click",()=>loadProfile().catch(e=>{console.error(e);toast("Profil yüklenemedi: "+(e?.message||"Bilinmeyen hata"))}))});
@@ -1151,7 +1154,7 @@ document.querySelectorAll("[data-premium-plan]").forEach(b=>b.addEventListener("
 $("saveSettings").onclick=async()=>{const patch={user_id:user.id,private_account:$("privateAccount").checked,allow_messages:$("allowMessages").checked,notifications_enabled:$("notificationsEnabled").checked,updated_at:new Date().toISOString()};const {error}=await client.from("user_settings").upsert(patch,{onConflict:"user_id"});if(error){$("settingsStatus").textContent=error.message;return}const r=await client.from("profiles").update({is_private:patch.private_account,allow_messages:patch.allow_messages}).eq("id",user.id);$("settingsStatus").textContent=r.error?r.error.message:"Ayarlar kaydedildi.";if(profile){profile.is_private=patch.private_account;profile.allow_messages=patch.allow_messages}};
 $("blockedBtn").onclick=()=>openBlockedAccounts();
 
-const SETTINGS_GROUPS=[{title:"Hesabın",items:[["security","Giriş ve güvenlik"],["accounts","Hesaplar Merkezi"],["privacy","Hesap gizliliği"],["status","Hesap Durumu"],["verification","Doğrulanmış hesap"],["accountTools","Hesap türü ve araçları"]]},{title:"TIKORA'yı nasıl kullanıyorsun?",items:[["saved","Kaydedilenler"],["archive","Arşiv"],["activity","Hareketlerin"],["notifications","Bildirimler"],["time","Zaman yönetimi"],["favorites","Favoriler"]]},{title:"İçeriklerini kimler görebilir?",items:[["closeFriends","Yakın Arkadaşlar"],["blocked","Engellenenler"],["muted","Sessize alınan hesaplar"],["restricted","Kısıtlananlar"],["story","Hikâye, canlı yayın ve konum"]]},{title:"Başkalarının seninle etkileşimleri",items:[["messages","Mesajlar ve hikâye yanıtları"],["tags","Etiketler ve bahsetmeler"],["comments","Yorumlar"],["sharing","Paylaşım"],["limits","Etkileşimleri sınırla"],["hiddenWords","Gizlenen Sözcükler"],["invite","Arkadaşları takip et ve davet et"],["friendsActivity","Arkadaşlar akışındaki hareketler"],["crossShare","Çapraz paylaşım"]]},{title:"Neler görüyorsun?",items:[["content","İçerik tercihleri"],["likes","Beğenme ve paylaşım sayıları"]]},{title:"Uygulaman ve medya",items:[["appearance","Görünüm"],["permissions","Cihaz izinleri"],["downloads","Arşivleme ve indirme"],["accessibility","Erişilebilirlik"],["language","Dil ve çeviriler"],["data","Veri kullanımı ve medya kalitesi"],["sitePermissions","Uygulama internet sitesi izinleri"]]},{title:"İşletme ve reklam",items:[["adCenter","Reklam merkezi"],["advertiserApply","Reklam veren başvurusu"],["adCampaign","Kampanya oluşturma"],["adWallet","Reklam bakiyesi ve kampanyalarım"]]},{title:"Daha fazla bilgi ve destek",items:[["family","Aile Merkezi"],["subscriptions","Abonelikler"],["orders","Siparişler ve ödemeler"],["help","Yardım"],["metaAi","TIKORA destek"],["privacyCenter","Gizlilik Merkezi"],["deleteAccount","Hesabımı sil"],["about","Hakkında"]]}];
+const SETTINGS_GROUPS=[{title:"Hesabın",items:[["accounts","Hesaplar Merkezi"],["privacy","Hesap gizliliği"],["status","Hesap Durumu"],["verification","Doğrulanmış hesap"],["accountTools","Hesap türü ve araçları"]]},{title:"Güvenlik ve moderasyon",items:[["security","Parmak izi, yüz veya telefon kilidi"]]},{title:"TIKORA'yı nasıl kullanıyorsun?",items:[["saved","Kaydedilenler"],["archive","Arşiv"],["activity","Hareketlerin"],["notifications","Bildirimler"],["time","Zaman yönetimi"],["favorites","Favoriler"]]},{title:"İçeriklerini kimler görebilir?",items:[["closeFriends","Yakın Arkadaşlar"],["blocked","Engellenenler"],["muted","Sessize alınan hesaplar"],["restricted","Kısıtlananlar"],["story","Hikâye, canlı yayın ve konum"]]},{title:"Başkalarının seninle etkileşimleri",items:[["messages","Mesajlar ve hikâye yanıtları"],["tags","Etiketler ve bahsetmeler"],["comments","Yorumlar"],["sharing","Paylaşım"],["limits","Etkileşimleri sınırla"],["hiddenWords","Gizlenen Sözcükler"],["invite","Arkadaşları takip et ve davet et"],["friendsActivity","Arkadaşlar akışındaki hareketler"],["crossShare","Çapraz paylaşım"]]},{title:"Neler görüyorsun?",items:[["content","İçerik tercihleri"],["likes","Beğenme ve paylaşım sayıları"]]},{title:"Uygulaman ve medya",items:[["appearance","Görünüm"],["permissions","Cihaz izinleri"],["downloads","Arşivleme ve indirme"],["accessibility","Erişilebilirlik"],["language","Dil ve çeviriler"],["data","Veri kullanımı ve medya kalitesi"],["sitePermissions","Uygulama internet sitesi izinleri"]]},{title:"İşletme ve reklam",items:[["adCenter","Reklam merkezi"],["advertiserApply","Reklam veren başvurusu"],["adCampaign","Kampanya oluşturma"],["adWallet","Reklam bakiyesi ve kampanyalarım"]]},{title:"Daha fazla bilgi ve destek",items:[["family","Aile Merkezi"],["subscriptions","Abonelikler"],["orders","Siparişler ve ödemeler"],["help","Yardım"],["metaAi","TIKORA destek"],["privacyCenter","Gizlilik Merkezi"],["deleteAccount","Hesabımı sil"],["about","Hakkında"]]}];
 let tikoraUsageTimer=null;function startTikoraUsageTracking(){if(tikoraUsageTimer)clearInterval(tikoraUsageTimer);let last=Date.now();tikoraUsageTimer=setInterval(()=>{if(!user)return;const now=Date.now();if(document.visibilityState==="visible"){const delta=Math.max(0,Math.round((now-last)/1000)),key="tikora_usage_"+user.id+"_"+new Date().toISOString().slice(0,10);const total=(Number(localStorage.getItem(key))||0)+delta;localStorage.setItem(key,String(total));if(userPrefs.daily_limit_minutes&&total>=userPrefs.daily_limit_minutes*60&&!window.tikoraLimitWarned){window.tikoraLimitWarned=true;toast("Günlük TIKORA kullanım sınırına ulaştın")}}last=now},60000)}
 async function loadUserPrefs(){const r=await client.from("user_settings").select("preferences,notifications_enabled,dark_mode").eq("user_id",user.id).maybeSingle();if(!r.error&&r.data){if(r.data.preferences)userPrefs=Object.assign(userPrefs,r.data.preferences);userPrefs.notifications_enabled=r.data.notifications_enabled!==false;userPrefs.dark_mode=r.data.dark_mode===true}applyUserPrefs()}
 async function saveUserPrefs(){const r=await client.from("user_settings").upsert({user_id:user.id,preferences:userPrefs,updated_at:new Date().toISOString()},{onConflict:"user_id"});if(r.error){safeErr(r.error);return false}applyUserPrefs();return true}
@@ -1203,7 +1206,7 @@ async function openAccountSwitcher(){
  };
  document.body.appendChild(d);draw();d.showModal();d.addEventListener("click",e=>{if(e.target===d)d.close()});d.addEventListener("close",()=>d.remove());
 }
-function renderSettingsHub(filter){filter=filter||"";const hub=$("settingsHub");if(!hub)return;const q=filter.trim().toLocaleLowerCase("tr");let out='<div class="settingsTop"><button id="settingsHubBack">‹</button><h2>Ayarlar ve hareketler</h2></div><input id="settingsSearch" class="settingsSearch" placeholder="Ara" value="'+esc(filter)+'">';SETTINGS_GROUPS.forEach(g=>{const rows=g.items.filter(x=>!q||x[1].toLocaleLowerCase("tr").includes(q));if(!rows.length)return;out+='<section class="settingsGroup"><h3>'+esc(g.title)+'</h3>';rows.forEach(x=>{out+='<button class="settingsRow" data-setting="'+x[0]+'"><span class="settingsGlyph">⚙</span><span class="settingsRowText"><b>'+esc(x[1])+'</b></span><span class="settingsChevron">›</span></button>'});out+='</section>'});out+='<button class="settingsAccountSwitch" id="settingsAccountSwitch" type="button">Hesap değiştir</button><button class="settingsLogout" id="settingsLogout">Çıkış yap</button>';hub.innerHTML=out;$("settingsHubBack").onclick=()=>showScreen("profile");$("settingsSearch").oninput=e=>{const v=e.target.value;renderSettingsHub(v);$("settingsSearch").focus()};hub.querySelectorAll("[data-setting]").forEach(b=>b.onclick=async()=>{b.disabled=true;try{await openSettingsItem(b.dataset.setting)}catch(error){console.error("Ayar bölümü açılamadı:",error);toast("Bu ayar açılırken hata oluştu. Tekrar deneyebilirsin.");const active=document.querySelector(".settingsDetailDialog[open] .settingsDetailBody");if(active&&!active.childElementCount){const p=document.createElement("p");p.className="settingsInfo";p.textContent="Bu bölüm şu anda yüklenemedi. İnternet bağlantını kontrol edip tekrar dene.";active.appendChild(p)}}finally{b.disabled=false}});$("settingsAccountSwitch").onclick=openAccountSwitcher;$("settingsLogout").onclick=()=>$("logout")&&$("logout").click()}
+function renderSettingsHub(filter){filter=filter||"";const hub=$("settingsHub");if(!hub)return;const q=filter.trim().toLocaleLowerCase("tr");let out='<div class="settingsTop"><button id="settingsHubBack">‹</button><h2>Ayarlar ve hareketler</h2></div><input id="settingsSearch" class="settingsSearch" placeholder="Ara" value="'+esc(filter)+'">';SETTINGS_GROUPS.forEach(g=>{const rows=g.items.filter(x=>!q||x[1].toLocaleLowerCase("tr").includes(q));if(!rows.length)return;out+='<section class="settingsGroup"><h3>'+esc(g.title)+'</h3>';rows.forEach(x=>{out+='<button class="settingsRow" data-setting="'+x[0]+'"><span class="settingsGlyph">⚙</span><span class="settingsRowText"><b>'+esc(x[1])+'</b></span><span class="settingsChevron">›</span></button>'});out+='</section>'});out+='<button class="settingsAccountSwitch" id="settingsAccountSwitch" type="button">Hesap değiştir</button><button class="settingsLogout" id="settingsLogout">Çıkış yap</button>';out+='<section class="tikoraInlineSecurity"><h3>Güvenlik ve moderasyon</h3><label for="tikoraInlineBiometricToggle"><span><b>Parmak izi, yüz veya telefon kilidi</b><small>TIKORA tekrar açıldığında cihaz doğrulaması ister.</small></span><input id="tikoraInlineBiometricToggle" type="checkbox"></label><p id="tikoraInlineBiometricStatus" role="status"></p></section>';hub.innerHTML=out;$("settingsHubBack").onclick=()=>showScreen("profile");$("settingsSearch").oninput=e=>{const v=e.target.value;renderSettingsHub(v);$("settingsSearch").focus()};hub.querySelectorAll("[data-setting]").forEach(b=>b.onclick=async()=>{b.disabled=true;try{await openSettingsItem(b.dataset.setting)}catch(error){console.error("Ayar bölümü açılamadı:",error);toast("Bu ayar açılırken hata oluştu. Tekrar deneyebilirsin.");const active=document.querySelector(".settingsDetailDialog[open] .settingsDetailBody");if(active&&!active.childElementCount){const p=document.createElement("p");p.className="settingsInfo";p.textContent="Bu bölüm şu anda yüklenemedi. İnternet bağlantını kontrol edip tekrar dene.";active.appendChild(p)}}finally{b.disabled=false}});$("settingsAccountSwitch").onclick=openAccountSwitcher;$("settingsLogout").onclick=()=>$("logout")&&$("logout").click();const biometricToggle=$("tikoraInlineBiometricToggle"),biometricStatus=$("tikoraInlineBiometricStatus");if(biometricToggle){biometricToggle.checked=localStorage.getItem("tikora_biometric_login_v1")==="1";biometricToggle.onchange=async()=>{const desired=biometricToggle.checked;biometricToggle.disabled=true;biometricStatus.textContent=desired?"Cihaz doğrulaması bekleniyor…":"Ayar kapatılıyor…";try{const result=await setTikoraBiometricEnabled(desired);biometricStatus.textContent=result.message;}catch(error){biometricToggle.checked=localStorage.getItem("tikora_biometric_login_v1")==="1";biometricStatus.textContent=error?.message||"Cihaz doğrulaması ayarlanamadı.";}finally{biometricToggle.disabled=false;}};}}
 function settingsDialog(title){const d=document.createElement("dialog");d.className="settingsDetailDialog";d.innerHTML='<div class="settingsDetailHead"><button type="button" data-close>‹</button><b>'+esc(title)+'</b></div><div class="settingsDetailBody"></div>';document.body.appendChild(d);d.showModal();d.querySelector("[data-close]").onclick=()=>d.close();d.addEventListener("click",e=>{if(e.target===d)d.close()});d.addEventListener("close",()=>d.remove());return d}
 function settingsInfo(d,t){const p=document.createElement("p");p.className="settingsInfo";p.textContent=t;d.querySelector(".settingsDetailBody").appendChild(p)}
 function settingsToggle(d,key,label){const r=document.createElement("label");r.className="prefToggle";r.innerHTML='<span>'+esc(label)+'</span><input type="checkbox" '+(userPrefs[key]?"checked":"")+'>';r.querySelector("input").onchange=async e=>{userPrefs[key]=e.target.checked;if(key==="notifications_enabled"){const q=await client.from("user_settings").upsert({user_id:user.id,notifications_enabled:e.target.checked},{onConflict:"user_id"});if(q.error)safeErr(q.error)}await saveUserPrefs()};d.querySelector(".settingsDetailBody").appendChild(r)}
@@ -1733,26 +1736,34 @@ function openLiveScreen(opts={}){
  showScreen("live",opts);
 }
 async function loadLiveStreams(){
- const box=$("liveList"),status=$("liveStatus"),chatComposer=$("liveChatComposer"),chatFeed=$("liveChatFeed");
- if(box)box.innerHTML="";
- const inRoom=!!(window.tikoraLiveJoined&&tikoraLiveApi);
- if(chatComposer)chatComposer.hidden=!inRoom;
- if(chatFeed)chatFeed.hidden=!inRoom;
+ const box=$("liveList"),status=$("liveStatus");if(box){box.innerHTML="";box.hidden=true}
  if(!user){if(status){status.textContent="Canlı yayınları görmek ve yayın açmak için giriş yapmalısın.";status.hidden=false}return}
- if(status){status.hidden=false;status.textContent="Canlı yayınlar kontrol ediliyor…"}
- const own=await client.from("live_streams").select("id,title,stream_url,status,started_at,user_id").eq("status","live").order("started_at",{ascending:false}).limit(30);
+ if(status){status.textContent="";status.hidden=true}
+ // Eski/yarım kalmış oturum kayıtları canlı yayın gibi gösterilmesin.
+ // 3 saatten eski kayıtlar listeye alınmaz; aktif yayın başlatma akışı değişmez.
+ const liveCutoff=new Date(Date.now()-3*60*60*1000).toISOString();
+ const own=await client.from("live_streams").select("id,title,stream_url,status,started_at,user_id").eq("status","live").gte("started_at",liveCutoff).order("started_at",{ascending:false}).limit(30);
  if(own.error){if(status){status.textContent="Canlı yayın listesi alınamadı: "+own.error.message;status.hidden=false}return}
  const rows=own.data||[];
- const watchableRows=rows.filter(x=>x.user_id!==user.id);
+ const watchableRows=rows.filter(x=>x.user_id!==user.id&&x.id&&x.stream_url);
  const hostingOwnLive=!!(tikoraLiveRecord?.user_id===user.id&&tikoraLiveRecord?.status!=="ended");
- if(status){
-  status.hidden=false;
-  status.textContent=watchableRows.length?"Şu anda "+watchableRows.length+" canlı yayın var.":"Şu anda aktif canlı yayın yok.";
-  status.classList.toggle("liveStatusEmpty",!watchableRows.length);
+ if(!watchableRows.length){
+  if(status){status.textContent="";status.hidden=true}
+  if(box){box.innerHTML="";box.hidden=true}
+  return;
  }
+ const ids=[...new Set(watchableRows.map(x=>x.user_id).filter(Boolean))];
+ const profilesResult=ids.length?await client.from("profiles").select("id,username,display_name,avatar_url").in("id",ids):{data:[],error:null};
+ const profileById=new Map((profilesResult.data||[]).map(p=>[p.id,p]));
+ if(status){status.textContent="Şu anda "+watchableRows.length+" canlı yayın var.";status.hidden=false}
  if(box){
-  box.innerHTML=watchableRows.map(x=>'<div class="liveCard"><span>🔴 '+esc(x.title||"Canlı yayın")+'</span><button type="button" data-join-live="'+esc(x.id)+'">Katıl</button></div>').join("");
-  box.hidden=hostingOwnLive&&!watchableRows.length;
+  box.innerHTML=watchableRows.map(x=>{
+   const host=profileById.get(x.user_id);
+   const hostName=host?.display_name||host?.username||"Yayıncı";
+   const title=x.title||"Canlı yayın";
+   return '<div class="liveCard"><span>🔴 '+esc(hostName)+' · '+esc(title)+'</span><button type="button" data-join-live="'+esc(x.id)+'">Katıl</button></div>';
+  }).join("");
+  box.hidden=false;
  }
 }
 async function notifyLiveFollowers(live){
