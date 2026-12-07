@@ -776,8 +776,8 @@ async function loadInbox(force=false){
    const rows=rawRows.filter(m=>{const peer=m.sender_id===requestUserId?m.receiver_id:m.sender_id;return !hiddenIds.has(m.id)&&(!cleared[peer]||new Date(m.created_at)>new Date(cleared[peer]))});
    const ids=[...new Set(rows.map(m=>m.sender_id===requestUserId?m.receiver_id:m.sender_id))];
    if(!ids.length){box.innerHTML="";}
-   const {data:people,error:peopleError}=await client.from("profiles").select("id,username,avatar_url").in("id",ids);
-   if(peopleError)throw peopleError;
+   const peopleResult=ids.length?await client.from("profiles").select("id,username,avatar_url").in("id",ids):{data:[],error:null};
+   const {data:people,error:peopleError}=peopleResult;if(peopleError)throw peopleError;
    const peopleById=Object.fromEntries((people||[]).map(p=>[p.id,p])),latest={};
    rows.forEach(m=>{const id=m.sender_id===requestUserId?m.receiver_id:m.sender_id;if(!latest[id])latest[id]=m});
    box.innerHTML=Object.entries(latest).map(([id,m])=>{const p=peopleById[id]||{},name=p.username||"kullanici",av=p.avatar_url?`<img class="dmAvatar" loading="lazy" decoding="async" src="${esc(p.avatar_url)}">`:`<span class="dmAvatar dmInitial">${esc(name[0]?.toUpperCase()||"?")}</span>`;return `<button type="button" class="dmThread" data-peer="${id}">${av}<span class="dmThreadText"><b>@${esc(name)} ${founderBadge(id)}</b><small>${esc(m.body||"Medya")}</small></span><time>${new Date(m.created_at).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"})}</time></button>`}).join("");
