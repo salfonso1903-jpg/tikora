@@ -33,40 +33,38 @@ alter table public.tikora_groups enable row level security;
 alter table public.tikora_group_members enable row level security;
 alter table public.tikora_group_messages enable row level security;
 
+create or replace function public.tikora_is_group_member(p_group_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select exists (
+    select 1 from public.tikora_group_members gm
+    where gm.group_id=p_group_id and gm.user_id=auth.uid()
+  );
+$$;
+
+revoke all on function public.tikora_is_group_member(uuid) from public;
+grant execute on function public.tikora_is_group_member(uuid) to authenticated;
+
 drop policy if exists "group members can view groups" on public.tikora_groups;
 create policy "group members can view groups" on public.tikora_groups
-  for select to authenticated
-  using (exists (
-    select 1 from public.tikora_group_members gm
-    where gm.group_id = id and gm.user_id = auth.uid()
-  ));
+  for select to authenticated using (public.tikora_is_group_member(id));
 
 drop policy if exists "members can view group membership" on public.tikora_group_members;
 create policy "members can view group membership" on public.tikora_group_members
-  for select to authenticated
-  using (exists (
-    select 1 from public.tikora_group_members mine
-    where mine.group_id = tikora_group_members.group_id and mine.user_id = auth.uid()
-  ));
+  for select to authenticated using (public.tikora_is_group_member(group_id));
 
 drop policy if exists "group members can read messages" on public.tikora_group_messages;
 create policy "group members can read messages" on public.tikora_group_messages
-  for select to authenticated
-  using (exists (
-    select 1 from public.tikora_group_members gm
-    where gm.group_id = tikora_group_messages.group_id and gm.user_id = auth.uid()
-  ));
+  for select to authenticated using (public.tikora_is_group_member(group_id));
 
 drop policy if exists "members can send group messages as themselves" on public.tikora_group_messages;
 create policy "members can send group messages as themselves" on public.tikora_group_messages
   for insert to authenticated
-  with check (
-    sender_id = auth.uid()
-    and exists (
-      select 1 from public.tikora_group_members gm
-      where gm.group_id = tikora_group_messages.group_id and gm.user_id = auth.uid()
-    )
-  );
+  with check (sender_id=auth.uid() and public.tikora_is_group_member(group_id));
 
 create or replace function public.tikora_create_group(p_name text, p_member_ids uuid[])
 returns uuid
