@@ -1,0 +1,1 @@
+-- Group chat schema is applied by migration 20261207190000_tikora_group_chats.
