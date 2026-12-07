@@ -46,7 +46,7 @@ create policy "members can view group membership" on public.tikora_group_members
   for select to authenticated
   using (exists (
     select 1 from public.tikora_group_members mine
-    where mine.group_id = group_id and mine.user_id = auth.uid()
+    where mine.group_id = tikora_group_members.group_id and mine.user_id = auth.uid()
   ));
 
 drop policy if exists "group members can read messages" on public.tikora_group_messages;
