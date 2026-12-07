@@ -666,7 +666,7 @@ async function loadInbox(force=false){
    client.from("messages").select("id,sender_id,receiver_id,body,created_at").or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`).order("created_at",{ascending:false}).limit(150),
    client.from("message_hidden_for_user").select("message_id").eq("user_id",user.id),
    client.from("conversation_clears").select("peer_id,cleared_at").eq("user_id",user.id),
-   client.from("tikora_group_members").select("group_id,role").eq("user_id",user.id)
+   client.from("tikora_chat_group_members").select("group_id,role").eq("user_id",user.id)
   ]);
   if(directResult.error){box.innerHTML=`<p class="empty">Mesajlar yüklenemedi: ${esc(directResult.error.message)}</p>`;return}
   if(hiddenResult.error||clearResult.error){box.innerHTML="<p class='empty'>Mesaj görünürlük bilgileri yüklenemedi.</p>";return}
@@ -692,8 +692,8 @@ async function loadInbox(force=false){
   // Group conversations are loaded after the direct inbox is already visible.
   void (async()=>{
    const [groupsResult,groupMessagesResult]=await Promise.all([
-    client.from("tikora_groups").select("id,name,avatar_url,created_at,updated_at").in("id",groupIds),
-    client.from("tikora_group_messages").select("id,group_id,sender_id,body,created_at").in("group_id",groupIds).order("created_at",{ascending:false}).limit(300)
+    client.from("tikora_chat_groups").select("id,name,avatar_url,created_at,updated_at").in("id",groupIds),
+    client.from("tikora_chat_group_messages").select("id,group_id,sender_id,body,created_at").in("group_id",groupIds).order("created_at",{ascending:false}).limit(300)
    ]);
    if(groupsResult.error||groupMessagesResult.error){console.warn("Grup sohbetleri alınamadı:",groupsResult.error||groupMessagesResult.error);return}
    const groups=groupsResult.data||[],latestGroup={};
@@ -750,7 +750,7 @@ async function createDmGroup(){
  if(button)button.disabled=true;
  if(status)status.textContent="Grup oluşturuluyor…";
  try{
-  const {data,error}=await client.rpc("tikora_create_group",{p_name:name,p_member_ids:Array.from(dmSelectedMembers)});
+  const {data,error}=await client.rpc("tikora_create_chat_group",{p_name:name,p_member_ids:Array.from(dmSelectedMembers)});
   if(error)throw error;
   if(!data)throw new Error("Grup oluşturuldu ancak grup kimliği alınamadı.");
   panelCloseDmComposer();if($("dmUserSearch"))$("dmUserSearch").value="";if($("dmUserResults"))$("dmUserResults").innerHTML="";
@@ -771,9 +771,9 @@ async function openGroupChat(groupId){
  const box=$("chatArea");if(!box)return;
  box.innerHTML='<p class="empty">Grup sohbeti yükleniyor…</p>';
  const [groupResult,membersResult,messagesResult]=await Promise.all([
-  client.from("tikora_groups").select("id,name,avatar_url,created_by").eq("id",groupId).maybeSingle(),
-  client.from("tikora_group_members").select("user_id,role").eq("group_id",groupId),
-  client.from("tikora_group_messages").select("id,group_id,sender_id,body,created_at").eq("group_id",groupId).order("created_at",{ascending:true}).limit(200)
+  client.from("tikora_chat_groups").select("id,name,avatar_url,created_by").eq("id",groupId).maybeSingle(),
+  client.from("tikora_chat_group_members").select("user_id,role").eq("group_id",groupId),
+  client.from("tikora_chat_group_messages").select("id,group_id,sender_id,body,created_at").eq("group_id",groupId).order("created_at",{ascending:true}).limit(200)
  ]);
  if(groupResult.error||membersResult.error||messagesResult.error){
   box.innerHTML='<p class="empty">Grup sohbeti açılamadı. Supabase grup sohbeti güncellemesinin uygulanmış olduğunu kontrol et.</p>';
@@ -786,7 +786,7 @@ async function openGroupChat(groupId){
  const names=members.map(m=>people[m.user_id]?.username||"TIKORA üyesi");
  const isAdmin=members.some(m=>m.user_id===user.id&&m.role==="admin");
  const avatar=group.avatar_url?`<img class="dmAvatar" src="${esc(group.avatar_url)}" alt="">`:'<span class="dmAvatar dmGroupAvatar">👥</span>';
- const actions=isAdmin?'<button id="renameDmGroup" type="button">Grubu düzenle</button><button id="addDmGroupMembers" type="button">Üye ekle</button>':"";
+ const actions="";
  box.innerHTML=`<div class="chatHead dmChatHead dmGroupHead"><button id="backInbox" type="button" aria-label="Mesajlara dön">‹</button>${avatar}<div><b>${esc(group.name)}</b><small>${members.length} üye · ${esc(names.slice(0,4).join(", "))}${names.length>4?" ve diğerleri":""}</small><div class="dmGroupActions">${actions}</div></div></div><div id="chatHistory" class="dmChatHistory">${(messagesResult.data||[]).map(renderGroupMessage).join("")||"<p class='empty'>Grup oluşturuldu. İlk mesajı sen gönder!</p>"}</div><div class="chatComposer dmComposer"><button id="attachChat" type="button" aria-label="Fotoğraf veya video ekle">＋</button><input id="chatFile" type="file" accept="image/*,video/*" hidden><button id="recordVoice" type="button" aria-label="Sesli mesaj kaydet">🎙</button><textarea id="chatText" placeholder="Gruba mesaj gönder..." rows="1"></textarea><button id="sendChat" type="button" aria-label="Gönder">➤</button></div>`;
  $("backInbox").onclick=()=>{activeGroupId=null;box.innerHTML="";loadInbox(true)};
  $("sendChat").onclick=sendGroupChat;
@@ -794,10 +794,7 @@ async function openGroupChat(groupId){
  $("attachChat").onclick=()=>$("chatFile").click();
  $("chatFile").onchange=sendChatMedia;
  $("recordVoice").onclick=recordVoiceMessage;
- if(isAdmin){
-  $("renameDmGroup").onclick=async()=>{const next=prompt("Yeni grup adı:",group.name);if(!next?.trim())return;const {error}=await client.rpc("tikora_rename_group",{p_group_id:groupId,p_name:next.trim()});if(error){safeErr(error);return}await openGroupChat(groupId);loadInbox(true)};
-  $("addDmGroupMembers").onclick=()=>addDmGroupMembers(groupId);
- }
+
  startGroupRealtime(groupId);
  const hist=$("chatHistory");if(hist)hist.scrollTop=hist.scrollHeight;
 }
@@ -821,10 +818,10 @@ async function sendGroupChat(){
  if(btn)btn.dataset.sending="1";
  const row=document.createElement("div");row.className="dmMessageRow outgoing";row.innerHTML=`<p class="bubble mine">${esc(body)}</p><time>Gönderiliyor…</time>`;history.appendChild(row);history.scrollTop=history.scrollHeight;input.value="";
  try{
-  const {error}=await client.from("tikora_group_messages").insert({group_id:groupId,sender_id:user.id,body});
+  const {error}=await client.from("tikora_chat_group_messages").insert({group_id:groupId,sender_id:user.id,body});
   if(error)throw error;
   const time=row.querySelector("time");if(time)time.textContent=new Date().toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});
-  const {data:members}=await client.from("tikora_group_members").select("user_id").eq("group_id",groupId);
+  const {data:members}=await client.from("tikora_chat_group_members").select("user_id").eq("group_id",groupId);
   const recipients=(members||[]).filter(m=>m.user_id!==user.id).map(m=>({user_id:m.user_id,actor_id:user.id,type:"message",reference_id:groupId}));
   if(recipients.length){const notify=await client.from("notifications").insert(recipients);if(notify.error)console.warn("Grup mesajı bildirimleri gönderilemedi:",notify.error.message)}
  }catch(error){row.remove();input.value=body;safeErr(error)}
@@ -833,7 +830,7 @@ async function sendGroupChat(){
 function startGroupRealtime(groupId){
  if(window.tikoraChatChannel){client.removeChannel(window.tikoraChatChannel);window.tikoraChatChannel=null}
  window.tikoraChatChannel=client.channel("group-"+groupId)
- .on("postgres_changes",{event:"INSERT",schema:"public",table:"tikora_group_messages",filter:`group_id=eq.${groupId}`},payload=>{
+ .on("postgres_changes",{event:"INSERT",schema:"public",table:"tikora_chat_group_messages",filter:`group_id=eq.${groupId}`},payload=>{
   if(activeGroupId!==groupId||!$("chatHistory")||payload.new.sender_id===user.id)return;
   const row=document.createElement("div");row.innerHTML=renderGroupMessage(payload.new);const item=row.firstElementChild;
   $("chatHistory").appendChild(item);$("chatHistory").scrollTop=$("chatHistory").scrollHeight;
@@ -897,9 +894,9 @@ async function uploadChatMedia(file,type){
  const body=`[TIKORA_MEDIA:${type}]${url}`;
  if(activeGroupId){
   const groupId=activeGroupId;
-  const {error}=await client.from("tikora_group_messages").insert({group_id:groupId,sender_id:user.id,body});
+  const {error}=await client.from("tikora_chat_group_messages").insert({group_id:groupId,sender_id:user.id,body});
   if(error){safeErr(error);return}
-  const {data:members}=await client.from("tikora_group_members").select("user_id").eq("group_id",groupId);
+  const {data:members}=await client.from("tikora_chat_group_members").select("user_id").eq("group_id",groupId);
   const recipients=(members||[]).filter(m=>m.user_id!==user.id).map(m=>({user_id:m.user_id,actor_id:user.id,type:"message",reference_id:groupId}));
   if(recipients.length)await client.from("notifications").insert(recipients);
   const hist=$("chatHistory");if(hist){const row=document.createElement("div");row.innerHTML=renderGroupMessage({sender_id:user.id,body,created_at:new Date().toISOString()});hist.appendChild(row.firstElementChild);hist.scrollTop=hist.scrollHeight}
