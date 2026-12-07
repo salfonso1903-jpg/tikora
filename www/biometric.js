@@ -110,7 +110,7 @@ export async function openTikoraSecuritySettings() {
   settingsOpen = true;
   const dialog = document.createElement("dialog");
   dialog.className = "settingsDetailDialog";
-  dialog.innerHTML = '<div class="settingsDetailHead"><button type="button" data-close>‹</button><b>Giriş ve güvenlik</b></div><div class="settingsDetailBody"><p class="settingsInfo">Parmak izi bu telefondaki gerçek Android biyometrik doğrulamasını kullanır. Şifren Supabase hesabında kalır; TIKORA şifreni cihazda saklamaz.</p><label class="prefToggle"><span>Parmak izi / yüz tanıma ile giriş</span><input id="tikoraBiometricToggle" type="checkbox"></label><label class="prefToggle"><span>Şifreyle giriş (yedek yöntem)</span><input id="tikoraPasswordToggle" type="checkbox"></label><p id="tikoraSecurityStatus" class="settingsInfo" role="status"></p></div>';
+  dialog.innerHTML = '<div class="settingsDetailHead"><button type="button" data-close>‹</button><b>Giriş ve güvenlik</b></div><div class="settingsDetailBody"><p class="settingsInfo">Parmak izi veya yüz tanıma, telefonunun yerel Android biyometrik doğrulamasını kullanır. Şifren Supabase hesabında kalır; TIKORA şifreni cihazda saklamaz.</p><label class="prefToggle"><span>Parmak izi / yüz tanıma ile giriş</span><input id="tikoraBiometricToggle" type="checkbox"></label><label class="prefToggle"><span>Şifreyle giriş (yedek yöntem)</span><input id="tikoraPasswordToggle" type="checkbox"></label><p id="tikoraSecurityStatus" class="settingsInfo" role="status"></p></div>';
   document.body.appendChild(dialog);
   const body = dialog.querySelector(".settingsDetailBody");
   const biometric = dialog.querySelector("#tikoraBiometricToggle");
