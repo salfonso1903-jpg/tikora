@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#071b14">
 <title>TIKORA</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="advertising.css">
 <script src="config.js"></script>
 </head>
 <body class="signed-out">
@@ -99,6 +100,7 @@
 <button id="blockedBtn">Engellediklerim</button>
 <button id="ordersPaymentsBtn" type="button">Siparişler ve ödemeler</button>
 <button id="subscriptionsBtn" type="button">Abonelikler</button>
+<button id="advertiserPanelBtn" type="button">Reklam ve tanıtım paneli</button>
 </div>
 </section>
 
@@ -135,6 +137,7 @@
 <div id="settingsLegacy" hidden><input id="privateAccount" type="checkbox"><input id="allowMessages" type="checkbox" checked><input id="notificationsEnabled" type="checkbox" checked><button id="saveSettings" type="button">Kaydet</button><button id="settingsBack" type="button">Geri</button><div id="settingsStatus"></div></div>
 </section>
 
+<section id="advertising" class="screen adPanel" hidden><div class="billingHeader"><button type="button" data-ad-back>‹ Geri</button><h2>TIKORA Reklam Merkezi</h2></div><div id="adDashboard"></div><form id="adCampaignForm" class="adForm" hidden><h3>Yeni kampanya</h3><label>Kampanya adı<input name="name" required minlength="2" maxlength="100"></label><label>Hedef<select name="objective"><option value="awareness">Bilinirlik</option><option value="traffic">Web sitesi trafiği</option><option value="engagement">Etkileşim</option></select></label><div class="adChecks"><label><input type="checkbox" name="placement" value="feed" checked> Akış</label><label><input type="checkbox" name="placement" value="reels"> Reels</label></div><label>Medya bağlantısı<input name="media_url" type="url" required placeholder="https://…"></label><label>Hedef bağlantısı<input name="destination_url" type="url" required placeholder="https://…"></label><label>Başlık<input name="headline" required maxlength="80"></label><label>Açıklama<textarea name="body" maxlength="500"></textarea></label><label>Günlük bütçe (TL)<input name="daily_budget" type="number" min="10" step=".01" required></label><label>Toplam bütçe (TL)<input name="total_budget" type="number" min="10" step=".01" required></label><label>Başlangıç<input name="starts_at" type="datetime-local" required></label><label>Bitiş<input name="ends_at" type="datetime-local" required></label><button type="submit">Taslak kampanya oluştur</button></form><p id="adStatus" class="adStatus" role="status"></p><p class="billingFinePrint">Reklamlar yönetici onayı ve ödeme altyapısı tamamlanmadan yayınlanmaz.</p></section>
 <section id="live" class="screen" hidden>
  <div class="liveHeader"><button type="button" id="liveBackBtn" class="secondary">‹ Geri</button><h2>🔴 TIKORA Canlı</h2></div>
  <div id="liveStatus" class="liveStatus">Canlı yayınlar yükleniyor…</div>
