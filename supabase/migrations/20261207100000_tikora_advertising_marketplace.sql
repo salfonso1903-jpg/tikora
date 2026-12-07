@@ -82,3 +82,20 @@ grant insert, update on public.ad_campaigns to authenticated;
 comment on table public.advertiser_accounts is 'TIKORA advertiser business accounts; activation is admin-controlled.';
 comment on table public.ad_campaigns is 'TIKORA self-serve sponsored campaigns; delivery requires approval and verified billing.';
 comment on table public.ad_events is 'Server-written immutable campaign events for advertiser analytics.';
+
+-- Moderation access is granted only through trusted Supabase app_metadata.
+drop policy if exists "ad admin read advertisers" on public.advertiser_accounts;
+create policy "ad admin read advertisers" on public.advertiser_accounts for select to authenticated
+using ((select coalesce(auth.jwt()->'app_metadata'->>'role','')) = 'admin');
+drop policy if exists "ad admin moderate advertisers" on public.advertiser_accounts;
+create policy "ad admin moderate advertisers" on public.advertiser_accounts for update to authenticated
+using ((select coalesce(auth.jwt()->'app_metadata'->>'role','')) = 'admin')
+with check ((select coalesce(auth.jwt()->'app_metadata'->>'role','')) = 'admin');
+
+drop policy if exists "ad admin read campaigns" on public.ad_campaigns;
+create policy "ad admin read campaigns" on public.ad_campaigns for select to authenticated
+using ((select coalesce(auth.jwt()->'app_metadata'->>'role','')) = 'admin');
+drop policy if exists "ad admin moderate campaigns" on public.ad_campaigns;
+create policy "ad admin moderate campaigns" on public.ad_campaigns for update to authenticated
+using ((select coalesce(auth.jwt()->'app_metadata'->>'role','')) = 'admin')
+with check ((select coalesce(auth.jwt()->'app_metadata'->>'role','')) = 'admin');
