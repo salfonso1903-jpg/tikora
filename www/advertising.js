@@ -2,9 +2,9 @@ const $ = id => document.getElementById(id);
 const money = n => new Intl.NumberFormat("tr-TR",{style:"currency",currency:"TRY",maximumFractionDigits:2}).format(Number(n||0));
 const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 export function initTikoraAdvertising(client,{getUser,navigate}={}){
- const btn=$("advertiserPanelBtn"), screen=$("advertising");
- if(!btn||!screen)return;
- btn.addEventListener("click",()=>{navigate?.("advertising");load();});
+ const screen=$("advertising");
+ if(!screen)return;
+ document.addEventListener("tikora-open-advertising",()=>load());
  screen.addEventListener("click",async e=>{
   const action=e.target.closest("[data-ad-action]"); if(!action)return;
   const id=action.dataset.id, op=action.dataset.adAction, table=action.dataset.table||"ad_campaigns";
