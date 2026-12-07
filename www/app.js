@@ -278,6 +278,8 @@ async function afterAuth(){
   // Warm the next common destinations only while the user remains on Home.
   runWhenIdle(()=>{if(window.tikoraCurrentScreen==="home")loadProfile().catch(e=>console.warn("Profil ön yüklemesi başarısız:",e))},4200);
   runWhenIdle(()=>{if(window.tikoraCurrentScreen==="home")loadInbox().catch(e=>console.warn("Mesaj kutusu ön yüklemesi başarısız:",e))},5600);
+  runWhenIdle(()=>{if(window.tikoraCurrentScreen==="home")loadVideos().catch(e=>console.warn("Reels ön yüklemesi başarısız:",e))},7600);
+  runWhenIdle(()=>{if(window.tikoraCurrentScreen==="home")loadNotifications().catch(e=>console.warn("Bildirim ön yüklemesi başarısız:",e))},9200);
  runWhenIdle(()=>client.from("profiles").select("*").eq("id",signedInUser.id).maybeSingle().then(async({data,error})=>{
   if(user?.id!==signedInUser.id||error)return;
   if(data){profile=data;renderTopIdentity(data.username||fallbackName,!!data.is_private);updateLaunchPlanUI(data);refreshLaunchCampaign();return}
