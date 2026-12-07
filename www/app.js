@@ -838,7 +838,31 @@ async function openChat(id){if(!user||!id||id===user.id)return;activeGroupId=nul
 function renderChatMessage(m){const out=m.sender_id===user.id,unsent=m.body==='Bu mesaj gönderimden geri alındı.';let html='<div class="dmMessageRow '+(out?'outgoing':'incoming')+'" data-message-id="'+m.id+'"><p class="bubble '+(out?'mine':'theirs')+'">'+(unsent?esc(m.body):chatBodyHtml(m.body))+'</p><time>'+new Date(m.created_at).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})+'</time><div class="dmMessageActions"><button type="button" data-message-action="hide" data-message-id="'+m.id+'">Kendim için sil</button>'+(out&&!unsent?'<button type="button" data-message-action="unsend" data-message-id="'+m.id+'">Herkesten geri al</button>':'')+'</div></div>';return html}
 async function chatMessageAction(action,id){if(action==='unsend'&&!confirm('Mesaj iki taraftan geri alınacak. Emin misin?'))return;const {error}=await client.rpc(action==='hide'?'tikora_delete_message_for_me':'tikora_unsend_message',{p_message_id:id});if(error){toast(error.message);return}if(activePeer)await openChat(activePeer);loadInbox(true)}
 async function clearChatForMe(){if(!activePeer||!confirm('Sohbet yalnızca senin tarafından temizlenecek. Devam edilsin mi?'))return;const {error}=await client.rpc('tikora_clear_chat_for_me',{p_peer_id:activePeer});if(error){toast(error.message);return}await openChat(activePeer);loadInbox(true)}
-async function uploadChatMedia(file,type){if(!file||!activePeer||!user)return;if(!(await canMessagePeer(activePeer)))return;if(file.size>50*1024*1024){toast("Dosya en fazla 50 MB olabilir");return}const ext=(file.name?.split(".").pop()|| (type==="audio"?"webm":type)).toLowerCase();const path=`messages/${user.id}/${Date.now()}.${ext}`;const up=await client.storage.from("media").upload(path,file,{upsert:false});if(up.error){safeErr(up.error);return}const url=client.storage.from("media").getPublicUrl(path).data.publicUrl;const {error}=await client.from("messages").insert({sender_id:user.id,receiver_id:activePeer,body:`[TIKORA_MEDIA:${type}]${url}`});if(error){safeErr(error);return}await client.from("notifications").insert({user_id:activePeer,actor_id:user.id,type:"message",reference_id:user.id});await openChat(activePeer)}
+async function uploadChatMedia(file,type){
+ if(!file||(!activePeer&&!activeGroupId)||!user)return;
+ if(activePeer&&!(await canMessagePeer(activePeer)))return;
+ if(file.size>50*1024*1024){toast("Dosya en fazla 50 MB olabilir");return}
+ const ext=(file.name?.split(".").pop()||(type==="audio"?"webm":type)).toLowerCase();
+ const path=`messages/${user.id}/${Date.now()}.${ext}`;
+ const up=await client.storage.from("media").upload(path,file,{upsert:false});
+ if(up.error){safeErr(up.error);return}
+ const url=client.storage.from("media").getPublicUrl(path).data.publicUrl;
+ const body=`[TIKORA_MEDIA:${type}]${url}`;
+ if(activeGroupId){
+  const groupId=activeGroupId;
+  const {error}=await client.from("tikora_group_messages").insert({group_id:groupId,sender_id:user.id,body});
+  if(error){safeErr(error);return}
+  const {data:members}=await client.from("tikora_group_members").select("user_id").eq("group_id",groupId);
+  const recipients=(members||[]).filter(m=>m.user_id!==user.id).map(m=>({user_id:m.user_id,actor_id:user.id,type:"message",reference_id:groupId}));
+  if(recipients.length)await client.from("notifications").insert(recipients);
+  const hist=$("chatHistory");if(hist){const row=document.createElement("div");row.innerHTML=renderGroupMessage({sender_id:user.id,body,created_at:new Date().toISOString()});hist.appendChild(row.firstElementChild);hist.scrollTop=hist.scrollHeight}
+ }else{
+  const {error}=await client.from("messages").insert({sender_id:user.id,receiver_id:activePeer,body});
+  if(error){safeErr(error);return}
+  await client.from("notifications").insert({user_id:activePeer,actor_id:user.id,type:"message",reference_id:user.id});
+  await openChat(activePeer);
+ }
+}
 async function sendChatMedia(){const input=$("chatFile"),file=input?.files?.[0];if(!file)return;await uploadChatMedia(file,file.type.startsWith("video")?"video":"image");input.value=""}
 async function recordVoiceMessage(){if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast("Bu cihazda ses kaydı desteklenmiyor");return}const btn=$("recordVoice");try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});const recorder=new MediaRecorder(stream);const chunks=[];recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};recorder.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());const blob=new Blob(chunks,{type:recorder.mimeType||"audio/webm"});await uploadChatMedia(new File([blob],`voice-${Date.now()}.webm`,{type:blob.type}),"audio");btn.textContent="🎙"};recorder.start();btn.textContent="■";btn.onclick=()=>recorder.stop();toast("Ses kaydediliyor. Bitirmek için ■ tuşuna bas.")}catch(e){toast("Mikrofon izni verilmedi veya kayıt başlatılamadı")}}
 async function sendChat(){const input=$("chatText"),body=input?.value.trim(),peer=activePeer;if(!body||!peer||!user)return;if(!(await canMessagePeer(peer)))return;const history=$("chatHistory"),btn=$("sendChat");if(!history||btn?.dataset.sending==="1")return;if(btn)btn.dataset.sending="1";const row=document.createElement("div");row.className="dmMessageRow outgoing";row.innerHTML=`<p class="bubble mine">${esc(body)}</p><time>Gönderiliyor…</time>`;history.appendChild(row);history.scrollTop=history.scrollHeight;input.value="";try{const {error}=await client.from("messages").insert({sender_id:user.id,receiver_id:peer,body});if(error)throw error;const time=row.querySelector("time");if(time)time.textContent=new Date().toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});client.from("notifications").insert({user_id:peer,actor_id:user.id,type:"message",reference_id:user.id}).then(x=>{if(x.error)console.warn("Mesaj bildirimi kaydedilemedi:",x.error.message)});refreshNotificationCount()}catch(e){row.remove();input.value=body;safeErr(e)}finally{if(btn)delete btn.dataset.sending}}
