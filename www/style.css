@@ -2191,3 +2191,36 @@ body:not(.signed-out) #toast{background:#172236!important;color:#fff!important}
 #live.tikoraLiveHub .liveRoom{background:#090f1b!important}
 body.tikora-live-mode #live.tikoraLiveHub{background:#090f1b!important}
 @media(max-width:380px){#liveActions .liveTypeChoices{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Fix live confirmation contrast and cancel navigation overlay appearance. */
+body:not(.signed-out) dialog.liveStartConfirmDialog{
+ display:block!important;position:fixed!important;inset:0!important;
+ width:min(92vw,390px)!important;max-width:390px!important;height:max-content!important;
+ max-height:calc(100dvh - 40px)!important;margin:auto!important;padding:0!important;
+ overflow:auto!important;border:1px solid #e5d8f1!important;border-radius:22px!important;
+ background:#fff!important;color:#21163e!important;box-shadow:0 18px 50px #0008!important;
+}
+body:not(.signed-out) dialog.liveStartConfirmDialog::backdrop{background:rgba(5,8,18,.78)!important}
+body:not(.signed-out) dialog.liveStartConfirmDialog .liveStartConfirm{
+ padding:24px 20px 20px!important;background:#fff!important;color:#21163e!important;text-align:center!important
+}
+body:not(.signed-out) dialog.liveStartConfirmDialog .liveConfirmIcon{color:#f02b66!important;font-size:38px!important}
+body:not(.signed-out) dialog.liveStartConfirmDialog h2{
+ display:block!important;color:#21163e!important;-webkit-text-fill-color:#21163e!important;
+ font-size:21px!important;font-weight:800!important;opacity:1!important
+}
+body:not(.signed-out) dialog.liveStartConfirmDialog p{
+ display:block!important;color:#625a70!important;-webkit-text-fill-color:#625a70!important;
+ font-size:14px!important;opacity:1!important
+}
+body:not(.signed-out) dialog.liveStartConfirmDialog .liveConfirmActions{display:flex!important;gap:10px!important}
+body:not(.signed-out) dialog.liveStartConfirmDialog .liveConfirmActions button{
+ flex:1!important;min-height:50px!important;border:0!important;border-radius:13px!important;
+ font-size:15px!important;font-weight:800!important;opacity:1!important
+}
+body:not(.signed-out) dialog.liveStartConfirmDialog #cancelStoryLive{
+ background:#ece7f4!important;color:#38264e!important;-webkit-text-fill-color:#38264e!important
+}
+body:not(.signed-out) dialog.liveStartConfirmDialog #confirmStoryLive{
+ background:linear-gradient(105deg,#f313a6,#d0009b)!important;color:#fff!important;-webkit-text-fill-color:#fff!important
+}
