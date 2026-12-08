@@ -993,6 +993,7 @@ function handleTikoraStoryLiveTap(event){
  setTimeout(unlock,1800);
  if(tikoraLiveStarting){toast("Canlı yayın zaten hazırlanıyor.");return}
  const returnScreen=window.tikoraCurrentScreen||"home";
+ window.tikoraLiveReturnScreen=returnScreen;
  // Android WebView may emit a back/popstate event when the native story picker closes.
  // Pin navigation to Live before closing it so that event cannot send the user Home.
  window.tikoraStoryLiveTransition=true;
@@ -1886,6 +1887,8 @@ function ensureTikoraLiveDom(){
 let tikoraLiveStarting=false;
 function prepareTikoraLiveScreen(){
  const liveDom=ensureTikoraLiveDom();
+ const backButton=document.getElementById("liveBackBtn");
+ if(backButton)backButton.onclick=()=>{const target=window.tikoraLiveReturnScreen||"home";showScreen(target);document.body.classList.remove("tikora-live-mode")};
  if(window.tikoraCurrentScreen!=="live")showScreen("live");
  liveDom.room.hidden=true;liveDom.room.innerHTML="";
  liveDom.chatComposer.hidden=true;liveDom.chatFeed.hidden=true;
@@ -1974,7 +1977,7 @@ async function startTikoraLive(){
   if(failedLiveNav){failedLiveNav.hidden=false;failedLiveNav.style.setProperty("display","flex","important");}
   if(status){status.hidden=false;status.textContent="Yayın başlatılamadı: "+(e?.message||"Kamera, mikrofon veya bağlantı hatası");}
   toast("Canlı yayın açılamadı: "+(e?.message||"Bilinmeyen hata"));
-  if(actions)actions.innerHTML='';
+  if(actions){prepareTikoraLiveScreen();if(status){status.hidden=false;status.textContent="Yayın başlatılamadı: "+(e?.message||"Kamera, mikrofon veya bağlantı hatası");}}
  }finally{
   tikoraLiveStarting=false;
   const currentBtn=$("liveStartBtn");if(currentBtn)currentBtn.disabled=false;
