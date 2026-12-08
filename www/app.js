@@ -987,6 +987,7 @@ function handleTikoraStoryLiveTap(event){
  const unlock=()=>{button.dataset.liveTapBusy="0";button.disabled=false};
  setTimeout(unlock,1800);
  if(tikoraLiveStarting){toast("Canlı yayın zaten hazırlanıyor.");return}
+ const returnScreen=window.tikoraCurrentScreen||"home";
  // Android WebView may emit a back/popstate event when the native story picker closes.
  // Pin navigation to Live before closing it so that event cannot send the user Home.
  window.tikoraStoryLiveTransition=true;
@@ -1002,7 +1003,20 @@ function handleTikoraStoryLiveTap(event){
  confirmDialog.innerHTML='<div class="liveStartConfirm"><div class="liveConfirmIcon">🔴</div><h2>Canlı yayını başlat?</h2><p>Yayına geçmeden önce kamera ve mikrofonunun hazır olduğundan emin ol.</p><div class="liveConfirmActions"><button type="button" id="cancelStoryLive">Vazgeç</button><button type="button" id="confirmStoryLive">Canlı yayına başla</button></div></div>';
  document.body.appendChild(confirmDialog);
  confirmDialog.showModal();
- const closeConfirm=()=>{if(confirmDialog.open)confirmDialog.close();confirmDialog.remove();window.tikoraLiveNavigationPending=false;window.tikoraStoryLiveTransition=false;window.tikoraLiveTransitionGuardUntil=0};
+ const closeConfirm=()=>{
+  if(confirmDialog.open)confirmDialog.close();
+  confirmDialog.remove();
+  window.tikoraLiveNavigationPending=false;
+  window.tikoraStoryLiveTransition=false;
+  window.tikoraLiveTransitionGuardUntil=0;
+  clearTimeout(window.tikoraLiveNavigationTimer);
+  // Cancel must restore the exact screen that opened the story picker.
+  try{showScreen(document.getElementById(returnScreen)?returnScreen:"home",{fromPop:true})}catch(error){console.warn("Canlı yayın iptalinden sonra ekran geri yüklenemedi:",error);showScreen("home",{fromPop:true})}
+  const app=document.getElementById("app"),nav=document.getElementById("nav");
+  if(app){app.hidden=false;app.style.display="block"}
+  if(nav){nav.hidden=false;nav.style.setProperty("display","flex","important")}
+  document.body.classList.remove("tikora-live-mode");
+ };
  confirmDialog.querySelector("#cancelStoryLive").onclick=closeConfirm;
  confirmDialog.querySelector("#confirmStoryLive").onclick=()=>{if(confirmDialog.open)confirmDialog.close();confirmDialog.remove();void startTikoraLive()};
  confirmDialog.addEventListener("click",event=>{if(event.target===confirmDialog)closeConfirm()});
