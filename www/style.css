@@ -2084,3 +2084,9 @@ body.screen-home main .stories{display:flex!important}
  #messages .dmHeaderActions{gap:10px!important}
  #messages .dmHeaderActions button{width:36px!important;height:36px!important;min-width:36px!important}
 }
+
+/* Three visible Direct controls: create group, requests, and focus inbox search. */
+#messages .dmHeaderActions{display:flex!important;align-items:center!important;gap:12px!important;visibility:visible!important;opacity:1!important}
+#messages .dmHeaderActions button{display:grid!important;visibility:visible!important;opacity:1!important;place-items:center!important;flex:0 0 40px!important;width:40px!important;height:40px!important;min-width:40px!important;border:0!important;border-radius:50%!important;background:transparent!important;color:#f5f7fc!important;cursor:pointer!important}
+#messages .dmHeaderActions button svg{display:block!important;width:25px!important;height:25px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.9!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+#messages .dmHeaderActions button:focus-visible{outline:2px solid #20b9b3!important;outline-offset:2px!important}
