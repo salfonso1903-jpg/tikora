@@ -1915,3 +1915,67 @@ body.tikora-dark-mode .igShareTargets{border-color:#303640!important}
 
 /* Clickable links for shared TIKORA posts in direct and group messages */
 .dmMessageRow .bubble a.dmSharedLink{color:#8b5cf6;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
+
+
+/* TIKORA visual refresh — isolated home feed and live hub; existing controls and data remain intact. */
+body:not(.signed-out){background:#090f1b!important;color:#f7f8fc!important}
+body:not(.signed-out)>header{background:#0d1422!important;color:#fff!important;border-bottom:1px solid #222d40!important}
+body:not(.signed-out)>header .topIcon{color:#f7f8fc!important}
+body:not(.signed-out)>header .brandWord{color:#fff!important}
+body:not(.signed-out) .stories{background:#0b1220!important;border-bottom:1px solid #263044!important}
+body:not(.signed-out) .story span{color:#f7f8fc!important}
+body:not(.signed-out) .story div{background:#171d31!important;border:3px solid transparent!important;background-image:linear-gradient(#171d31,#171d31),linear-gradient(135deg,#ff5b55,#f7b844)!important;background-origin:border-box!important;background-clip:padding-box,border-box!important}
+body:not(.signed-out) .screen#home{background:#090f1b!important;color:#f7f8fc!important}
+body:not(.signed-out) #home .feedHead{color:#f7f8fc!important}
+body:not(.signed-out) #home .feedHead span{color:#aeb8c9!important}
+body:not(.signed-out) #home .post{background:#111a2a!important;color:#f7f8fc!important;border:1px solid #253148!important;border-radius:18px!important;margin:12px 12px 16px!important;overflow:hidden!important}
+body:not(.signed-out) #home .postTop,
+body:not(.signed-out) #home .postText{color:#f7f8fc!important}
+body:not(.signed-out) #home .postTop b,
+body:not(.signed-out) #home .postText b,
+body:not(.signed-out) #home .postStats b{color:#fff!important}
+body:not(.signed-out) #home .postStats button,
+body:not(.signed-out) #home .postStats{color:#e8edf7!important}
+body:not(.signed-out) #home .postActions button{color:#f7f8fc!important}
+body:not(.signed-out) #home .postActions button:first-child.liked:before{color:#ff625f!important}
+body:not(.signed-out) #home .postActions button:nth-child(4):before{color:#f5bd45!important}
+body:not(.signed-out) .instagramNav{background:#0d1422!important;border-top:1px solid #273248!important}
+body:not(.signed-out) .instagramNav button{color:#f7f8fc!important}
+body:not(.signed-out) .instagramNav button.active{color:#ff665e!important}
+body:not(.signed-out) #toast{background:#172236!important;color:#fff!important}
+
+/* Live hub: soft lavender surface with pink/turquoise accents and real live-list content. */
+#live.tikoraLiveHub{min-height:calc(100dvh - 70px)!important;padding:18px 14px 100px!important;background:linear-gradient(160deg,#f3e4ff 0%,#f9f3ff 48%,#e9faff 100%)!important;color:#21163e!important}
+#live .liveHubBrand{display:flex;align-items:center;justify-content:center;gap:9px;color:#21163e;font-size:24px;font-weight:850;letter-spacing:-.5px}
+#live .liveHubLogo{display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,#ff42b6,#8738ed);color:#fff;font-size:20px}
+#live .liveHubBrand>span:last-child{margin-left:auto;font-size:17px;color:#8a2bd0}
+#live .liveHubSubtitle{text-align:center;margin:8px 4px 18px;color:#635875;font-size:13px;line-height:1.5}
+#live .liveHeader{padding:8px 0 12px;border-bottom:1px solid #d9c9ee}
+#live .liveHeader h2{color:#24153d!important;font-size:19px!important}
+#live .liveHeader .secondary{background:#e8dafa!important;color:#54228b!important}
+#liveStatus.liveStatus{background:#fff!important;color:#4c3767!important;border:1px solid #e7d7f5!important;border-radius:16px!important;box-shadow:0 5px 18px #6335a51a!important}
+#liveActions.liveActions{display:flex!important;flex-wrap:wrap!important;gap:9px!important;padding:12px!important;border:1px solid #eadcf7!important;border-radius:20px!important;background:#ffffffd9!important;box-shadow:0 8px 25px #6b39a51a!important}
+#liveActions .liveControlBtn{background:#fff!important;color:#35234e!important;border:1px solid #ded0ef!important;border-radius:14px!important}
+#liveActions .liveStartControl{background:linear-gradient(100deg,#f30aa7,#bb21e7)!important;color:#fff!important;border:0!important;box-shadow:0 7px 18px #e51ab34a!important}
+#liveActions .liveInviteBtn{background:#18c9c7!important;border-color:#18c9c7!important;color:#fff!important}
+#liveActions .liveEndControl{background:#f04468!important;color:#fff!important;border:0!important}
+#liveList.liveList{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;margin:18px 0!important}
+#liveList .liveCard{display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:space-between!important;min-height:112px!important;padding:14px!important;border:1px solid #e4d4f4!important;border-radius:17px!important;background:#fff!important;color:#302047!important;box-shadow:0 5px 18px #6335a514!important}
+#liveList .liveCard span{font-size:13px!important;line-height:1.45!important;font-weight:700!important}
+#liveList .liveCard button{width:100%!important;background:linear-gradient(100deg,#ed22b0,#a52be6)!important;color:#fff!important;border-radius:12px!important}
+#live .liveNotice{color:#76668a!important;text-align:center!important;font-size:11px!important}
+#live .liveRoom{border-radius:18px!important;box-shadow:0 8px 26px #23123b2b!important}
+@media(max-width:420px){
+ #live.tikoraLiveHub{padding:14px 11px 90px!important}
+ #live .liveHubBrand{font-size:21px}
+ #live .liveHubBrand>span:last-child{font-size:14px}
+ #liveList.liveList{grid-template-columns:1fr 1fr!important}
+}
+body.tikora-live-mode #live.tikoraLiveHub{background:#090f1b!important}
+body.tikora-live-mode #live .liveHubBrand,
+body.tikora-live-mode #live .liveHubSubtitle{display:none!important}
+
+#live .liveEmptyPanel{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:190px;padding:24px 18px;text-align:center;border:1px dashed #cdb5e7;border-radius:20px;background:#ffffffa8;color:#35234e}
+#live .liveEmptyIcon{display:grid;place-items:center;width:54px;height:54px;border-radius:18px;background:linear-gradient(135deg,#ff42b6,#8738ed);color:#fff;font-size:30px}
+#live .liveEmptyPanel b{font-size:16px}
+#live .liveEmptyPanel p{margin:0;max-width:280px;color:#756486;font-size:13px;line-height:1.5}
