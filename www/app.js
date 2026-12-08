@@ -849,13 +849,46 @@ function filterInboxThreads(){
   row.hidden=!!q&&!text.includes(q);
  });
 }
+
+async function showMessageRequests(){
+ if(!user?.id)return;
+ const button=$("dmRequests");if(button)button.disabled=true;
+ try{
+  const {data,error}=await client.from("notifications").select("id,type,actor_id,reference_id,is_read,created_at").eq("user_id",user.id).eq("type","message_request").order("created_at",{ascending:false}).limit(100);
+  if(error)throw error;
+  const rows=data||[],ids=[...new Set(rows.map(row=>row.actor_id).filter(Boolean))];
+  let people=[];
+  if(ids.length){const result=await client.from("profiles").select("id,username,avatar_url,is_verified").in("id",ids);if(result.error)throw result.error;people=result.data||[]}
+  const byId=new Map(people.map(person=>[person.id,person]));
+  const dialog=document.createElement("dialog");dialog.className="dmGroupDialog dmRequestsDialog";
+  dialog.innerHTML='<div class="dmRequestsHead"><h2>Mesaj istekleri</h2><button type="button" id="closeMessageRequests" aria-label="Kapat">×</button></div><div id="messageRequestRows" class="dmRequestRows"></div>';
+  const list=dialog.querySelector("#messageRequestRows");
+  if(!rows.length){const empty=document.createElement("p");empty.className="dmRequestsEmpty";empty.textContent="Bekleyen mesaj isteği yok.";list.appendChild(empty)}
+  rows.forEach(row=>{
+   const person=byId.get(row.actor_id),item=document.createElement("button");item.type="button";item.className="dmRequestItem";
+   const avatar=document.createElement("span");avatar.className="dmRequestAvatar";avatar.textContent=(person?.username||"T")[0].toLocaleUpperCase("tr");
+   const details=document.createElement("span");details.className="dmRequestDetails";
+   const name=document.createElement("b");name.textContent="@"+(person?.username||"kullanıcı");
+   const meta=document.createElement("small");meta.textContent=new Date(row.created_at).toLocaleString("tr-TR")+(row.is_read?"":" · Yeni");
+   details.append(name,meta);item.append(avatar,details);item.onclick=async()=>{
+    item.disabled=true;
+    const update=await client.from("notifications").update({is_read:true}).eq("id",row.id).eq("user_id",user.id);
+    if(update.error){item.disabled=false;safeErr(update.error);return}
+    dialog.close();refreshMessageRequestCount();if(row.actor_id)openChat(row.actor_id);else toast("İstek gönderen kullanıcı bilgisi bulunamadı");
+   };
+   list.appendChild(item);
+  });
+  document.body.appendChild(dialog);dialog.showModal();
+  dialog.querySelector("#closeMessageRequests").onclick=()=>dialog.close();
+  dialog.addEventListener("close",()=>dialog.remove());
+ }catch(error){safeErr(error)}
+ finally{if(button)button.disabled=false}
+}
 async function refreshMessageRequestCount(){
  if(!user?.id)return;
- const [friend,notice]=await Promise.all([
-  client.from("friend_requests").select("id",{count:"exact",head:true}).eq("receiver_id",user.id).eq("status","pending"),
-  client.from("notifications").select("id",{count:"exact",head:true}).eq("user_id",user.id).eq("is_read",false).eq("type","message_request")
- ]);
- const count=(friend.count||0)+(notice.count||0),badge=$("dmRequestCount");
+ const notice=await client.from("notifications").select("id",{count:"exact",head:true}).eq("user_id",user.id).eq("is_read",false).eq("type","message_request");
+ if(notice.error){console.warn("Mesaj isteği sayısı alınamadı:",notice.error.message);return}
+ const count=notice.count||0,badge=$("dmRequestCount");
  if(badge){badge.hidden=!count;badge.textContent=count?String(count):""}
 }
 async function createChatGroup(){
@@ -996,6 +1029,24 @@ async function addStory(){
  // Do not synthesize clicks or cancel touchend in this native dialog.
  // Android WebView already generates the correct click for real button taps;
  // cancelling touchend here prevents those native clicks and makes controls inert.
+
+ let storyTouchTarget=null,storyTouchAt=0;
+ const storyTouchBridge=event=>{
+  const raw=event.target,target=raw instanceof Element?raw:raw?.parentElement;
+  const control=target?.closest?.("button,[role='button']");
+  if(!control||!d.contains(control)||control.disabled)return;
+  const now=Date.now();
+  if(storyTouchTarget===control&&now-storyTouchAt<450)return;
+  storyTouchTarget=control;storyTouchAt=now;
+  control.click();
+ };
+ d.addEventListener("pointerup",event=>{if(event.pointerType==="touch")storyTouchBridge(event)},true);
+ d.addEventListener("touchend",event=>{if(!window.PointerEvent)storyTouchBridge(event)},true);
+ d.addEventListener("click",event=>{
+  if(event.isTrusted&&storyTouchTarget&&event.target instanceof Element&&event.target.closest("button,[role='button']")===storyTouchTarget&&Date.now()-storyTouchAt<900){
+   event.preventDefault();event.stopImmediatePropagation();storyTouchTarget=null;
+  }
+ },true);
  d.querySelectorAll("button,[role='button']").forEach(button=>{
   button.style.pointerEvents="auto";
   button.style.touchAction="manipulation";
@@ -1206,7 +1257,7 @@ if($("resetPassword"))$("resetPassword").onclick=resetPassword;
 $("notificationsBtn").onclick=()=>showScreen("notifications");
 $("friendRequestsFromHeart").onclick=showFriendRequests;
 if($("dmGroupCreate"))$("dmGroupCreate").onclick=createChatGroup;
-if($("dmRequests"))$("dmRequests").onclick=showFriendRequests;
+if($("dmRequests"))$("dmRequests").onclick=showMessageRequests;
 if($("dmSearchFocus"))$("dmSearchFocus").onclick=()=>{$("dmSearch")?.focus();$("dmSearch")?.scrollIntoView({behavior:"smooth",block:"nearest"})};
 if($("dmSearch"))$("dmSearch").addEventListener("input",filterInboxThreads);
 $("profileMenuBtn").onclick=()=>{const d=document.createElement("dialog");d.className="profileMenuDialog";d.innerHTML='<div class="profileMenuHead"><b>Menü</b><button type="button" id="closeProfileMenu">×</button></div><button data-menu-action="saved">▣　Kaydedilenler <span>›</span></button><button data-menu-action="archive">◷　Arşiv <span>›</span></button><button data-menu-action="settings">☷　Ayarlar ve hareketler <span>›</span></button><button data-menu-action="blocked">⊘　Engellenenler <span>›</span></button><button data-menu-action="logout">↪　Çıkış yap <span>›</span></button>';document.body.appendChild(d);d.showModal();d.querySelector("#closeProfileMenu").onclick=()=>d.close();d.addEventListener("click",e=>{if(e.target===d)d.close()});d.querySelectorAll("[data-menu-action]").forEach(b=>b.onclick=()=>{const x=b.dataset.menuAction;d.__tikoraClosingFromPop=true;d.close();if(x==="saved")showSavedPosts();else if(x==="archive")showArchivedPosts();else if(x==="settings")showScreen("settings");else if(x==="blocked")$("blockedBtn").click();else $("logout")&&$("logout").click()});d.addEventListener("close",()=>d.remove())};
