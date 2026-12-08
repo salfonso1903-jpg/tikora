@@ -102,6 +102,13 @@ function showScreen(name,opts={}){
  if(name!=="live"&&!opts.fromPop)window.tikoraLiveNavigationPending=false;
  const target=$(name);
  if(!target)return;
+ if(name==="messages"){
+  const header=target.querySelector(".dmInboxHeader"),actions=target.querySelector(".dmHeaderActions"),search=target.querySelector(".dmSearchWrap");
+  if(header){header.hidden=false;header.style.setProperty("display","flex","important");header.style.setProperty("visibility","visible","important");header.style.setProperty("min-height","58px","important");}
+  if(actions){actions.hidden=false;actions.style.setProperty("display","flex","important");actions.style.setProperty("visibility","visible","important");actions.style.setProperty("opacity","1","important");}
+  actions?.querySelectorAll("button").forEach(button=>{button.hidden=false;button.style.setProperty("display","grid","important");button.style.setProperty("visibility","visible","important");button.style.setProperty("opacity","1","important");});
+  if(search){search.hidden=false;search.style.setProperty("display","flex","important");search.style.setProperty("visibility","visible","important");search.style.setProperty("opacity","1","important");}
+ }
  const previous=window.tikoraCurrentScreen;
  if(!opts.fromPop&&window.tikoraBackReady&&name!==previous)history.pushState({tikoraScreen:name},"","#"+name);
  // Always reconcile visibility, even when the logical screen name already matches.
@@ -986,26 +993,34 @@ async function addStory(){
  storyLiveButton.addEventListener("touchend",handleTikoraStoryLiveTap,{capture:true,passive:false});
  storyLiveButton.addEventListener("click",handleTikoraStoryLiveTap,{capture:true});
  document.body.appendChild(d);d.showModal();
- // Android WebView: use the native touchend event as a reliable bridge to
- // the existing click handlers. Do not stop pointer propagation; the Live
- // button keeps its dedicated transition handler.
- // Resolve taps by screen coordinates: some Android WebView versions retarget
- // touchend to the dialog instead of the actual button in its top layer.
- let storyLastTouchAt=0;
+ // Android WebView tap bridge: both Pointer Events and legacy Touch Events
+ // are supported. Resolve the real control by viewport coordinates and invoke
+ // its existing click action exactly once per physical tap.
+ let storyLastActivationAt=0,storyLastActivationButton=null,storySuppressNativeClickUntil=0;
+ const activateStoryControlAt=(x,y,fallback)=>{
+  const hit=document.elementFromPoint(x,y);
+  const target=hit instanceof Element?hit:(fallback instanceof Element?fallback:null);
+  const button=target?.closest?.("button,[role="button"]");
+  if(!button||!d.contains(button)||button.disabled||button.id==="storyLive")return;
+  const now=Date.now();
+  if(storyLastActivationButton===button&&now-storyLastActivationAt<500)return;
+  storyLastActivationAt=now;storyLastActivationButton=button;
+  storySuppressNativeClickUntil=now+700;
+  button.click();
+ };
+ d.addEventListener("pointerup",event=>{
+  if(event.pointerType!=="touch"&&event.pointerType!=="pen")return;
+  activateStoryControlAt(event.clientX,event.clientY,event.target);
+ },{capture:true});
  d.addEventListener("touchend",event=>{
   const touch=event.changedTouches?.[0];if(!touch)return;
-  const hit=document.elementFromPoint(touch.clientX,touch.clientY);
-  const raw=hit||event.target;
-  const target=raw instanceof Element?raw:raw?.parentElement;
-  const button=target?.closest?.("button,[role=\"button\"]");
-  if(!button||!d.contains(button)||button.disabled||button.id==="storyLive")return;
-  event.preventDefault();storyLastTouchAt=Date.now();
-  button.click();
+  event.preventDefault();
+  activateStoryControlAt(touch.clientX,touch.clientY,event.target);
  },{capture:true,passive:false});
- // Suppress only the duplicate synthetic click generated after a handled touch.
+ // Ignore the browser-generated trusted click following our synthetic click.
  d.addEventListener("click",event=>{
-  if(storyLastTouchAt&&Date.now()-storyLastTouchAt<650&&event.isTrusted){
-   event.preventDefault();event.stopImmediatePropagation();storyLastTouchAt=0;
+  if(storySuppressNativeClickUntil&&Date.now()<storySuppressNativeClickUntil&&event.isTrusted){
+   event.preventDefault();event.stopImmediatePropagation();storySuppressNativeClickUntil=0;
   }
  },{capture:true});
  d.querySelectorAll("button").forEach(button=>{
