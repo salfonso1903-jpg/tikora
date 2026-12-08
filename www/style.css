@@ -1979,3 +1979,186 @@ body.tikora-live-mode #live .liveHubSubtitle{display:none!important}
 #live .liveEmptyIcon{display:grid;place-items:center;width:54px;height:54px;border-radius:18px;background:linear-gradient(135deg,#ff42b6,#8738ed);color:#fff;font-size:30px}
 #live .liveEmptyPanel b{font-size:16px}
 #live .liveEmptyPanel p{margin:0;max-width:280px;color:#756486;font-size:13px;line-height:1.5}
+
+
+/* TIKORA unified brand palette — apply the home navy/coral/gold identity across every signed-in screen. */
+body:not(.signed-out){
+ --bg:#090f1b;--surface:#111a2a;--surface-2:#172236;--text:#f7f8fc;--muted:#aeb8c9;
+ --border:#29364d;--input-bg:#172236;--accent:#ff665e;--accent-2:#f5bd45;
+ background:#090f1b!important;color:#f7f8fc!important;
+}
+body:not(.signed-out) #app,
+body:not(.signed-out) main,
+body:not(.signed-out) .screen,
+body:not(.signed-out) #settings,
+body:not(.signed-out) #profile,
+body:not(.signed-out) #myProfile,
+body:not(.signed-out) #messages,
+body:not(.signed-out) #explore,
+body:not(.signed-out) #reels,
+body:not(.signed-out) #live,
+body:not(.signed-out) #notifications{
+ background:#090f1b!important;color:#f7f8fc!important;
+}
+body:not(.signed-out) .card,
+body:not(.signed-out) .profileCard,
+body:not(.signed-out) .post,
+body:not(.signed-out) .dmComposerPanel,
+body:not(.signed-out) .dmInboxSearch,
+body:not(.signed-out) .dmThread,
+body:not(.signed-out) .dmGroupThread,
+body:not(.signed-out) .dmChatHead,
+body:not(.signed-out) .dmMessageRow .bubble.theirs,
+body:not(.signed-out) .settingsCard,
+body:not(.signed-out) .settingsSection,
+body:not(.signed-out) .settingsDetailCard,
+body:not(.signed-out) .profileInsightsItem,
+body:not(.signed-out) .adCenterSummary,
+body:not(.signed-out) .adCampaignRow,
+body:not(.signed-out) .billingPackage,
+body:not(.signed-out) .billingCurrentPlan,
+body:not(.signed-out) .billingPremiumIntro,
+body:not(.signed-out) .liveCard,
+body:not(.signed-out) .liveStatus,
+body:not(.signed-out) .marketProductCard,
+body:not(.signed-out) .marketCartRow,
+body:not(.signed-out) .marketForm,
+body:not(.signed-out) .marketCheckout{
+ background:#111a2a!important;color:#f7f8fc!important;border-color:#29364d!important;
+}
+body:not(.signed-out) h1,body:not(.signed-out) h2,body:not(.signed-out) h3,
+body:not(.signed-out) h4,body:not(.signed-out) b,body:not(.signed-out) strong,
+body:not(.signed-out) label,body:not(.signed-out) .dmListHeading b,
+body:not(.signed-out) .dmInboxTitleRow h2,body:not(.signed-out) .settingsTitle{
+ color:#f7f8fc!important;
+}
+body:not(.signed-out) p,body:not(.signed-out) small,body:not(.signed-out) time,
+body:not(.signed-out) .muted,body:not(.signed-out) .dmHint,
+body:not(.signed-out) .dmThreadText small,body:not(.signed-out) .dmRequestNote,
+body:not(.signed-out) .profileInsightsItem span,body:not(.signed-out) .billingFinePrint,
+body:not(.signed-out) .liveNotice{
+ color:#aeb8c9!important;
+}
+body:not(.signed-out) input,body:not(.signed-out) textarea,body:not(.signed-out) select,
+body:not(.signed-out) .dmInboxSearch input,body:not(.signed-out) .dmGroupCreateRow input,
+body:not(.signed-out) .dmComposer textarea,body:not(.signed-out) .igShareSearch input{
+ background:#172236!important;color:#f7f8fc!important;border-color:#34425b!important;
+ -webkit-text-fill-color:#f7f8fc!important;
+}
+body:not(.signed-out) input::placeholder,body:not(.signed-out) textarea::placeholder{
+ color:#9aa7bb!important;-webkit-text-fill-color:#9aa7bb!important;opacity:1!important;
+}
+body:not(.signed-out) button:not(.instagramNav button):not(.postActions button):not(.topIcon):not(.secondary):not(.commentClose):not(.marketTabs button){
+ border-color:#ff665e!important;
+}
+body:not(.signed-out) .screen button:not(.secondary):not(.postActions button):not(.dmHeaderActions button):not(.dmGroupActions button):not(.marketTabs button){
+ background:linear-gradient(105deg,#ff625d,#e94d63)!important;color:#fff!important;
+}
+body:not(.signed-out) .screen button.secondary,
+body:not(.signed-out) .commentClose,
+body:not(.signed-out) .dmGroupActions button,
+body:not(.signed-out) .marketTabs button:not(.active),
+body:not(.signed-out) .igShareTargets button{
+ background:#202c40!important;color:#f7f8fc!important;border:1px solid #35445d!important;
+}
+body:not(.signed-out) .instagramNav{background:#0d1422!important;border-top:1px solid #29364d!important}
+body:not(.signed-out) .instagramNav button{color:#f7f8fc!important}
+body:not(.signed-out) .instagramNav button.active{color:#ff665e!important}
+body:not(.signed-out) .postActions button:first-child.liked:before{color:#ff625f!important}
+body:not(.signed-out) .postActions button:nth-child(4):before{color:#f5bd45!important}
+body:not(.signed-out) .avatar,body:not(.signed-out) .dmAvatar,
+body:not(.signed-out) .dmQuickContact img,body:not(.signed-out) .dmQuickContact>span,
+body:not(.signed-out) .igSharePerson img,body:not(.signed-out) .igSharePerson>span{
+ background:#26334a!important;color:#f5bd45!important;
+}
+body:not(.signed-out) .profileCounts,
+body:not(.signed-out) .dmThread,
+body:not(.signed-out) .dmChatHead,
+body:not(.signed-out) .igShareTargets{border-color:#29364d!important}
+body:not(.signed-out) dialog,
+body:not(.signed-out) .commentsDialog,
+body:not(.signed-out) .likersDialog,
+body:not(.signed-out) .instagramShareDialog,
+body:not(.signed-out) .instagramShareSheet,
+body:not(.signed-out) .liveStartConfirmDialog,
+body:not(.signed-out) .settingsDetailDialog[open],
+body:not(.signed-out) .tikoraSecurityDialog[open]{
+ background:#111a2a!important;color:#f7f8fc!important;border-color:#35445d!important;
+}
+body:not(.signed-out) dialog h1,body:not(.signed-out) dialog h2,
+body:not(.signed-out) dialog h3,body:not(.signed-out) dialog b,
+body:not(.signed-out) dialog label{color:#f7f8fc!important}
+body:not(.signed-out) dialog p,body:not(.signed-out) dialog small{color:#aeb8c9!important}
+body:not(.signed-out) .settingsDetailDialog .settingsDetailHead,
+body:not(.signed-out) .tikoraSecurityDialog .tikoraSecurityHead{
+ background:#172236!important;color:#f7f8fc!important;border-color:#35445d!important;
+}
+body:not(.signed-out) .settingsDetailDialog .settingsDetailBody,
+body:not(.signed-out) .tikoraSecurityDialog .tikoraSecurityBody{
+ background:#111a2a!important;color:#f7f8fc!important;
+}
+body:not(.signed-out) .settingsDetailDialog button,
+body:not(.signed-out) .tikoraSecurityDialog button,
+body:not(.signed-out) .liveConfirmActions button#confirmStoryLive{
+ background:linear-gradient(105deg,#ff625d,#e94d63)!important;color:#fff!important;
+}
+body:not(.signed-out) #market.tikoraMarket,
+body:not(.signed-out) #market.tikoraMarket *:not(button){
+ color:#f7f8fc!important;-webkit-text-fill-color:#f7f8fc!important;
+}
+body:not(.signed-out) #market.tikoraMarket .marketTop p,
+body:not(.signed-out) #market.tikoraMarket .marketProductInfo small,
+body:not(.signed-out) #market.tikoraMarket .marketProductInfo span,
+body:not(.signed-out) #market.tikoraMarket .marketLegal,
+body:not(.signed-out) #market.tikoraMarket .marketEmpty,
+body:not(.signed-out) #market.tikoraMarket .marketLoading,
+body:not(.signed-out) #market.tikoraMarket .marketOrder small{
+ color:#aeb8c9!important;-webkit-text-fill-color:#aeb8c9!important;
+}
+body:not(.signed-out) #market.tikoraMarket input,
+body:not(.signed-out) #market.tikoraMarket select,
+body:not(.signed-out) #market.tikoraMarket textarea{
+ background:#172236!important;color:#f7f8fc!important;-webkit-text-fill-color:#f7f8fc!important;border-color:#35445d!important;
+}
+body:not(.signed-out) #market.tikoraMarket input::placeholder,
+body:not(.signed-out) #market.tikoraMarket textarea::placeholder{
+ color:#9aa7bb!important;-webkit-text-fill-color:#9aa7bb!important;
+}
+body:not(.signed-out) #market.tikoraMarket .marketTabs button.active,
+body:not(.signed-out) #market.tikoraMarket .marketProductActions button:last-child,
+body:not(.signed-out) #market.tikoraMarket .marketForm button,
+body:not(.signed-out) #market.tikoraMarket .marketCheckout button,
+body:not(.signed-out) #market.tikoraMarket .marketCartBtn{
+ background:linear-gradient(105deg,#ff625d,#e94d63)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
+}
+body:not(.signed-out) #live.tikoraLiveHub{
+ background:#090f1b!important;color:#f7f8fc!important;
+}
+body:not(.signed-out) #live .liveHubBrand,
+body:not(.signed-out) #live .liveHubSubtitle,
+body:not(.signed-out) #live .liveHeader h2{color:#f7f8fc!important}
+body:not(.signed-out) #live .liveHeader{border-color:#29364d!important}
+body:not(.signed-out) #live .liveHubLogo{background:linear-gradient(135deg,#ff625d,#e94d63)!important}
+body:not(.signed-out) #liveStatus.liveStatus,
+body:not(.signed-out) #liveActions.liveActions,
+body:not(.signed-out) #liveList .liveCard,
+body:not(.signed-out) #live .liveEmptyPanel{
+ background:#111a2a!important;color:#f7f8fc!important;border-color:#35445d!important;
+}
+body:not(.signed-out) #liveList .liveCard span,
+body:not(.signed-out) #live .liveEmptyPanel b{color:#f7f8fc!important}
+body:not(.signed-out) #live .liveEmptyPanel p{color:#aeb8c9!important}
+body:not(.signed-out) #live .liveEmptyIcon{background:linear-gradient(135deg,#ff625d,#e94d63)!important}
+body:not(.signed-out) #liveActions .liveStartControl,
+body:not(.signed-out) #liveList .liveCard button{
+ background:linear-gradient(105deg,#ff625d,#e94d63)!important;color:#fff!important;
+}
+body:not(.signed-out) #liveActions .liveInviteBtn{background:#f5bd45!important;color:#182033!important;border-color:#f5bd45!important}
+body:not(.signed-out) .tikoraInlineSecurity,
+body:not(.signed-out) .tikoraSecurityOption,
+body:not(.signed-out) .profileInsightsItem{
+ background:#111a2a!important;color:#f7f8fc!important;border-color:#35445d!important;
+}
+body:not(.signed-out) .profileInsightsItem b{color:#ff8177!important}
+body:not(.signed-out) .dmQuickContact small{color:#aeb8c9!important}
+body:not(.signed-out) #toast{background:#172236!important;color:#fff!important}
