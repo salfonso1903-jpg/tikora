@@ -42,13 +42,22 @@ Deno.serve(async (request: Request) => {
   }
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  let serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  try {
+    const secretKeys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}");
+    serviceKey = secretKeys.default || serviceKey;
+  } catch (error) {
+    console.error("TIKORA share page: secret-key configuration could not be parsed");
+  }
   if (!supabaseUrl || !serviceKey) {
     console.error("TIKORA share page: Supabase environment is incomplete");
     return new Response("Share page unavailable", { status: 503, headers: corsHeaders });
   }
 
-  const headers = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` };
+  // New sb_secret_* keys must be sent only in apikey; legacy service-role JWTs
+  // can also be supplied as a bearer token.
+  const headers: Record<string, string> = { apikey: serviceKey };
+  if (!serviceKey.startsWith("sb_secret_")) headers.Authorization = `Bearer ${serviceKey}`;
   const postResponse = await fetch(
     `${supabaseUrl}/rest/v1/posts?id=eq.${encodeURIComponent(postId)}&select=id,user_id,caption,media_url,media_type&limit=1`,
     { headers },
