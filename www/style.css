@@ -1663,3 +1663,18 @@ body.tikora-live-mode #liveChatComposer.live-chat-above-controls{bottom:calc(env
 #postDialog .postMusicSelected{margin:6px 0;color:#38bdf8;font-weight:700}
 .postMusicAttachment{display:flex;flex-direction:column;gap:6px;padding:9px 12px;background:#10271e;color:#e8f7ff;font-size:13px}
 .postMusicAttachment audio{width:100%;height:38px}
+
+
+/* ALTIN KURAL: story media file inputs must never render as visible browser controls.
+   Keep them out of layout while retaining programmatic click support for Android WebView. */
+.instagramStoryPicker #storyMediaInput.tikoraNativePickerInput,
+.instagramStoryPicker #storyCollageInput.tikoraNativePickerInput,
+.instagramStoryPicker #storyCameraInput.tikoraNativePickerInput{
+  position:fixed!important;left:0!important;top:0!important;
+  width:1px!important;height:1px!important;min-width:1px!important;min-height:1px!important;
+  max-width:1px!important;max-height:1px!important;padding:0!important;margin:0!important;
+  border:0!important;opacity:0!important;overflow:hidden!important;
+  clip:rect(0,0,0,0)!important;clip-path:inset(50%)!important;
+  white-space:nowrap!important;pointer-events:none!important;z-index:-1!important;
+  appearance:none!important;-webkit-appearance:none!important;
+}
