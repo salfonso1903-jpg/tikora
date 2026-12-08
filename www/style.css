@@ -2035,3 +2035,25 @@ body.screen-profile .profileTopIdentity i{background:#ff766f!important}
 /* Stories are structurally inside #home; this guard prevents accidental display on other screens. */
 body:not(.screen-home) main .stories{display:none!important}
 body.screen-home main .stories{display:flex!important}
+
+.dmInboxHeader{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 14px 10px;background:#0b1422;color:#f5f7fc}
+.dmInboxHeader h2{margin:0;font-size:27px;font-weight:750;letter-spacing:-.4px}
+.dmHeaderActions{display:flex;align-items:center;gap:18px}
+.dmHeaderActions button{position:relative;display:grid;place-items:center;width:38px;height:38px;padding:5px;border:0;background:transparent;color:#f5f7fc}
+.dmHeaderActions svg,.dmSearchWrap svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#dmRequestCount{position:absolute;top:0;right:0;min-width:17px;height:17px;padding:0 4px;border-radius:20px;background:#f04462;color:white;font-size:10px;line-height:17px;text-align:center}
+.dmSearchWrap{display:flex;align-items:center;gap:10px;margin:8px 14px 12px;padding:0 13px;height:43px;border-radius:13px;background:#1a2639;color:#aeb9ca}
+.dmSearchWrap svg{width:20px;height:20px;flex:0 0 20px}
+.dmSearchWrap input{width:100%;height:100%;margin:0;padding:0;border:0;outline:0;background:transparent;color:#f5f7fc;font-size:15px}
+.dmSearchWrap input::placeholder{color:#9aa8bc}
+.dmThread[hidden]{display:none!important}
+.dmGroupDialog{width:min(92vw,480px);max-height:82dvh;overflow:auto;padding:20px;border:1px solid #34435c;border-radius:20px;background:#111c2e;color:#f5f7fc}
+.dmGroupDialog h2{margin:0 0 16px;font-size:22px}
+.dmGroupNameLabel{display:grid;gap:7px;margin-bottom:12px;color:#c7d1e0}
+.dmGroupNameLabel input,#dmGroupMemberSearch{width:100%;box-sizing:border-box;padding:12px;border:1px solid #394963;border-radius:12px;background:#1a2639;color:#fff}
+.dmGroupCandidates{display:grid;gap:4px;max-height:34dvh;overflow:auto;margin:12px 0}
+.dmGroupCandidate{display:flex;align-items:center;gap:10px;padding:9px 6px;border-bottom:1px solid #27354a}
+.dmGroupCandidate input{width:19px;height:19px;accent-color:#20b9b3}
+.dmGroupStatus{min-height:18px;color:#ff9b9b;font-size:13px}
+.dmGroupDialogActions{display:flex;justify-content:flex-end;gap:10px}
+.dmGroupDialogActions button{padding:10px 16px;border-radius:12px}
