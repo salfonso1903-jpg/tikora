@@ -2101,6 +2101,27 @@ body.screen-home main .stories{display:flex!important}
 #messages .dmHeaderActions button:focus-visible{outline:2px solid #20b9b3!important;outline-offset:2px!important}
 
 
+
+/* Android WebView: keep the full story picker scrollable; its earlier overflow:hidden clipped lower controls. */
+dialog.storyComposerDialog.instagramStoryPicker{
+ overflow-x:hidden!important;overflow-y:auto!important;max-height:100dvh!important;
+ -webkit-overflow-scrolling:touch;overscroll-behavior:contain!important;touch-action:pan-y!important;
+}
+dialog.storyComposerDialog.instagramStoryPicker .igStoryExtras{position:relative;z-index:1;pointer-events:auto!important}
+dialog.storyComposerDialog.instagramStoryPicker button,
+dialog.storyComposerDialog.instagramStoryPicker [role="button"]{pointer-events:auto!important;touch-action:manipulation!important}
+
+/* Message requests sheet, isolated to the inbox request action. */
+.dmRequestsDialog{width:min(92vw,460px);max-height:82dvh;overflow:auto;padding:16px;border:1px solid #34435c;border-radius:20px;background:#111c2e;color:#f5f7fc}
+.dmRequestsHead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.dmRequestsHead h2{margin:0;font-size:21px}
+.dmRequestsHead button{width:36px;height:36px;border:0;border-radius:50%;background:#26344a;color:#fff;font-size:25px}
+.dmRequestRows{display:grid;gap:8px;margin-top:12px}
+.dmRequestItem{display:flex;align-items:center;gap:12px;width:100%;padding:12px;border:1px solid #2b3a51;border-radius:13px;background:#172338;color:#f5f7fc;text-align:left}
+.dmRequestAvatar{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:50%;background:#574078;color:#fff;font-weight:700}
+.dmRequestDetails{display:grid;gap:4px;min-width:0}
+.dmRequestDetails small,.dmRequestsEmpty{color:#aeb9ca;font-size:12px}
+
 /* Story picker lower area: additive layout, leaving existing media picker and editor intact. */
 .instagramStoryPicker{overflow-y:auto!important;overscroll-behavior:contain!important}
 .instagramStoryPicker .igStoryExtras{display:grid;gap:12px;padding:10px 12px calc(22px + env(safe-area-inset-bottom));background:#000;color:#fff}
