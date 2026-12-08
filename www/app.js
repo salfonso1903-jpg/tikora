@@ -135,7 +135,7 @@ function showScreen(name,opts={}){
   if(name==="home"){loadFeed();loadStories();}
   else if(name==="reels")loadVideos();
   else if(name==="explore"){if($("search"))$("search").value="";if($("searchResults"))$("searchResults").innerHTML="";}
-  else if(name==="messages"&&!opts.skipInbox){activeGroupId=null;if($("inboxList"))$("inboxList").hidden=false;if($("dmSearch")?.parentElement)$("dmSearch").parentElement.hidden=false;if($("chatArea"))$("chatArea").innerHTML="";loadInbox();refreshMessageRequestCount();}
+  else if(name==="messages"&&!opts.skipInbox){ensureDmInboxChrome();activeGroupId=null;if($("inboxList"))$("inboxList").hidden=false;if($("dmSearch")?.parentElement)$("dmSearch").parentElement.hidden=false;if($("chatArea"))$("chatArea").innerHTML="";loadInbox();refreshMessageRequestCount();}
   else if(name==="market")window.dispatchEvent(new CustomEvent("tikora-market-refresh"));
   else if(name==="notifications")loadNotifications();
   else if(name==="live"&&!tikoraLiveStarting){preloadTikoraJitsi().catch(error=>console.warn("Canlı yayın servisi önceden yüklenemedi:",error));loadLiveStreams().catch(error=>console.error("Canlı yayın listesi yüklenemedi:",error));}
@@ -841,6 +841,37 @@ async function sendGroupChatMessage(){
   input.value="";const history=$("groupChatHistory");if(history){const row=document.createElement("div");row.className="dmMessageRow outgoing";const bubble=document.createElement("p");bubble.className="bubble mine";bubble.textContent=body;row.appendChild(bubble);history.appendChild(row);history.scrollTop=history.scrollHeight}
  }catch(error){toast("Grup mesajı gönderilemedi: "+(error?.message||"Tekrar dene"))}
  finally{if(button)button.disabled=false}
+}
+function ensureDmInboxChrome(){
+ const screen=$("messages");if(!screen)return;
+ let header=screen.querySelector(".dmInboxHeader");
+ if(!header){
+  header=document.createElement("div");header.className="dmInboxHeader";
+  const title=document.createElement("h2");title.textContent="Mesajlar";
+  const requests=document.createElement("button");requests.id="dmRequests";requests.type="button";requests.className="dmRequestsLink";requests.textContent="İstekler";
+  const badge=document.createElement("i");badge.id="dmRequestCount";badge.hidden=true;requests.appendChild(badge);
+  const actions=document.createElement("div");actions.className="dmHeaderActions";
+  const group=document.createElement("button");group.id="dmGroupCreate";group.type="button";group.setAttribute("aria-label","Grup sohbeti oluştur");group.title="Grup sohbeti oluştur";
+  group.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20v-1.5A5.5 5.5 0 0 1 8 13h2a5.5 5.5 0 0 1 5.5 5.5V20M17 8v6M14 11h6"></path></svg>';
+  const searchButton=document.createElement("button");searchButton.id="dmSearchFocus";searchButton.type="button";searchButton.setAttribute("aria-label","Mesajlarda ara");searchButton.title="Mesajlarda ara";
+  searchButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7.3"></circle><path d="m16.2 16.2 4.3 4.3"></path></svg>';
+  actions.append(group,searchButton);header.append(title,requests,actions);
+  const inbox=screen.querySelector("#inboxList");screen.insertBefore(header,inbox||screen.firstChild);
+ }
+ const force=(el,styles)=>{if(!el)return;for(const [key,value] of Object.entries(styles))el.style.setProperty(key,value,"important")};
+ force(header,{display:"flex",visibility:"visible",opacity:"1",width:"100%",boxSizing:"border-box",alignItems:"center",justifyContent:"space-between",gap:"8px",minHeight:"58px",padding:"14px 12px 10px",position:"relative",zIndex:"2",background:"#0b1422",color:"#f5f7fc"});
+ const title=header.querySelector("h2");force(title,{display:"block",visibility:"visible",opacity:"1",color:"#f5f7fc",fontSize:"24px",margin:"0",whiteSpace:"nowrap"});
+ const requests=header.querySelector("#dmRequests");force(requests,{display:"inline-flex",visibility:"visible",opacity:"1",flex:"0 0 auto",width:"auto",minWidth:"0",height:"36px",padding:"0 6px",margin:"0 auto 0 4px",border:"0",background:"transparent",color:"#b6a5ff",fontSize:"14px",whiteSpace:"nowrap"});
+ const actions=header.querySelector(".dmHeaderActions");force(actions,{display:"flex",visibility:"visible",opacity:"1",flex:"0 0 auto",alignItems:"center",gap:"8px"});
+ for(const id of ["dmGroupCreate","dmSearchFocus"]){const button=header.querySelector("#"+id);force(button,{display:"grid",visibility:"visible",opacity:"1",placeItems:"center",flex:"0 0 38px",width:"38px",height:"38px",minWidth:"38px",padding:"5px",border:"0",borderRadius:"50%",background:"transparent",color:"#f5f7fc",cursor:"pointer"});const svg=button?.querySelector("svg");force(svg,{display:"block",width:"25px",height:"25px",fill:"none",stroke:"currentColor",strokeWidth:"1.9",strokeLinecap:"round",strokeLinejoin:"round"})}
+ let search=screen.querySelector(".dmSearchWrap");
+ if(!search){search=document.createElement("div");search.className="dmSearchWrap";search.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7.3"></circle><path d="m16.2 16.2 4.3 4.3"></path></svg><input id="dmSearch" type="search" placeholder="Mesajlarda ara" autocomplete="off">';screen.insertBefore(search,screen.querySelector("#inboxList")||null)}
+ force(search,{display:"flex",visibility:"visible",opacity:"1",width:"auto",minHeight:"44px",height:"44px",alignItems:"center",gap:"10px",margin:"8px 14px 12px",padding:"0 13px",borderRadius:"13px",background:"#1a2639",color:"#aeb9ca",position:"relative",zIndex:"2"});
+ const input=search.querySelector("#dmSearch");force(input,{display:"block",visibility:"visible",opacity:"1",flex:"1 1 auto",width:"100%",height:"100%",minWidth:"0",margin:"0",padding:"0",border:"0",outline:"0",background:"transparent",color:"#fff",fontSize:"15px"});
+ if(requests)requests.onclick=showMessageRequests;
+ const group=header.querySelector("#dmGroupCreate");if(group)group.onclick=createChatGroup;
+ const searchButton=header.querySelector("#dmSearchFocus");if(searchButton)searchButton.onclick=()=>{input?.focus();input?.scrollIntoView({behavior:"smooth",block:"nearest"})};
+ if(input)input.oninput=filterInboxThreads;
 }
 function filterInboxThreads(){
  const q=($("dmSearch")?.value||"").trim().toLocaleLowerCase("tr");
