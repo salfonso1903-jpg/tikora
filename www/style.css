@@ -2119,3 +2119,16 @@ body.screen-home main .stories{display:flex!important}
 .instagramStoryPicker .igExtraStorage b{font-size:14px}.instagramStoryPicker .igExtraStorage span{font-size:11px;color:#aaa}
 .instagramStoryPicker .igStoryExtras[hidden]{display:none!important}
 @media(max-width:360px){.instagramStoryPicker .igQuickTools{gap:4px}.instagramStoryPicker .igQuickTools button{font-size:11px}.instagramStoryPicker .igQuickTools i{width:40px;height:40px}.instagramStoryPicker .igRecentTemplates button{height:94px}}
+
+/* TIKORA photo editor - isolated styles, additive only */
+.tikoraMediaEditor{margin:12px 0;padding:13px;border:1px solid #333;border-radius:16px;background:#111;color:#fff;max-width:100%;overflow:hidden}
+.tikoraEditorHeading{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.tikoraEditorHeading button{background:transparent;color:#72d7ff;padding:6px}
+.tikoraFilterRow{display:flex;gap:8px;overflow-x:auto;padding:3px 0 10px;scrollbar-width:thin}
+.tikoraFilterRow button{flex:0 0 auto;min-width:66px;padding:9px 11px;border-radius:20px;background:#29232f;color:#eee;font-size:12px}
+.tikoraFilterRow button.active{background:#8b35b7;color:#fff;outline:1px solid #d78cff}
+.tikoraAdjustGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tikoraAdjustGrid label{display:grid;grid-template-columns:1fr auto;gap:5px;font-size:12px;color:#eee}
+.tikoraAdjustGrid input{grid-column:1/-1;width:100%;accent-color:#c45bff}
+.tikoraAdjustGrid output{color:#cfa2ff;font-variant-numeric:tabular-nums}
+.tikoraMediaEditor small{display:block;color:#aaa;font-size:11px;line-height:1.4;margin-top:10px}
