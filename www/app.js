@@ -373,8 +373,8 @@ async function sharePost(id){
  let p=posts.find(x=>String(x.id)===String(id));
  if(!p){const result=await client.from("posts").select("id,user_id,caption,media_url,media_type").eq("id",id).maybeSingle();if(result.error){safeErr(result.error);return}p=result.data}
  if(!p){toast("Gönderi bulunamadı");return}
- const base=String(cfg.publicAppUrl||window.location.origin||"").trim().replace(/\/$/,"");
- const url=base&&/^https?:\/\//i.test(base)?base+"/?post="+encodeURIComponent(id):"";
+ const base=String(cfg.supabaseUrl||"").trim().replace(/\/$/,"");
+ const url=base+"/functions/v1/tikora-post-share?id="+encodeURIComponent(id);
  const d=document.createElement("dialog");d.className="shareSheetDialog instagramShareDialog";
  d.innerHTML=`<div class="shareSheet instagramShareSheet">
   <div class="sheetHandle"></div>
@@ -420,14 +420,34 @@ async function sharePost(id){
   close();toast("Gönderi mesajla paylaşıldı");
  }
  search.oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>searchPeopleForShare(search.value),220)};
- d.querySelector("#igShareGroupButton").onclick=()=>{close();const groupButton=document.getElementById("dmGroupShortcut");if(groupButton)groupButton.click();else showScreen("messages")};
+ d.querySelector("#igShareGroupButton").onclick=()=>{
+  if(!user?.id){toast("Grup sohbeti için giriş yapmalısın");return}
+  close();showScreen("messages");
+  requestAnimationFrame(()=>requestAnimationFrame(()=>document.getElementById("dmGroupShortcut")?.click()));
+ };
  d.querySelector("#igShareCopy").onclick=async()=>{
   if(!url){toast("Gönderi bağlantısı henüz ayarlanmamış");return}
-  try{if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(url);else{await Clipboard.write({string:url})}close();toast("Bağlantı kopyalandı")}catch(error){toast("Bağlantı kopyalanamadı")}
+  try{
+   try{await Clipboard.write({string:url})}
+   catch(pluginError){
+    if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(url);
+    else{const field=document.createElement("textarea");field.value=url;field.style.position="fixed";field.style.opacity="0";document.body.appendChild(field);field.select();const copied=document.execCommand("copy");field.remove();if(!copied)throw pluginError}
+   }
+   close();toast("Bağlantı kopyalandı");
+  }catch(error){console.warn("Paylaşım bağlantısı kopyalanamadı:",error);toast("Bağlantı kopyalanamadı")}
  };
  d.querySelector("#igShareExternal").onclick=async()=>{
   if(!url){toast("Gönderi bağlantısı henüz ayarlanmamış");return}
-  try{if(navigator.share){await navigator.share({title:"TIKORA gönderisi",text:p.caption||"TIKORA'da bu gönderiye göz at",url});close()}else toast("Bu cihazda dış paylaşım desteklenmiyor")}catch(error){if(error.name!=="AbortError")toast("Paylaşım tamamlanamadı")}
+  const shareData={title:"TIKORA gönderisi",text:p.caption||"TIKORA'da bu gönderiye göz at",url,dialogTitle:"TIKORA gönderisini paylaş"};
+  try{
+   await Share.share(shareData);close();
+  }catch(pluginError){
+   if(pluginError?.message?.toLowerCase?.().includes("cancel"))return;
+   try{
+    if(navigator.share){await navigator.share(shareData);close()}
+    else{await Clipboard.write({string:[shareData.text,url].filter(Boolean).join("\\n")});close();toast("Paylaşım bağlantısı kopyalandı")}
+   }catch(error){if(error?.name!=="AbortError")toast("Paylaşım açılamadı; bağlantıyı kopyala seçeneğini kullan")}
+  }
  };
  d.addEventListener("close",()=>d.remove());
  async function loadRecentSharePeople(){
