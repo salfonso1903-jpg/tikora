@@ -1912,3 +1912,6 @@ body.tikora-dark-mode .instagramShareDialog,body.tikora-dark-mode .instagramShar
 body.tikora-dark-mode .igShareSearch,body.tikora-dark-mode #igShareGroupButton,body.tikora-dark-mode .igShareTargets button>span{background:#292f39!important;color:#f3f4f6!important}
 body.tikora-dark-mode .igShareSearch input,body.tikora-dark-mode .igSharePerson,body.tikora-dark-mode .igShareTargets button{color:#f3f4f6!important}
 body.tikora-dark-mode .igShareTargets{border-color:#303640!important}
+
+/* Clickable links for shared TIKORA posts in direct and group messages */
+.dmMessageRow .bubble a.dmSharedLink{color:#8b5cf6;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
