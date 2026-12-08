@@ -381,7 +381,6 @@ async function sharePost(id){
   <div class="igShareSearchRow"><label class="igShareSearch"><span>⌕</span><input id="igShareSearchInput" type="search" placeholder="Ara" autocomplete="off"></label><button type="button" id="igShareGroupButton" aria-label="Grup sohbeti">♧</button></div>
   <div id="igSharePeople" class="igSharePeople"><p class="igShareHint">Kişiler yükleniyor…</p></div>
   <div class="igShareTargets">
-   <button type="button" id="igShareStory"><span>◉</span><small>Hikâyene ekle</small></button>
    <button type="button" id="igShareCopy"><span>↗</span><small>Bağlantıyı kopyala</small></button>
    <button type="button" id="igShareExternal"><span>➤</span><small>Diğer uygulamalar</small></button>
   </div>
@@ -430,9 +429,19 @@ async function sharePost(id){
   if(!url){toast("Gönderi bağlantısı henüz ayarlanmamış");return}
   try{if(navigator.share){await navigator.share({title:"TIKORA gönderisi",text:p.caption||"TIKORA'da bu gönderiye göz at",url});close()}else toast("Bu cihazda dış paylaşım desteklenmiyor")}catch(error){if(error.name!=="AbortError")toast("Paylaşım tamamlanamadı")}
  };
- d.querySelector("#igShareStory").onclick=()=>{close();toast("Hikâyeye gönderi ekleme düzenleyicisi henüz bu paylaşım akışına bağlı değil");addStory()};
  d.addEventListener("close",()=>d.remove());
- searchPeopleForShare("");
+ async function loadRecentSharePeople(){
+  if(!user?.id){peopleBox.innerHTML='<p class="igShareHint">Paylaşmak için giriş yapmalısın.</p>';return}
+  const {data,error}=await client.from("messages").select("sender_id,receiver_id,created_at").or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`).order("created_at",{ascending:false}).limit(40);
+  if(error){peopleBox.innerHTML='<p class="igShareHint">Kişi aramak için yukarıya kullanıcı adı yaz.</p>';return}
+  const ids=[...new Set((data||[]).map(m=>m.sender_id===user.id?m.receiver_id:m.sender_id).filter(id=>id&&id!==user.id))].slice(0,12);
+  if(!ids.length){peopleBox.innerHTML='<p class="igShareHint">Kişi aramak için yukarıya kullanıcı adı yaz.</p>';return}
+  const result=await client.from("profiles").select("id,username,avatar_url").in("id",ids);
+  if(result.error){peopleBox.innerHTML='<p class="igShareHint">Kişi aramak için yukarıya kullanıcı adı yaz.</p>';return}
+  const byId=new Map((result.data||[]).map(person=>[person.id,person]));
+  renderPeople(ids.map(id=>byId.get(id)).filter(Boolean));
+ }
+ void loadRecentSharePeople();
 }
 async function publish(){const file=$("media").files[0],caption=$("caption").value.trim();if(userPrefs.daily_post_limit>0){const start=new Date();start.setHours(0,0,0,0);const count=await client.from("posts").select("id",{count:"exact",head:true}).eq("user_id",user.id).gte("created_at",start.toISOString());if(count.error){safeErr(count.error);return}if((count.count||0)>=userPrefs.daily_post_limit){toast("Günlük gönderi paylaşma sınırına ulaştın");return}}if(!file&&!caption){toast("Metin veya fotoğraf/video ekle.");return}let media_url=null,media_type=null;if(file){if(file.size>100*1024*1024){toast("Dosya en fazla 100 MB olabilir");return}const ext=(file.name.split(".").pop()||"bin").toLowerCase(),path=`${user.id}/${Date.now()}.${ext}`;const up=await client.storage.from("media").upload(path,file,{upsert:false});if(up.error){toast("Medya yüklenemedi: "+up.error.message);return}media_url=client.storage.from("media").getPublicUrl(path).data.publicUrl;media_type=file.type.startsWith("video")?"video":"image"}const ins=await client.from("posts").insert({user_id:user.id,caption,media_url,media_type});if(ins.error){safeErr(ins.error);return}$("postDialog").close();$("caption").value="";$("media").value="";toast("Gönderin paylaşıldı");loadFeed(true);loadVideos(true)}
 async function loadVideos(force=false){if(!force&&$("videoFeed")?.dataset.loaded==="1"&&Date.now()-loadState.videoLoadedAt<35000)return;if(loadState.videoPromise)return loadState.videoPromise;loadState.videoPromise=(async()=>{let {data,error}=await client.from("posts").select("id,user_id,caption,media_url,media_type,created_at,profiles(username,avatar_url,is_verified)").eq("media_type","video").order("created_at",{ascending:false}).limit(20);if(error){if($("videoFeed")?.dataset.loaded!=="1")$("videoFeed").innerHTML=`<p class="empty">${esc(error.message)}</p>`;return}$("videoFeed").innerHTML=(data||[]).filter(p=>!userPrefs.muted_ids.includes(String(p.user_id))&&!userPrefs.archive_ids.includes(String(p.id))).map(p=>`<article class="reel"><video controls playsinline preload="none" src="${esc(p.media_url)}"></video><p><b>@${esc(p.profiles?.username||"kullanici")}</b><br>${esc(p.caption||"")}<br><button data-like="${p.id}" aria-pressed="false">♡ Beğen</button> <button data-comments="${p.id}">Yorumlar</button></p></article>`).join("")||'<p class="empty">Henüz video yok. + tuşuyla video paylaş.</p>';$("videoFeed").querySelectorAll("video").forEach(video=>video.addEventListener("ended",()=>{onTikoraReelCompleted().catch(error=>console.warn("Geçiş reklamı hatası:",error))}));bindPostActions();$("videoFeed").dataset.loaded="1";loadState.videoLoadedAt=Date.now();})().finally(()=>loadState.videoPromise=null);return loadState.videoPromise}
