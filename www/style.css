@@ -1971,3 +1971,44 @@ body.tikora-dark-mode .profileInsightsItem span{color:#c1cad6!important}
 #market.tikoraMarket .marketForm button,
 #market.tikoraMarket .marketCheckout button,
 #market.tikoraMarket .marketCartBtn {color:#fff!important;-webkit-text-fill-color:#fff!important}
+
+
+/* TIKORA reference theme refresh — restrained dark navy with soft violet, coral and teal accents. */
+body:not(.signed-out){background:#0b1220!important;color:#f2f4fa!important}
+body:not(.signed-out) header,body:not(.signed-out) nav,body:not(.signed-out) .chatHead,body:not(.signed-out) .chatComposer{background:#101a2b!important;color:#f2f4fa!important;border-color:#26344a!important}
+body:not(.signed-out) main,body:not(.signed-out) .screen,body:not(.signed-out) #home,body:not(.signed-out) #profile,body:not(.signed-out) #settings,body:not(.signed-out) #messages,body:not(.signed-out) #explore,body:not(.signed-out) #notifications{background:#0b1220!important;color:#f2f4fa!important}
+body:not(.signed-out) .post,body:not(.signed-out) .card,body:not(.signed-out) .dmEmpty,body:not(.signed-out) .dmThread{background:#141f32!important;color:#f2f4fa!important;border-color:#2a3850!important}
+body:not(.signed-out) input,body:not(.signed-out) textarea,body:not(.signed-out) select{background:#111c2e!important;color:#f2f4fa!important;border-color:#34435c!important}
+body:not(.signed-out) input::placeholder,body:not(.signed-out) textarea::placeholder{color:#9aa8bc!important}
+body:not(.signed-out) nav button{color:#e7ebf4!important}body:not(.signed-out) nav button.active{color:#ff766f!important}
+body:not(.signed-out) .stories{border-color:#26344a!important}body:not(.signed-out) .story div{background:#18253a!important;border-color:#d95b91!important}
+body:not(.signed-out) .postActions button,body:not(.signed-out) .postStats button{color:#e7ebf4!important}body:not(.signed-out) .postActions button.liked{color:#ff6477!important}
+
+/* Settings: dark, readable rows instead of full-width bright coral blocks. */
+body:not(.signed-out) #settings .settingsTop,body:not(.signed-out) #settings .settingsGroup,body:not(.signed-out) #settings .tikoraInlineSecurity{background:#101a2b!important;color:#f2f4fa!important;border-color:#2a3850!important}
+body:not(.signed-out) #settings .settingsTop h2,body:not(.signed-out) #settings .settingsGroup h3,body:not(.signed-out) #settings .tikoraInlineSecurity h3{color:#f2f4fa!important}
+body:not(.signed-out) #settings .settingsSearch{background:#172338!important;color:#f2f4fa!important;border:1px solid #34435c!important}
+body:not(.signed-out) #settings .settingsRow,body:not(.signed-out) #settings .settingsAccountSwitch,body:not(.signed-out) #settings .settingsLogout,body:not(.signed-out) #settings .tikoraInlineSecurity label{background:#172338!important;color:#eef1f8!important;border:1px solid #2d3b53!important;box-shadow:none!important}
+body:not(.signed-out) #settings .settingsGlyph{color:#ff8179!important}body:not(.signed-out) #settings .settingsRowText b{color:#f2f4fa!important}body:not(.signed-out) #settings .settingsChevron{color:#9eabc0!important}
+body:not(.signed-out) .settingsDetailDialog{background:#141f32!important;color:#f2f4fa!important;border:1px solid #34435c!important}
+body:not(.signed-out) .settingsDetailHead{background:#101a2b!important;color:#f2f4fa!important;border-color:#2a3850!important}
+body:not(.signed-out) .settingsInfo,body:not(.signed-out) .settingsDetailBody{color:#d8deea!important}
+body:not(.signed-out) .prefToggle{background:#172338!important;color:#eef1f8!important;border-color:#2d3b53!important}
+
+/* Livestream setup: preserve the reference layout while reducing glare. */
+body:not(.signed-out) #live.tikoraLiveHub{background:#151329!important;color:#f5f1fb!important}
+body:not(.signed-out) #live .liveHubBrand,body:not(.signed-out) #live .liveHubSubtitle,body:not(.signed-out) #live .liveHeader{color:#f5f1fb!important}
+body:not(.signed-out) #live .liveSetupLayout{gap:12px!important}
+body:not(.signed-out) #live .liveCoverCard{background:linear-gradient(155deg,#7650a4 0%,#35294f 58%,#1b1930 100%)!important;border:1px solid #57436f!important;color:#fff!important;box-shadow:0 8px 24px #08061566!important}
+body:not(.signed-out) #live .liveSetupCard{background:#211d35!important;color:#f5f1fb!important;border:1px solid #403653!important;border-radius:20px!important;box-shadow:0 8px 24px #08061555!important}
+body:not(.signed-out) #live .liveSetupCard label,body:not(.signed-out) #live .liveSetupCard b,body:not(.signed-out) #live .liveToggleRow span{color:#f5f1fb!important}
+body:not(.signed-out) #live .liveSetupCard input:not([type=checkbox]){background:#17152a!important;color:#f5f1fb!important;border-color:#514565!important}
+body:not(.signed-out) #live .liveTypeChoice,body:not(.signed-out) #live .liveQualityChoice{background:#302a43!important;color:#eee8f8!important;border:1px solid #514565!important}
+body:not(.signed-out) #live .liveTypeChoice.is-active{background:#c43b91!important;color:#fff!important;border-color:#c43b91!important}
+body:not(.signed-out) #live .liveQualityChoice.is-active{background:#19aaa9!important;color:#062c35!important;border-color:#19aaa9!important}
+body:not(.signed-out) #live .liveToggleRow{border-color:#403653!important}
+body:not(.signed-out) #live .liveControlBtn,body:not(.signed-out) #live #liveStartBtn{background:linear-gradient(105deg,#d83b9e,#b83283)!important;color:#fff!important;border:1px solid #ef83c5!important;box-shadow:0 6px 18px #a92a8050!important}
+body:not(.signed-out) #live .liveStatus,body:not(.signed-out) #live .liveEmptyPanel{background:#211d35!important;color:#eee8f8!important;border-color:#403653!important}
+body:not(.signed-out) #live #liveList .liveCard{background:#211d35!important;color:#f5f1fb!important;border-color:#403653!important}
+body:not(.signed-out) #live #liveList .liveCard span{color:#eee8f8!important}
+body:not(.signed-out) #live #liveList .liveCard button{background:#c43b91!important;color:#fff!important}
