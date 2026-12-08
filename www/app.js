@@ -1064,7 +1064,7 @@ async function addStory(){
  const storyEditorHost=d.createElement("div");storyEditorHost.innerHTML=tikoraEditorMarkup("story");editor.querySelector("#storyPreview").after(storyEditorHost);let storyEditorState={};storyEditorState=tikoraBindMediaEditor(storyEditorHost,"story",v=>{storyEditorState=v;const target=preview.querySelector("img,video");if(target)target.style.filter=tikoraImageFilterCss(v)});
  let mediaPreviewUrl=null,musicPreviewUrl=null,selectedCatalogTrack=null,currentMusicTab="turkish",selectedTemplateStyle="sunset";
  const storyElements=[];
- const addStoryElement=element=>{storyElements.push({...element,id:"story-el-"+Date.now()+"-"+Math.random().toString(36).slice(2,7)});renderPreview()};
+ const addStoryElement=element=>{if(element.type==="question"||element.type==="poll"){for(let i=storyElements.length-1;i>=0;i--)if(storyElements[i].type==="question"||storyElements[i].type==="poll")storyElements.splice(i,1)}storyElements.push({...element,id:"story-el-"+Date.now()+"-"+Math.random().toString(36).slice(2,7)});renderPreview()};
   let catalogPreviewAudio=null,catalogPreviewRow=null;
  const savedTracks=()=>{try{return JSON.parse(sessionStorage.getItem("tikoraSavedStoryTracks")||"[]")}catch(_){return[]}};
  const showEditor=()=>{gallery.hidden=true;d.querySelector(".igGalleryHead").hidden=true;d.querySelector(".igGalleryNotice").hidden=true;d.querySelector("#igStoryExtras").hidden=true;editor.hidden=false;renderPreview()};
