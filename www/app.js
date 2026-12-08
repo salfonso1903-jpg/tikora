@@ -1214,7 +1214,23 @@ async function addStory(){
  const renderPreview=()=>{preview.innerHTML="";const file=mediaInput.files?.[0];preview.classList.toggle("storyPreviewTextOnly",!file);if(file){const el=document.createElement(file.type.startsWith("video/")?"video":"img");el.src=mediaPreviewUrl||URL.createObjectURL(file);if(el.tagName==="VIDEO"){el.controls=true;el.playsInline=true;el.preload="metadata"}preview.appendChild(el)}const value=textInput.value.trim();if(value){const overlay=document.createElement("div");overlay.className="storyPreviewOverlay";overlay.textContent=value;overlay.style.color=colorInput.value;preview.appendChild(overlay)}storyElements.forEach(element=>{const chip=document.createElement("div");chip.className="storyInteractivePreview";chip.textContent=element.type==="sticker"?element.text:element.type==="location"?"📍 "+element.text:element.type==="question"?"❓ "+element.prompt:"📊 "+element.prompt;preview.appendChild(chip)});if(!file&&!value&&!storyElements.length){const empty=document.createElement("span");empty.textContent="Bir fotoğraf veya video seç";preview.appendChild(empty)}};
  textInput.oninput=renderPreview;colorInput.oninput=renderPreview;
  musicInput.onchange=()=>{selectedCatalogTrack=null;if(musicPreviewUrl)URL.revokeObjectURL(musicPreviewUrl);musicPreviewUrl=null;if(musicInput.files?.[0]?.type.startsWith("audio/")){musicPreviewUrl=URL.createObjectURL(musicInput.files[0]);renderMusicPreview()}else{musicInput.value="";toast("Geçerli bir ses dosyası seç")}};
- d.querySelector("#closeStoryComposer").onclick=()=>d.close();d.addEventListener("close",()=>{if(catalogPreviewAudio){catalogPreviewAudio.pause();catalogPreviewAudio.src="";catalogPreviewAudio=null}catalogPreviewRow=null;if(mediaPreviewUrl)URL.revokeObjectURL(mediaPreviewUrl);if(musicPreviewUrl)URL.revokeObjectURL(musicPreviewUrl);d.remove()});
+ d.querySelector("#closeStoryComposer").onclick=()=>d.close();
+ // Android WebView touch bridge: some builds render the story overlay but fail
+ // to synthesize trusted click events for controls inside dynamically added layers.
+ // Route a completed touch directly to the existing click handlers exactly once.
+ const storyTouchBridge=event=>{
+  const touch=event.changedTouches?.[0];if(!touch)return;
+  let target=event.target instanceof Element?event.target:null;
+  let button=target?.closest("button,[role='button']");
+  if(!button||!d.contains(button))return;
+  event.preventDefault();
+  if(button.dataset.storyTouchDispatch==="1")return;
+  button.dataset.storyTouchDispatch="1";
+  try{button.click()}catch(error){console.error("Hikâye düğmesi çalıştırılamadı:",error);toast("Bu işlem açılamadı; tekrar dene")}
+  requestAnimationFrame(()=>{delete button.dataset.storyTouchDispatch});
+ };
+ d.addEventListener("touchend",storyTouchBridge,{capture:true,passive:false});
+ d.addEventListener("close",()=>{d.removeEventListener("touchend",storyTouchBridge,true);if(catalogPreviewAudio){catalogPreviewAudio.pause();catalogPreviewAudio.src="";catalogPreviewAudio=null}catalogPreviewRow=null;if(mediaPreviewUrl)URL.revokeObjectURL(mediaPreviewUrl);if(musicPreviewUrl)URL.revokeObjectURL(musicPreviewUrl);d.remove()});
  publish.onclick=async()=>{
   let mediaFile=mediaInput.files?.[0]||null;const musicFile=musicInput.files?.[0]||null,catalogTrack=selectedCatalogTrack,overlay=textInput.value.trim(),color=colorInput.value;
   if(!mediaFile&&!overlay){toast("Bir fotoğraf, video veya hikâye yazısı ekle");return}
