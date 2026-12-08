@@ -2224,3 +2224,35 @@ body:not(.signed-out) dialog.liveStartConfirmDialog #cancelStoryLive{
 body:not(.signed-out) dialog.liveStartConfirmDialog #confirmStoryLive{
  background:linear-gradient(105deg,#f313a6,#d0009b)!important;color:#fff!important;-webkit-text-fill-color:#fff!important
 }
+
+
+/* Reference-matched live setup layout: responsive cover + settings panel. */
+#live .liveSetupLayout{display:grid;grid-template-columns:minmax(110px,.72fr) minmax(0,1.45fr);gap:10px;align-items:stretch}
+#live .liveCoverCard{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px;min-height:260px;padding:12px;border-radius:20px;background:linear-gradient(160deg,#a64af1,#21163e);color:#fff;text-align:center;overflow:hidden}
+#live .liveCoverCard img{width:100%;height:185px;object-fit:cover;border-radius:13px}
+#live .liveCoverInitial{display:grid;place-items:center;width:100%;height:185px;border-radius:13px;background:#4d2b70;color:#fff;font-size:56px;font-weight:800}
+#live .liveCoverCard label{font-size:12px;font-weight:800;color:#fff}
+#live .liveCoverCard small{font-size:10px;color:#f2e7ff}
+#live .liveQualityChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#live .liveQualityChoice{min-height:38px;padding:6px 4px!important;border:1px solid #ded5e9!important;border-radius:22px!important;background:#fff!important;color:#33264a!important;font-size:12px;font-weight:800}
+#live .liveQualityChoice.is-active{background:#18c9c7!important;color:#083e4a!important;border-color:#18c9c7!important}
+#live .liveToggleRow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid #eee5f6;font-size:12px;font-weight:700}
+#live .liveToggleRow span{color:#35234e}
+#live .liveToggleRow input{width:42px;height:23px;accent-color:#18c9c7}
+@media(max-width:380px){#live .liveSetupLayout{grid-template-columns:1fr}#live .liveCoverCard{min-height:150px}#live .liveCoverCard img,#live .liveCoverInitial{height:110px}}
+
+/* Keep profile statistics and tabs dark; coral is reserved for primary actions. */
+body:not(.signed-out) #profile #myProfile button,
+body:not(.signed-out) #profile #myProfile .profileTab,
+body:not(.signed-out) #profile #myProfile [role="tab"]{
+ background:#172236!important;color:#f7f8fc!important;border-color:#34425b!important;
+}
+body:not(.signed-out) #profile #myProfile .profilePrimaryAction,
+body:not(.signed-out) #profile #myProfile button.primary{
+ background:linear-gradient(105deg,#ff625d,#e94d63)!important;color:#fff!important;
+}
+body:not(.signed-out) #profile #myProfile .profileStat,
+body:not(.signed-out) #profile #myProfile .profileBio,
+body:not(.signed-out) #profile #myProfile .profileInfo{
+ background:#111a2a!important;color:#f7f8fc!important;border-color:#29364d!important;
+}
