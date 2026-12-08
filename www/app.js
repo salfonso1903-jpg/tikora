@@ -986,7 +986,7 @@ async function addStory(){
  storyLiveButton.addEventListener("click",handleTikoraStoryLiveTap,{capture:true});
  document.body.appendChild(d);d.showModal();
  const mediaInput=d.querySelector("#storyMediaInput"),cameraInput=d.querySelector("#storyCameraInput"),musicInput=d.querySelector("#storyMusicInput"),textInput=d.querySelector("#storyTextInput"),colorInput=d.querySelector("#storyTextColor"),preview=d.querySelector("#storyPreview"),musicPreview=d.querySelector("#storyMusicPreview"),publish=d.querySelector("#publishStory"),musicSearch=d.querySelector("#storyMusicSearch"),musicResults=d.querySelector("#storyMusicResults"),musicSheet=d.querySelector("#igMusicSheet"),editor=d.querySelector("#igStoryEditor"),gallery=d.querySelector("#igGalleryGrid");
- const storyEditorHost=d.createElement("div");storyEditorHost.innerHTML=tikoraEditorMarkup("story");editor.querySelector("#storyPreview").after(storyEditorHost);let storyEditorState={};storyEditorState=tikoraBindMediaEditor(storyEditorHost,"story",v=>{storyEditorState=v});
+ const storyEditorHost=d.createElement("div");storyEditorHost.innerHTML=tikoraEditorMarkup("story");editor.querySelector("#storyPreview").after(storyEditorHost);let storyEditorState={};storyEditorState=tikoraBindMediaEditor(storyEditorHost,"story",v=>{storyEditorState=v;const target=preview.querySelector("img,video");if(target)target.style.filter=tikoraImageFilterCss(v)});
  let mediaPreviewUrl=null,musicPreviewUrl=null,selectedCatalogTrack=null,currentMusicTab="turkish",selectedTemplateStyle="sunset";
   let catalogPreviewAudio=null,catalogPreviewRow=null;
  const savedTracks=()=>{try{return JSON.parse(sessionStorage.getItem("tikoraSavedStoryTracks")||"[]")}catch(_){return[]}};
@@ -2109,7 +2109,7 @@ document.addEventListener("click",event=>{const ma=event.target.closest("[data-m
  if(liveJoin){event.preventDefault();joinTikoraLive(liveJoin.dataset.joinLive);return;}
 });
 $("publish").onclick=publish;
-const postEditorHost=$("postMediaEditor");if(postEditorHost){postEditorHost.innerHTML=tikoraEditorMarkup("post");window.__tikoraPostEditorState=tikoraBindMediaEditor(postEditorHost,"post",v=>{window.__tikoraPostEditorState=v});$("media").addEventListener("change",()=>{const f=$("media").files?.[0];postEditorHost.hidden=!(f&&f.type.startsWith("image/"))})}$("storyAdd").onclick=addStory;
+const postEditorHost=$("postMediaEditor");if(postEditorHost){postEditorHost.innerHTML=tikoraEditorMarkup("post");postEditorHost.hidden=true;window.__tikoraPostEditorState=tikoraBindMediaEditor(postEditorHost,"post",v=>{window.__tikoraPostEditorState=v});$("media").addEventListener("change",()=>{const f=$("media").files?.[0];postEditorHost.hidden=!(f&&f.type.startsWith("image/"))})}$("storyAdd").onclick=addStory;
 // Login button was missing its click binding: connect the visible button to the real login flow.
 // The button already has its onclick handler above; do not attach a second login request.
 ["email","password"].forEach(id=>$(id)?.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();signInWithIdentifier()}}));
