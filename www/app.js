@@ -374,7 +374,6 @@ async function showComments(id){
 }
 async function showLikers(id){const {data,error}=await client.from("likes").select("user_id,profiles(username,avatar_url,is_verified)").eq("post_id",id);if(error){safeErr(error);return}const d=document.createElement("dialog");d.className="likersDialog";d.innerHTML=`<h2>Beğenenler</h2><div>${(data||[]).map(x=>`<p class="likerRow"><span class="commentAvatar">${esc((x.profiles?.username||"?")[0].toUpperCase())}</span><b>@${esc(x.profiles?.username||"kullanici")}</b></p>`).join("")||"<p class='empty'>Henüz beğeni yok.</p>"}</div><button id="closeLikers">Kapat</button>`;document.body.appendChild(d);d.showModal();d.querySelector("#closeLikers").onclick=()=>d.close();d.addEventListener("close",()=>d.remove())}
 async function sharePost(id){
- if(userPrefs.allow_external_share===false){toast("Dış uygulamalara paylaşım ayarını kapattın");return}
  let p=posts.find(x=>String(x.id)===String(id));
  if(!p){const result=await client.from("posts").select("id,user_id,caption,media_url,media_type").eq("id",id).maybeSingle();if(result.error){safeErr(result.error);return}p=result.data}
  if(!p){toast("Gönderi bulunamadı");return}
@@ -395,6 +394,7 @@ async function sharePost(id){
   <button type="button" class="shareSheetCancel" id="closeShareSheet">Kapat</button>
  </div>`;
  document.body.appendChild(d);d.showModal();
+ if(userPrefs.allow_external_share===false){d.querySelector("#igShareCopy").hidden=true;d.querySelector("#igShareExternal").hidden=true}
  const close=()=>d.close();
  d.querySelector("#closeShareSheet").onclick=close;
  d.addEventListener("click",event=>{if(event.target===d)close()});
@@ -434,6 +434,7 @@ async function sharePost(id){
   requestAnimationFrame(()=>requestAnimationFrame(()=>document.getElementById("dmGroupShortcut")?.click()));
  };
  d.querySelector("#igShareCopy").onclick=async()=>{
+  if(userPrefs.allow_external_share===false){toast("Dış uygulamalara paylaşım ayarını kapattın");return}
   if(!url){toast("Gönderi bağlantısı henüz ayarlanmamış");return}
   try{
    try{await Clipboard.write({string:url})}
@@ -445,6 +446,7 @@ async function sharePost(id){
   }catch(error){console.warn("Paylaşım bağlantısı kopyalanamadı:",error);toast("Bağlantı kopyalanamadı")}
  };
  d.querySelector("#igShareExternal").onclick=async()=>{
+  if(userPrefs.allow_external_share===false){toast("Dış uygulamalara paylaşım ayarını kapattın");return}
   if(!url){toast("Gönderi bağlantısı henüz ayarlanmamış");return}
   const shareData={title:"TIKORA gönderisi",text:p.caption||"TIKORA'da bu gönderiye göz at",url,dialogTitle:"TIKORA gönderisini paylaş"};
   try{
