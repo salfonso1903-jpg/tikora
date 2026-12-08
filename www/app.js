@@ -1239,9 +1239,11 @@ async function viewStory(id){
  const [likesResult,mineLikeResult,commentsResult]=await Promise.all([
   client.from("story_likes").select("user_id").eq("story_id",id),
   client.from("story_likes").select("id").eq("story_id",id).eq("user_id",user.id).maybeSingle(),
-  client.from("story_comments").select("id,user_id,body,created_at").eq("story_id",id).order("created_at",{ascending:true}).limit(100)
+  client.from("story_comments").select("id,user_id,body,created_at").eq("story_id",id).order("created_at",{ascending:true}).limit(100),
+  client.from("story_interactions").select("id,interaction_type,prompt,options,owner_id").eq("story_id",id).maybeSingle()
  ]);
- if(likesResult.error||mineLikeResult.error||commentsResult.error){safeErr(likesResult.error||mineLikeResult.error||commentsResult.error);return}
+ if(likesResult.error||mineLikeResult.error||commentsResult.error||interactionResult.error){safeErr(likesResult.error||mineLikeResult.error||commentsResult.error||interactionResult.error);return}
+ const storyInteraction=interactionResult.data;
  const commentRows=commentsResult.data||[],commentIds=[...new Set(commentRows.map(x=>x.user_id))];let commentPeople=[];
  if(commentIds.length){const people=await client.from("profiles").select("id,username").in("id",commentIds);if(people.error){safeErr(people.error);return}commentPeople=people.data||[]}
  const commentNames=Object.fromEntries(commentPeople.map(p=>[p.id,p.username])),liked=!!mineLikeResult.data,likeCount=(likesResult.data||[]).length;
@@ -1252,6 +1254,33 @@ async function viewStory(id){
  const d=document.createElement("dialog");d.className="storyViewerDialog";
  d.innerHTML='<div class="storyViewerHead"><b>@'+esc(storyProfile?.username||"kullanıcı")+'</b><button type="button" id="closeStoryViewer">×</button></div><div class="storyViewerStage">'+mediaMarkup+overlayMarkup+'</div>'+musicMarkup+'<div class="storyViewerEngagement"><button type="button" id="storyLikeButton" aria-pressed="'+String(liked)+'">'+(liked?"♥ Beğenildi":"♡ Beğen")+'</button><span id="storyLikeCount">'+likeCount+' beğeni</span>'+(s.user_id===user.id?'<button type="button" id="deleteStory">Hikâyeyi sil</button>':'')+'</div><section class="storyViewerComments"><div id="storyCommentsList">'+commentMarkup+'</div><div class="storyCommentComposer"><input id="newStoryComment" maxlength="1000" placeholder="Yorum yaz…"><button type="button" id="sendStoryComment">Gönder</button></div>'+(canReply?'<div class="storyReplyComposer"><input id="storyReply" placeholder="Özel mesajla yanıt ver…"><button type="button" id="sendStoryReply">Mesaj</button></div>':'')+'</section>';
  document.body.appendChild(d);d.showModal();d.querySelector("#closeStoryViewer").onclick=()=>d.close();
+ const stage=d.querySelector(".storyViewerStage");
+ (Array.isArray(s.story_elements)?s.story_elements:[]).forEach(element=>{
+  const chip=document.createElement(element.type==="location"?"a":"span");
+  chip.className="storyViewerSticker";
+  if(element.type==="location"){chip.href=element.url;chip.target="_blank";chip.rel="noopener";chip.textContent="📍 "+(element.text||"Konum")}
+  else if(element.type==="sticker")chip.textContent=element.text;
+  if(chip.textContent)stage.appendChild(chip);
+ });
+ if(storyInteraction){
+  const card=document.createElement("section");card.className="storyInteractionCard";
+  const heading=document.createElement("b");heading.textContent=storyInteraction.interaction_type==="poll"?"📊 Anket":"❓ Soru";
+  const prompt=document.createElement("p");prompt.textContent=storyInteraction.prompt;card.append(heading,prompt);
+  const controls=document.createElement("div");controls.className="storyInteractionChoices";card.appendChild(controls);
+  const submit=async value=>{
+   const response=String(value||"").trim();if(!response){toast("Bir cevap gir veya seçenek seç");return}
+   controls.querySelectorAll("button,input").forEach(control=>control.disabled=true);
+   const saved=await client.from("story_interaction_responses").insert({interaction_id:storyInteraction.id,user_id:user.id,response_text:response});
+   if(saved.error){controls.querySelectorAll("button,input").forEach(control=>control.disabled=false);safeErr(saved.error);return}
+   controls.innerHTML="";const thanks=document.createElement("p");thanks.textContent="Yanıtın kaydedildi. Teşekkürler!";controls.appendChild(thanks);
+  };
+  if(storyInteraction.owner_id!==user.id){
+   if(storyInteraction.interaction_type==="poll"){(storyInteraction.options||[]).forEach(option=>{const button=document.createElement("button");button.type="button";button.textContent=option;button.onclick=()=>submit(option);controls.appendChild(button)})}
+   else{const input=document.createElement("input");input.maxLength=500;input.placeholder="Cevabını yaz…";const button=document.createElement("button");button.type="button";button.textContent="Gönder";button.onclick=()=>submit(input.value);controls.append(input,button)}
+  }else{const own=document.createElement("p");own.textContent="Bu etkileşim senin hikâyende.";controls.appendChild(own)}
+  d.querySelector(".storyViewerStage").after(card);
+ }
+
  d.querySelector("#storyLikeButton").onclick=async()=>{
   const button=d.querySelector("#storyLikeButton");button.disabled=true;const wasOn=button.getAttribute("aria-pressed")==="true";
   const result=wasOn?await client.from("story_likes").delete().eq("story_id",id).eq("user_id",user.id):await client.from("story_likes").insert({story_id:id,user_id:user.id});
