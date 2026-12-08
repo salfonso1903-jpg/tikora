@@ -99,7 +99,6 @@ ${isVideo && mediaUrl ? `<meta property="og:video" content="${escapeHtml(mediaUr
 <div style="width:44px;height:44px;border-radius:50%;background:#302544;display:grid;place-items:center;color:#c8a7ff;font-weight:bold">${escapeHtml(username.slice(0,1).toUpperCase())}</div>
 <strong>@${escapeHtml(username)}</strong><span style="margin-left:auto;color:#aaa">TIKORA</span></header>
 ${mediaHtml}<p style="white-space:pre-wrap;line-height:1.55">${escapeHtml(caption)}</p>
-<a href="https://play.google.com/store/apps/details?id=com.tikora.app" style="display:inline-block;margin-top:14px;padding:13px 20px;border-radius:12px;background:#8b5cf6;color:white;text-decoration:none;font-weight:bold">TIKORA'yı keşfet</a>
 </main></body></html>`;
 
   return new Response(html, {
