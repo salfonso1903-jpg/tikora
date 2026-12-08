@@ -1016,14 +1016,12 @@ function handleTikoraStoryLiveTap(event){
   window.tikoraLiveTransitionGuardUntil=0;
   clearTimeout(window.tikoraLiveNavigationTimer);
   // Cancel must restore the exact screen that opened the story picker.
-  try{showScreen(document.getElementById(returnScreen)?returnScreen:"home",{fromPop:true})}catch(error){console.warn("Canlı yayın iptalinden sonra ekran geri yüklenemedi:",error);showScreen("home",{fromPop:true})}
-  const app=document.getElementById("app"),nav=document.getElementById("nav");
-  if(app){app.hidden=false;app.style.display="block"}
-  if(nav){nav.hidden=false;nav.style.setProperty("display","flex","important")}
-  document.body.classList.remove("tikora-live-mode");
+  const restoreScreen=document.getElementById(returnScreen)?returnScreen:"home";
+  try{showScreen(restoreScreen,{fromPop:true})}catch(error){console.warn("Canlı yayın iptalinden sonra ekran geri yüklenemedi:",error);showScreen("home",{fromPop:true})}
+  requestAnimationFrame(()=>{const app=document.getElementById("app"),nav=document.getElementById("nav");document.querySelectorAll("main .screen").forEach(screen=>{const active=screen.id===restoreScreen;screen.hidden=!active;screen.style.setProperty("display",active?"block":"none","important")});if(app){app.hidden=false;app.style.display="block"}if(nav){nav.hidden=false;nav.style.setProperty("display","flex","important")}document.body.classList.remove("tikora-live-mode");window.tikoraCurrentScreen=restoreScreen;});
  };
  confirmDialog.querySelector("#cancelStoryLive").onclick=closeConfirm;
- confirmDialog.querySelector("#confirmStoryLive").onclick=()=>{if(confirmDialog.open)confirmDialog.close();confirmDialog.remove();void startTikoraLive()};
+ confirmDialog.querySelector("#confirmStoryLive").onclick=()=>{if(confirmDialog.open)confirmDialog.close();confirmDialog.remove();window.tikoraLiveNavigationPending=false;window.tikoraStoryLiveTransition=false;window.tikoraLiveTransitionGuardUntil=0;clearTimeout(window.tikoraLiveNavigationTimer);prepareTikoraLiveScreen()};
  confirmDialog.addEventListener("click",event=>{if(event.target===confirmDialog)closeConfirm()});
 }
 // Live action is bound directly to the actual story button when its dialog is created.
@@ -1893,7 +1891,16 @@ function prepareTikoraLiveScreen(){
  liveDom.chatComposer.hidden=true;liveDom.chatFeed.hidden=true;
  liveDom.status.hidden=false;liveDom.status.textContent="Yayına başlamadan önce hazır olduğundan emin ol.";
  liveDom.status.classList.add("liveSetupStatus");
- liveDom.actions.innerHTML='<div class="liveSetupCard"><label for="liveTitleInput">✏️ Yayın başlığı</label><input id="liveTitleInput" maxlength="90" placeholder="Canlı yayının başlığını yaz…"><b>◉ Yayın türü</b><div class="liveTypeChoices"><button type="button" class="liveTypeChoice is-active" data-live-type="Genel">🌐 Genel</button><button type="button" class="liveTypeChoice" data-live-type="Sohbet">☏ Sohbet</button><button type="button" class="liveTypeChoice" data-live-type="Oyun">🎮 Oyun</button><button type="button" class="liveTypeChoice" data-live-type="Müzik">♫ Müzik</button></div><div class="liveSetupFoot"><span>HD · Otomatik görüntü</span><span>Takipçi bildirimi açık</span></div></div><button type="button" id="liveStartBtn" class="liveControlBtn liveStartControl">◉ Canlı yayını başlat</button>';
+ const avatarUrl=profile?.avatar_url?esc(profile.avatar_url):"";
+ const avatarHtml=avatarUrl?'<img src="'+avatarUrl+'" alt="Yayın kapak fotoğrafı">':'<span class="liveCoverInitial">'+esc((profile?.username||"T").slice(0,1).toUpperCase())+'</span>';
+ liveDom.actions.innerHTML='<div class="liveSetupLayout"><div class="liveCoverCard">'+avatarHtml+'<label for="liveCoverInput">📷 Kapak fotoğrafı</label><input id="liveCoverInput" type="file" accept="image/*" hidden><small>Profil fotoğrafın kapak olarak kullanılıyor</small></div><div class="liveSetupCard"><label for="liveTitleInput">✏️ Yayın başlığı</label><input id="liveTitleInput" maxlength="90" placeholder="Canlı yayının başlığını yaz…"><b>◉ Yayın türü</b><div class="liveTypeChoices"><button type="button" class="liveTypeChoice is-active" data-live-type="Genel">🌐 Genel</button><button type="button" class="liveTypeChoice" data-live-type="Sohbet">☏ Sohbet</button><button type="button" class="liveTypeChoice" data-live-type="Oyun">🎮 Oyun</button><button type="button" class="liveTypeChoice" data-live-type="Müzik">♫ Müzik</button></div><b>HD · Yayın kalitesi</b><div class="liveQualityChoices"><button type="button" class="liveQualityChoice is-active" data-live-quality="auto">Otomatik ✓</button><button type="button" class="liveQualityChoice" data-live-quality="480">480p</button><button type="button" class="liveQualityChoice" data-live-quality="720">720p</button></div><label class="liveToggleRow"><span>🎁 Hediye ve jetonları etkinleştir</span><input id="liveGiftsToggle" type="checkbox" checked></label><label class="liveToggleRow"><span>🔔 Takipçilere bildirim gönder</span><input id="liveNotifyToggle" type="checkbox" checked></label></div></div><button type="button" id="liveStartBtn" class="liveControlBtn liveStartControl">◉ Canlı yayını başlat</button>';
+ window.tikoraLiveSettings={type:"Genel",quality:"auto",gifts:true,notify:true};
+ const coverInput=document.getElementById("liveCoverInput");
+ if(coverInput)coverInput.onchange=()=>{const file=coverInput.files?.[0];if(!file||!file.type.startsWith("image/"))return;const reader=new FileReader();reader.onload=()=>{const card=coverInput.closest(".liveCoverCard");if(card){let img=card.querySelector("img");if(!img){img=document.createElement("img");card.prepend(img)}img.src=String(reader.result)}};reader.readAsDataURL(file)};
+ document.getElementById("liveGiftsToggle").onchange=e=>{window.tikoraLiveSettings.gifts=e.target.checked};
+ document.getElementById("liveNotifyToggle").onchange=e=>{window.tikoraLiveSettings.notify=e.target.checked};
+ document.querySelectorAll("[data-live-quality]").forEach(button=>button.onclick=()=>{document.querySelectorAll("[data-live-quality]").forEach(x=>x.classList.toggle("is-active",x===button));window.tikoraLiveSettings.quality=button.dataset.liveQuality});
+
  document.body.classList.remove("tikora-live-mode");
  const nav=document.getElementById("nav");if(nav){nav.hidden=false;nav.style.setProperty("display","flex","important");}
 }
@@ -1927,7 +1934,9 @@ async function startTikoraLive(){
   // Download Jitsi while the existing secure record/token setup is running.
   preloadTikoraJitsi().catch(error=>console.warn("Jitsi ön yüklemesi başarısız; normal bağlantı denenecek:",error));
   const roomName="tikora-"+host.id.replace(/-/g,"")+"-"+Date.now().toString(36);
-  const title=(document.getElementById("liveTitleInput")?.value||"TIKORA Canlı").trim().slice(0,90)||"TIKORA Canlı";
+  const liveSettings=window.tikoraLiveSettings||{type:"Genel",quality:"auto",gifts:true,notify:true};
+  const typedTitle=(document.getElementById("liveTitleInput")?.value||"TIKORA Canlı").trim().slice(0,78)||"TIKORA Canlı";
+  const title=(liveSettings.type&&liveSettings.type!=="Genel"?"["+liveSettings.type+"] ":"")+typedTitle;
   // Create the live record first; never open a room that is not registered as live.
   console.info("TIKORA LIVE: sending live_streams insert", {user_id:host.id,roomName});
   const ins=await client.from("live_streams").insert({user_id:host.id,title,stream_url:roomName,status:"live",started_at:new Date().toISOString()}).select("id,title,stream_url,status,user_id").single();
@@ -1944,11 +1953,11 @@ async function startTikoraLive(){
   // Keep an explicit end control available even while the Jitsi pre-join
   // screen is waiting for the host to press "Join meeting".
   if(actions)actions.innerHTML='<button type="button" class="liveControlBtn" data-live-command="toggleAudio" aria-label="Mikrofonu aç veya kapat">🎙 Mikrofon</button><button type="button" class="liveControlBtn" data-live-command="toggleVideo" aria-label="Kamerayı aç veya kapat">📷 Kamera</button><button type="button" class="liveControlBtn" id="liveCameraFlipBtn" aria-label="Kamerayı çevir">🔄 Kamerayı çevir</button><button type="button" class="liveControlBtn" id="liveChatMuteBtn" aria-label="Sohbeti sustur">🔕 Sohbeti sustur</button><button type="button" class="liveControlBtn" data-live-command="toggleTileView" aria-label="Katılımcıları göster">▦ Katılımcılar</button><button type="button" class="liveControlBtn liveInviteBtn" id="liveInviteBtn" aria-label="Arkadaş davet et">＋ Arkadaş davet et</button><button type="button" class="liveControlBtn" id="liveGuestInviteBtn">＋ Konuk davet et</button><div id="liveGuestList"></div><button type="button" id="liveEndBtn" class="secondary liveEndControl">Yayını bitir</button>';
-  await mountTikoraJitsi(roomName,true,tokenResult.data.token,tokenResult.data.appId);
+  await mountTikoraJitsi(roomName,true,tokenResult.data.token,tokenResult.data.appId,false,liveSettings.quality);
   startTikoraGuestPolling();
   // Notifications are best-effort: a notification/RPC outage must never
   // terminate an already-connected live broadcast.
-  try{await notifyLiveFollowers(ins.data)}catch(notificationError){console.warn("Canlı yayın başladı ancak takipçi bildirimi gönderilemedi:",notificationError)}
+  if(liveSettings.notify){try{await notifyLiveFollowers(ins.data)}catch(notificationError){console.warn("Canlı yayın başladı ancak takipçi bildirimi gönderilemedi:",notificationError)}}
   if(status)status.textContent="Canlı yayın başladı.";
   loadLiveStreams().catch(error=>console.error("Canlı yayın listesi yenilenemedi:",error));
  }catch(e){
@@ -2051,7 +2060,7 @@ function ensureTikoraLiveTapToggle(){
  if(!tap){tap=document.createElement("button");tap.type="button";tap.id="liveTapToggle";tap.className="liveTapToggle";tap.setAttribute("aria-label","Canlı yayın kontrollerini göster veya gizle");tap.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();const actions=document.getElementById("liveActions");setTikoraLiveControlsVisible(!!actions?.classList.contains("live-controls-hidden"));});screen.appendChild(tap);}
  return tap;
 }
-function mountTikoraJitsi(roomName,isHost,jwt,appId,isGuest=false){
+function mountTikoraJitsi(roomName,isHost,jwt,appId,isGuest=false,quality="auto"){
  const room=ensureTikoraLiveDom().room;
  if(!room)return Promise.reject(new Error("Canlı yayın alanı oluşturulamadı"));
  room.hidden=false;room.innerHTML="";
@@ -2063,7 +2072,7 @@ function mountTikoraJitsi(roomName,isHost,jwt,appId,isGuest=false){
    if(!window.JitsiMeetExternalAPI){fail(new Error("Canlı yayın servisi yüklenemedi"));return}
    try{
     if(!jwt||!appId){fail(new Error("JaaS yayın yetkisi eksik"));return}
-    tikoraLiveApi=new window.JitsiMeetExternalAPI("8x8.vc",{roomName:appId+"/"+roomName,jwt,parentNode:room,width:"100%",height:"100%",configOverwrite:{prejoinConfig:{enabled:false},subject:"",hideConferenceSubject:true,disableSelfView:false,disableSelfViewSettings:false,notifications:[],disabledNotifications:["notify.grantedTo","notify.moderator","notify.newDeviceAudioTitle","notify.newDeviceCameraTitle"],startWithAudioMuted:!isHost&&!isGuest,startWithVideoMuted:!isHost&&!isGuest,disableDeepLinking:true,enableWelcomePage:false,toolbarButtons:[]},interfaceConfigOverwrite:{TOOLBAR_ALWAYS_VISIBLE:false,SHOW_JITSI_WATERMARK:false,SHOW_BRAND_WATERMARK:false,DISABLE_JOIN_LEAVE_NOTIFICATIONS:true}});
+    tikoraLiveApi=new window.JitsiMeetExternalAPI("8x8.vc",{roomName:appId+"/"+roomName,jwt,parentNode:room,width:"100%",height:"100%",configOverwrite:{constraints:{video:{height:{ideal:quality==="720"?720:quality==="480"?480:720,max:quality==="720"?720:quality==="480"?480:720}}},prejoinConfig:{enabled:false},subject:"",hideConferenceSubject:true,disableSelfView:false,disableSelfViewSettings:false,notifications:[],disabledNotifications:["notify.grantedTo","notify.moderator","notify.newDeviceAudioTitle","notify.newDeviceCameraTitle"],startWithAudioMuted:!isHost&&!isGuest,startWithVideoMuted:!isHost&&!isGuest,disableDeepLinking:true,enableWelcomePage:false,toolbarButtons:[]},interfaceConfigOverwrite:{TOOLBAR_ALWAYS_VISIBLE:false,SHOW_JITSI_WATERMARK:false,SHOW_BRAND_WATERMARK:false,DISABLE_JOIN_LEAVE_NOTIFICATIONS:true}});
     tikoraLiveApi.addListener("videoConferenceJoined",()=>{window.tikoraLiveJoined=true;if(window.tikoraCurrentScreen!=="live")showScreen("live");document.body.classList.add("tikora-live-mode");const nav=document.getElementById("nav");if(nav){nav.hidden=true;nav.style.setProperty("display","none","important");}const status=document.getElementById("liveStatus");if(status)status.hidden=true;const chatComposer=document.getElementById("liveChatComposer"),chatFeed=document.getElementById("liveChatFeed");if(chatComposer)chatComposer.hidden=false;if(chatFeed)chatFeed.hidden=false;ensureTikoraLiveTapToggle();setTikoraLiveChatMuted(false);setTikoraLiveControlsVisible(true);if(!settled){settled=true;resolve(true)}});
     tikoraLiveApi.addListener("incomingMessage",event=>renderTikoraLiveComment(event));
     tikoraLiveApi.addListener("readyToClose",()=>{if(isHost)endTikoraLive()});
@@ -2131,7 +2140,7 @@ document.addEventListener("click",event=>{const ma=event.target.closest("[data-m
  if(event.target.closest("#addBtn")){event.preventDefault();if(user&&$("postDialog")&&!$("postDialog").open)$("postDialog").showModal();return;}
  if(event.target.closest("#notificationsBtn")){event.preventDefault();if(user)showScreen("notifications");return;}
  const liveType=event.target.closest("[data-live-type]");
- if(liveType){event.preventDefault();document.querySelectorAll(".liveTypeChoice").forEach(button=>button.classList.toggle("is-active",button===liveType));window.tikoraLiveType=liveType.dataset.liveType;return;}
+ if(liveType){event.preventDefault();document.querySelectorAll(".liveTypeChoice").forEach(button=>button.classList.toggle("is-active",button===liveType));window.tikoraLiveType=liveType.dataset.liveType;if(window.tikoraLiveSettings)window.tikoraLiveSettings.type=liveType.dataset.liveType;return;}
  if(event.target.closest("#liveStartBtn")){event.preventDefault();event.stopPropagation();startTikoraLive();return;}
  if(event.target.closest("#liveInviteBtn")){event.preventDefault();event.stopPropagation();shareTikoraLiveInvite().catch(error=>{console.error("Canlı yayın daveti açılamadı:",error);toast("Davet açılamadı: "+(error?.message||"Tekrar dene"))});return;}
  if(event.target.closest("#liveGuestInviteBtn")){event.preventDefault();inviteTikoraGuest();return;}
