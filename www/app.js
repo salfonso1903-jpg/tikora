@@ -989,18 +989,28 @@ async function addStory(){
  // Android WebView: use the native touchend event as a reliable bridge to
  // the existing click handlers. Do not stop pointer propagation; the Live
  // button keeps its dedicated transition handler.
+ // Resolve taps by screen coordinates: some Android WebView versions retarget
+ // touchend to the dialog instead of the actual button in its top layer.
+ let storyLastTouchAt=0;
  d.addEventListener("touchend",event=>{
-  const raw=event.target;
+  const touch=event.changedTouches?.[0];if(!touch)return;
+  const hit=document.elementFromPoint(touch.clientX,touch.clientY);
+  const raw=hit||event.target;
   const target=raw instanceof Element?raw:raw?.parentElement;
   const button=target?.closest?.("button");
   if(!button||!d.contains(button)||button.disabled||button.id==="storyLive")return;
-  event.preventDefault();
-  button.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true,view:window}));
+  event.preventDefault();storyLastTouchAt=Date.now();
+  button.click();
  },{capture:true,passive:false});
- // Keep all visible picker controls eligible for touch and mouse input.
+ // Suppress only the duplicate synthetic click generated after a handled touch.
+ d.addEventListener("click",event=>{
+  if(storyLastTouchAt&&Date.now()-storyLastTouchAt<650&&event.isTrusted){
+   event.preventDefault();event.stopImmediatePropagation();storyLastTouchAt=0;
+  }
+ },{capture:true});
  d.querySelectorAll("button").forEach(button=>{
-  button.style.pointerEvents="auto";
-  button.style.touchAction="manipulation";
+  button.style.pointerEvents="auto";button.style.touchAction="manipulation";
+  button.style.webkitTapHighlightColor="transparent";
  });
  const mediaInput=d.querySelector("#storyMediaInput"),cameraInput=d.querySelector("#storyCameraInput"),musicInput=d.querySelector("#storyMusicInput"),textInput=d.querySelector("#storyTextInput"),colorInput=d.querySelector("#storyTextColor"),preview=d.querySelector("#storyPreview"),musicPreview=d.querySelector("#storyMusicPreview"),publish=d.querySelector("#publishStory"),musicSearch=d.querySelector("#storyMusicSearch"),musicResults=d.querySelector("#storyMusicResults"),musicSheet=d.querySelector("#igMusicSheet"),editor=d.querySelector("#igStoryEditor"),gallery=d.querySelector("#igGalleryGrid");
  const storyEditorHost=d.createElement("div");storyEditorHost.innerHTML=tikoraEditorMarkup("story");editor.querySelector("#storyPreview").after(storyEditorHost);let storyEditorState={};storyEditorState=tikoraBindMediaEditor(storyEditorHost,"story",v=>{storyEditorState=v;const target=preview.querySelector("img,video");if(target)target.style.filter=tikoraImageFilterCss(v)});
