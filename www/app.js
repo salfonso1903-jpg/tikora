@@ -1221,7 +1221,7 @@ async function viewStory(id){
  const {data:storyProfile,error:profileError}=await client.from("profiles").select("username,avatar_url,allow_story_replies").eq("id",s.user_id).maybeSingle();if(profileError){safeErr(profileError);return}
  await client.from("story_views").upsert({story_id:id,viewer_id:user.id},{onConflict:"story_id,viewer_id"});
  const canReply=s.user_id!==user.id&&storyProfile?.allow_story_replies!==false;
- const [likesResult,mineLikeResult,commentsResult]=await Promise.all([
+ const [likesResult,mineLikeResult,commentsResult,interactionResult]=await Promise.all([
   client.from("story_likes").select("user_id").eq("story_id",id),
   client.from("story_likes").select("id").eq("story_id",id).eq("user_id",user.id).maybeSingle(),
   client.from("story_comments").select("id,user_id,body,created_at").eq("story_id",id).order("created_at",{ascending:true}).limit(100),
