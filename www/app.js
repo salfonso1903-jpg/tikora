@@ -1811,7 +1811,10 @@ async function loadLiveStreams(){
  const hostingOwnLive=!!(tikoraLiveRecord?.user_id===user.id&&tikoraLiveRecord?.status!=="ended");
  if(!watchableRows.length){
   if(status){status.textContent="";status.hidden=true}
-  if(box){box.innerHTML="";box.hidden=true}
+  if(box){
+   box.innerHTML='<div class="liveEmptyPanel"><span class="liveEmptyIcon">◉</span><b>Şu anda başka canlı yayın yok</b><p>İlk yayını sen başlat; takipçilerin burada seni bulsun.</p></div>';
+   box.hidden=false;
+  }
   return;
  }
  const ids=[...new Set(watchableRows.map(x=>x.user_id).filter(Boolean))];
