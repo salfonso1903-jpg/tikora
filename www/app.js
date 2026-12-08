@@ -379,9 +379,12 @@ async function sharePost(id){
  if(!p){toast("Gönderi bulunamadı");return}
  const ownerCheck=await client.from("profiles").select("is_private").eq("id",p.user_id).maybeSingle();
  if(ownerCheck.error){safeErr(ownerCheck.error);return}
- if(!ownerCheck.data||ownerCheck.data.is_private===true){toast("Bu gönderi herkese açık şekilde paylaşılamıyor");return}
+ if(!ownerCheck.data){toast("Gönderi sahibi bulunamadı");return}
+ const isPrivatePost=ownerCheck.data.is_private===true;
  const base=String(cfg.supabaseUrl||"").trim().replace(/\/$/,"");
- const url=base+"/functions/v1/tikora-post-share?id="+encodeURIComponent(id);
+ // Private posts may still be shared inside TIKORA by direct message.
+ // Public link sharing remains unavailable for private profiles.
+ const url=isPrivatePost?"":base+"/functions/v1/tikora-post-share?id="+encodeURIComponent(id);
  const d=document.createElement("dialog");d.className="shareSheetDialog instagramShareDialog";
  d.innerHTML=`<div class="shareSheet instagramShareSheet">
   <div class="sheetHandle"></div>
@@ -394,7 +397,8 @@ async function sharePost(id){
   <button type="button" class="shareSheetCancel" id="closeShareSheet">Kapat</button>
  </div>`;
  document.body.appendChild(d);d.showModal();
- if(userPrefs.allow_external_share===false){d.querySelector("#igShareCopy").hidden=true;d.querySelector("#igShareExternal").hidden=true}
+ if(userPrefs.allow_external_share===false||isPrivatePost){d.querySelector("#igShareCopy").hidden=true;d.querySelector("#igShareExternal").hidden=true}
+ if(isPrivatePost){const hint=document.createElement("p");hint.className="igShareHint";hint.textContent="Bu özel gönderiyi TIKORA içinden mesajla paylaşabilirsin.";d.querySelector(".igShareTargets").before(hint)}
  const close=()=>d.close();
  d.querySelector("#closeShareSheet").onclick=close;
  d.addEventListener("click",event=>{if(event.target===d)close()});
@@ -419,9 +423,10 @@ async function sharePost(id){
  }
  async function sendPostToPeer(peerId){
   if(!user?.id){toast("Paylaşmak için giriş yapmalısın");return}
-  if(!url){toast("Gönderi bağlantısı henüz ayarlanmamış");return}
   if(!(await canMessagePeer(peerId)))return;
-  const body="📎 Gönderi paylaşıldı: "+url+(p.caption?"\n"+p.caption:"");
+  const body=isPrivatePost
+   ? "📎 TIKORA özel gönderisi paylaşıldı.\nGönderi kodu: "+String(id)+(p.caption?"\n"+p.caption:"")
+   : "📎 Gönderi paylaşıldı: "+url+(p.caption?"\n"+p.caption:"");
   const {error}=await client.from("messages").insert({sender_id:user.id,receiver_id:peerId,body});
   if(error){safeErr(error);toast("Gönderi mesaj olarak gönderilemedi");return}
   client.from("notifications").insert({user_id:peerId,actor_id:user.id,type:"message",reference_id:user.id}).then(result=>{if(result.error)console.warn("Paylaşım bildirimi kaydedilemedi:",result.error.message)});
