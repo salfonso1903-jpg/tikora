@@ -51,6 +51,7 @@
 </section>
 
 <main id="app" hidden>
+<section id="home" class="screen">
 <div class="stories">
 <div class="story addStory" id="storyAdd">
 <div><span class="storyBrandMini">TIKORA</span><span class="storyPlus">＋</span></div>
@@ -59,7 +60,6 @@
 <div id="storyList" class="storyRow"></div>
 </div>
 
-<section id="home" class="screen">
 <div class="feedHead">
 <b id="feedModeTitle">Senin için</b>
 <span>Takip akışı</span>
@@ -80,9 +80,9 @@
 <!-- TIKORA Direct inbox search, requests and group controls -->
 <section id="messages" class="screen dmScreen" hidden>
 <div class="dmInboxHeader">
- <div class="dmInboxTitleRow"><div><h2>Mesajlar</h2><p>Arkadaşlarınla bağlantıda kal</p></div>
- <div class="dmHeaderActions"><button id="dmGroupShortcut" type="button" aria-label="Grup sohbeti oluştur" title="Grup sohbeti">👥 Grup</button><button id="newDmBtn" type="button" aria-label="Yeni mesaj oluştur" title="Yeni mesaj">✎</button></div></div>
  <label class="dmInboxSearch"><span aria-hidden="true">⌕</span><input id="dmInboxSearchInput" type="search" placeholder="Ara veya mesajlarda bul..." autocomplete="off"></label>
+ <div class="dmInboxTitleRow"><h2>Mesajlar</h2>
+ <div class="dmHeaderActions"><button id="dmGroupShortcut" type="button" aria-label="Yeni mesaj veya grup sohbeti oluştur" title="Yeni mesaj veya grup sohbeti">👥 Grup / Yeni mesaj</button></div></div>
  <div id="dmQuickContacts" class="dmQuickContacts" hidden></div>
  <div class="dmListHeading"><b>Mesajlar</b><button id="dmRequestsBtn" type="button">İstekler</button></div>
 </div>
