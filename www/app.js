@@ -437,7 +437,39 @@ async function sharePost(id){
  };
  d.addEventListener("close",()=>d.remove());
 }
-async function publish(){const file=$("media").files[0],caption=$("caption").value.trim();if(userPrefs.daily_post_limit>0){const start=new Date();start.setHours(0,0,0,0);const count=await client.from("posts").select("id",{count:"exact",head:true}).eq("user_id",user.id).gte("created_at",start.toISOString());if(count.error){safeErr(count.error);return}if((count.count||0)>=userPrefs.daily_post_limit){toast("Günlük gönderi paylaşma sınırına ulaştın");return}}if(!file&&!caption){toast("Metin veya fotoğraf/video ekle.");return}let media_url=null,media_type=null;if(file){if(file.size>100*1024*1024){toast("Dosya en fazla 100 MB olabilir");return}const ext=(file.name.split(".").pop()||"bin").toLowerCase(),path=`${user.id}/${Date.now()}.${ext}`;const up=await client.storage.from("media").upload(path,file,{upsert:false});if(up.error){toast("Medya yüklenemedi: "+up.error.message);return}media_url=client.storage.from("media").getPublicUrl(path).data.publicUrl;media_type=file.type.startsWith("video")?"video":"image"}const ins=await client.from("posts").insert({user_id:user.id,caption,media_url,media_type});if(ins.error){safeErr(ins.error);return}$("postDialog").close();$("caption").value="";$("media").value="";toast("Gönderin paylaşıldı");loadFeed(true);loadVideos(true)}
+
+// TIKORA media editor: image adjustments are rendered into the uploaded image.
+// Video filters are preview-only until a native video export pipeline is added.
+function tikoraImageFilterCss(settings){
+ const s=settings||{};
+ const presets={original:"none",natural:"saturate(1.08) contrast(1.03)",vivid:"saturate(1.45) contrast(1.12)",cinema:"saturate(.82) contrast(1.22)",vintage:"sepia(.35) saturate(.85) contrast(1.08)",mono:"grayscale(1) contrast(1.12)",warm:"sepia(.18) saturate(1.2)",cool:"hue-rotate(12deg) saturate(1.08)",soft:"brightness(1.08) contrast(.9) saturate(.9)",portrait:"brightness(1.04) contrast(1.04) saturate(1.04)"};
+ return [presets[s.preset]||"none",`brightness(${Number(s.brightness??100)}%)`,`contrast(${Number(s.contrast??100)}%)`,`saturate(${Number(s.saturation??100)}%)`,`blur(${Number(s.blur??0)}px)`].join(" ");
+}
+async function tikoraRenderImage(file,settings){
+ if(!file||!file.type.startsWith("image/"))return file;
+ const s=settings||{};const bitmap=await createImageBitmap(file);
+ try{
+  const maxSide=4096,scale=Math.min(1,maxSide/Math.max(bitmap.width,bitmap.height));
+  const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+  const ctx=canvas.getContext("2d",{alpha:false});if(!ctx)throw new Error("Fotoğraf düzenleyici açılamadı");
+  ctx.filter=tikoraImageFilterCss(s);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+  const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error("Düzenlenmiş fotoğraf oluşturulamadı")),file.type==="image/png"?"image/png":"image/jpeg",.94));
+  const ext=blob.type==="image/png"?"png":"jpg";return new File([blob],(file.name||"tikora-photo").replace(/\.[^.]+$/,"")+`-tikora.${ext}`,{type:blob.type,lastModified:Date.now()});
+ }finally{bitmap.close?.()}
+}
+function tikoraEditorMarkup(prefix){
+ return `<section class="tikoraMediaEditor" data-editor="${prefix}"><div class="tikoraEditorHeading"><b>Fotoğrafını düzenle</b><button type="button" data-editor-reset="${prefix}">Sıfırla</button></div><div class="tikoraFilterRow"><button type="button" data-filter="original" class="active">Orijinal</button><button type="button" data-filter="natural">Doğal</button><button type="button" data-filter="vivid">Canlı</button><button type="button" data-filter="cinema">Sinematik</button><button type="button" data-filter="vintage">Vintage</button><button type="button" data-filter="mono">S/B</button><button type="button" data-filter="warm">Sıcak</button><button type="button" data-filter="cool">Soğuk</button><button type="button" data-filter="soft">Yumuşak</button><button type="button" data-filter="portrait">Portre</button></div><div class="tikoraAdjustGrid"><label>Parlaklık <output data-out="brightness">100</output><input type="range" min="50" max="150" value="100" data-adjust="brightness"></label><label>Kontrast <output data-out="contrast">100</output><input type="range" min="50" max="150" value="100" data-adjust="contrast"></label><label>Doygunluk <output data-out="saturation">100</output><input type="range" min="0" max="200" value="100" data-adjust="saturation"></label><label>Bulanıklık <output data-out="blur">0</output><input type="range" min="0" max="8" value="0" data-adjust="blur"></label></div><small>Fotoğraf efektleri paylaşım dosyasına uygulanır. Video efektleri bu sürümde önizleme içindir.</small></section>`;
+}
+function tikoraBindMediaEditor(root,prefix,onChange){
+ const box=root.querySelector(`[data-editor="${prefix}"]`);if(!box)return null;
+ const state={preset:"original",brightness:100,contrast:100,saturation:100,blur:0};
+ const update=()=>{onChange?.({...state});box.querySelectorAll("[data-out]").forEach(o=>o.textContent=state[o.dataset.out]);box.querySelectorAll("[data-filter]").forEach(b=>b.classList.toggle("active",b.dataset.filter===state.preset))};
+ box.querySelectorAll("[data-filter]").forEach(b=>b.onclick=()=>{state.preset=b.dataset.filter;update()});
+ box.querySelectorAll("[data-adjust]").forEach(i=>i.oninput=()=>{state[i.dataset.adjust]=Number(i.value);update()});
+ box.querySelector("[data-editor-reset]").onclick=()=>{Object.assign(state,{preset:"original",brightness:100,contrast:100,saturation:100,blur:0});box.querySelectorAll("[data-adjust]").forEach(i=>i.value=state[i.dataset.adjust]);update()};
+ update();return state;
+}
+\nasync function publish(){let file=$("media").files[0],caption=$("caption").value.trim();if(userPrefs.daily_post_limit>0){const start=new Date();start.setHours(0,0,0,0);const count=await client.from("posts").select("id",{count:"exact",head:true}).eq("user_id",user.id).gte("created_at",start.toISOString());if(count.error){safeErr(count.error);return}if((count.count||0)>=userPrefs.daily_post_limit){toast("Günlük gönderi paylaşma sınırına ulaştın");return}}if(!file&&!caption){toast("Metin veya fotoğraf/video ekle.");return}let media_url=null,media_type=null;if(file){if(file.size>100*1024*1024){toast("Dosya en fazla 100 MB olabilir");return}const ext=(file.name.split(".").pop()||"bin").toLowerCase(),path=`${user.id}/${Date.now()}.${ext}`;const up=await client.storage.from("media").upload(path,file,{upsert:false});if(up.error){toast("Medya yüklenemedi: "+up.error.message);return}media_url=client.storage.from("media").getPublicUrl(path).data.publicUrl;media_type=file.type.startsWith("video")?"video":"image"}if(file&&file.type.startsWith("image/")){try{file=await tikoraRenderImage(file,window.__tikoraPostEditorState||{});}catch(e){safeErr(e);return}if(media_url&&media_url.includes("/storage/v1/object/public/media/")){const oldPath=media_url.split("/storage/v1/object/public/media/")[1];if(oldPath)await client.storage.from("media").remove([decodeURIComponent(oldPath)]).catch(()=>{});const ext=file.name.split(".").pop()||"jpg",path=`${user.id}/${Date.now()}-edited.${ext}`;const up=await client.storage.from("media").upload(path,file,{upsert:false});if(up.error){safeErr(up.error);return}media_url=client.storage.from("media").getPublicUrl(path).data.publicUrl}}const ins=await client.from("posts").insert({user_id:user.id,caption,media_url,media_type});if(ins.error){safeErr(ins.error);return}$("postDialog").close();$("caption").value="";$("media").value="";toast("Gönderin paylaşıldı");loadFeed(true);loadVideos(true)}
 async function loadVideos(force=false){if(!force&&$("videoFeed")?.dataset.loaded==="1"&&Date.now()-loadState.videoLoadedAt<90000)return;if(loadState.videoPromise)return loadState.videoPromise;loadState.videoPromise=(async()=>{let {data,error}=await client.from("posts").select("id,user_id,caption,media_url,media_type,created_at,profiles(username,avatar_url,is_verified)").eq("media_type","video").order("created_at",{ascending:false}).limit(20);if(error){$("videoFeed").innerHTML=`<p class="empty">${esc(error.message)}</p>`;return}$("videoFeed").innerHTML=(data||[]).filter(p=>!userPrefs.muted_ids.includes(String(p.user_id))&&!userPrefs.archive_ids.includes(String(p.id))).map(p=>`<article class="reel"><video controls playsinline preload="none" src="${esc(p.media_url)}"></video><p><b>@${esc(p.profiles?.username||"kullanici")}</b><br>${esc(p.caption||"")}<br><button data-like="${p.id}" aria-pressed="false">♡ Beğen</button> <button data-comments="${p.id}">Yorumlar</button></p></article>`).join("")||'<p class="empty">Henüz video yok. + tuşuyla video paylaş.</p>';$("videoFeed").querySelectorAll("video").forEach(video=>video.addEventListener("ended",()=>{onTikoraReelCompleted().catch(error=>console.warn("Geçiş reklamı hatası:",error))}));bindPostActions();$("videoFeed").dataset.loaded="1";loadState.videoLoadedAt=Date.now();})().finally(()=>loadState.videoPromise=null);return loadState.videoPromise}
 let searchTimer;
 $("search").addEventListener("input",()=>{clearTimeout(searchTimer);searchTimer=setTimeout(searchUsers,180)});
@@ -954,6 +986,7 @@ async function addStory(){
  storyLiveButton.addEventListener("click",handleTikoraStoryLiveTap,{capture:true});
  document.body.appendChild(d);d.showModal();
  const mediaInput=d.querySelector("#storyMediaInput"),cameraInput=d.querySelector("#storyCameraInput"),musicInput=d.querySelector("#storyMusicInput"),textInput=d.querySelector("#storyTextInput"),colorInput=d.querySelector("#storyTextColor"),preview=d.querySelector("#storyPreview"),musicPreview=d.querySelector("#storyMusicPreview"),publish=d.querySelector("#publishStory"),musicSearch=d.querySelector("#storyMusicSearch"),musicResults=d.querySelector("#storyMusicResults"),musicSheet=d.querySelector("#igMusicSheet"),editor=d.querySelector("#igStoryEditor"),gallery=d.querySelector("#igGalleryGrid");
+ const storyEditorHost=d.createElement("div");storyEditorHost.innerHTML=tikoraEditorMarkup("story");editor.querySelector("#storyPreview").after(storyEditorHost);let storyEditorState=tikoraBindMediaEditor(storyEditorHost,"story",v=>{storyEditorState=v});
  let mediaPreviewUrl=null,musicPreviewUrl=null,selectedCatalogTrack=null,currentMusicTab="turkish",selectedTemplateStyle="sunset";
   let catalogPreviewAudio=null,catalogPreviewRow=null;
  const savedTracks=()=>{try{return JSON.parse(sessionStorage.getItem("tikoraSavedStoryTracks")||"[]")}catch(_){return[]}};
@@ -1075,7 +1108,7 @@ async function addStory(){
  musicInput.onchange=()=>{selectedCatalogTrack=null;if(musicPreviewUrl)URL.revokeObjectURL(musicPreviewUrl);musicPreviewUrl=null;if(musicInput.files?.[0]?.type.startsWith("audio/")){musicPreviewUrl=URL.createObjectURL(musicInput.files[0]);renderMusicPreview()}else{musicInput.value="";toast("Geçerli bir ses dosyası seç")}};
  d.querySelector("#closeStoryComposer").onclick=()=>d.close();d.addEventListener("close",()=>{if(catalogPreviewAudio){catalogPreviewAudio.pause();catalogPreviewAudio.src="";catalogPreviewAudio=null}catalogPreviewRow=null;if(mediaPreviewUrl)URL.revokeObjectURL(mediaPreviewUrl);if(musicPreviewUrl)URL.revokeObjectURL(musicPreviewUrl);d.remove()});
  publish.onclick=async()=>{
-  const mediaFile=mediaInput.files?.[0]||null,musicFile=musicInput.files?.[0]||null,catalogTrack=selectedCatalogTrack,overlay=textInput.value.trim(),color=colorInput.value;
+  let mediaFile=mediaInput.files?.[0]||null;const musicFile=musicInput.files?.[0]||null,catalogTrack=selectedCatalogTrack,overlay=textInput.value.trim(),color=colorInput.value;
   if(!mediaFile&&!overlay){toast("Bir fotoğraf, video veya hikâye yazısı ekle");return}
   if(mediaFile&&mediaFile.size>100*1024*1024){toast("Medya dosyası 100 MB sınırını aşıyor");return}
   if(musicFile&&musicFile.size>20*1024*1024){toast("Müzik dosyası 20 MB sınırını aşıyor");return}
@@ -2075,7 +2108,8 @@ document.addEventListener("click",event=>{const ma=event.target.closest("[data-m
  const liveJoin=event.target.closest("[data-join-live]");
  if(liveJoin){event.preventDefault();joinTikoraLive(liveJoin.dataset.joinLive);return;}
 });
-$("publish").onclick=publish;$("storyAdd").onclick=addStory;
+$("publish").onclick=publish;
+const postEditorHost=$("postMediaEditor");if(postEditorHost){postEditorHost.innerHTML=tikoraEditorMarkup("post");window.__tikoraPostEditorState=tikoraBindMediaEditor(postEditorHost,"post",v=>{window.__tikoraPostEditorState=v});$("media").addEventListener("change",()=>{const f=$("media").files?.[0];postEditorHost.hidden=!(f&&f.type.startsWith("image/"))})}$("storyAdd").onclick=addStory;
 // Login button was missing its click binding: connect the visible button to the real login flow.
 // The button already has its onclick handler above; do not attach a second login request.
 ["email","password"].forEach(id=>$(id)?.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();signInWithIdentifier()}}));
