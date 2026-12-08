@@ -996,7 +996,10 @@ async function addStory(){
  const showMusicSheet=()=>{musicSheet.hidden=false;musicSheet.classList.add("isOpen");musicSearch.focus();if(currentMusicTab==="turkish"&&!musicResults.dataset.loaded)loadTurkishMusic()};
  const hideMusicSheet=()=>{musicSheet.hidden=true;musicSheet.classList.remove("isOpen")};
  const useSelectedFile=file=>{if(!file)return;if(!/^(image|video)\//.test(file.type)){toast("Fotoğraf veya video seç");return}if(mediaPreviewUrl)URL.revokeObjectURL(mediaPreviewUrl);mediaPreviewUrl=URL.createObjectURL(file);const dt=new DataTransfer();dt.items.add(file);mediaInput.files=dt.files;const tile=document.createElement("button");tile.type="button";tile.className="igSelectedMedia";tile.innerHTML='<span>✓</span>';const thumb=document.createElement(file.type.startsWith("video/")?"video":"img");thumb.src=mediaPreviewUrl;if(thumb.tagName==="VIDEO"){thumb.muted=true;thumb.playsInline=true}tile.prepend(thumb);gallery.querySelectorAll(".igSelectedMedia").forEach(x=>x.remove());gallery.appendChild(tile);tile.onclick=showEditor;showEditor()};
- d.querySelector("#openStoryGallery").onclick=()=>mediaInput.click();d.querySelector("#pickMoreMedia").onclick=()=>mediaInput.click();d.querySelector("#openStoryCamera").onclick=()=>cameraInput.click();
+ const openStoryPicker=(button,input)=>{if(!button||!input)return;button.type="button";button.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();try{input.click()}catch(error){console.error("Medya seçici açılamadı:",error);toast("Galeri açılamadı. Telefonun dosya erişimini kontrol et.")}})};
+ openStoryPicker(d.querySelector("#openStoryGallery"),mediaInput);
+ openStoryPicker(d.querySelector("#pickMoreMedia"),mediaInput);
+ openStoryPicker(d.querySelector("#openStoryCamera"),cameraInput);
  mediaInput.onchange=()=>useSelectedFile(mediaInput.files?.[0]);cameraInput.onchange=()=>useSelectedFile(cameraInput.files?.[0]);
  d.querySelector("#backToGallery").onclick=()=>{editor.hidden=true;gallery.hidden=false;d.querySelector(".igGalleryHead").hidden=false;d.querySelector(".igGalleryNotice").hidden=false;d.querySelector("#igStoryExtras").hidden=false};
  d.querySelector("#openStoryMusic").onclick=showMusicSheet;d.querySelector("#changeStoryMusic").onclick=showMusicSheet;d.querySelector("#closeMusicSheet").onclick=hideMusicSheet;
@@ -1007,7 +1010,20 @@ async function addStory(){
  d.querySelector("#storyTemplates").onclick=()=>{templateSheet.hidden=false};
  d.querySelector("#showAllStoryTemplates").onclick=()=>{templateSheet.hidden=false};
  d.querySelectorAll("[data-recent-template]").forEach(card=>card.onclick=()=>{const style=card.dataset.recentTemplate,choice=templateSheet.querySelector(`[data-template-style="${style}"]`);if(choice)choice.click();templateSheet.hidden=false;templateText.focus()});
- d.querySelectorAll("[data-story-tool]").forEach(tool=>tool.onclick=()=>{const kind=tool.dataset.storyTool;showEditor();if(kind==="sticker")textInput.value=(textInput.value+" ✨").trim();if(kind==="question")textInput.value=textInput.value||"Bana bir soru sor…";if(kind==="poll")textInput.value=textInput.value||"Sence nasıl?\nEvet  •  Hayır";if(kind==="text")textInput.focus();else if(kind==="sticker"||kind==="question"||kind==="poll")textInput.focus();else if(kind==="location"){textInput.value=textInput.value||"📍 Konumum";if(navigator.geolocation){navigator.geolocation.getCurrentPosition(position=>{textInput.value="📍 https://maps.google.com/?q="+position.coords.latitude+","+position.coords.longitude},()=>toast("Konum izni verilmedi"));}else toast("Bu cihazda konum kullanılamıyor");textInput.focus()}});
+ d.querySelectorAll("[data-story-tool]").forEach(tool=>{tool.type="button";tool.addEventListener("click",()=>{
+  const kind=tool.dataset.storyTool;
+  showEditor();
+  if(kind==="text"){textInput.focus();textInput.setSelectionRange(textInput.value.length,textInput.value.length);return}
+  if(kind==="sticker"){textInput.value=(textInput.value+" ✨").trim();textInput.focus();textInput.setSelectionRange(textInput.value.length,textInput.value.length);toast("Çıkartma eklendi");return}
+  if(kind==="question"){textInput.value=textInput.value||"💬 Bana bir soru sor…";textInput.focus();return}
+  if(kind==="poll"){textInput.value=textInput.value||"📊 Sence nasıl?\n✅ Evet     ❌ Hayır";textInput.focus();return}
+  if(kind==="location"){
+   textInput.value=textInput.value||"📍 Konumum";
+   if(navigator.geolocation){toast("Konum alınıyor…");navigator.geolocation.getCurrentPosition(position=>{textInput.value="📍 https://maps.google.com/?q="+position.coords.latitude+","+position.coords.longitude;toast("Konum hikâyeye eklendi")},()=>toast("Konum izni verilmedi veya konum alınamadı"),{enableHighAccuracy:false,timeout:10000,maximumAge:60000})}
+   else toast("Bu cihazda konum kullanılamıyor");
+   textInput.focus();
+  }
+ })});
  d.querySelectorAll("[data-story-album]").forEach(album=>album.onclick=()=>{if(album.dataset.storyAlbum==="camera")cameraInput.click();else{toast("Açılan Android galerisinden ilgili albümü seçebilirsin");mediaInput.click()}});
  d.querySelector("#showStoryAlbums").onclick=()=>{toast("Albümler Android galeri seçicisinde görüntülenir");mediaInput.click()};
  d.querySelector("#closeTemplateSheet").onclick=()=>{templateSheet.hidden=true};
