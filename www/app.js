@@ -987,6 +987,12 @@ function handleTikoraStoryLiveTap(event){
  const unlock=()=>{button.dataset.liveTapBusy="0";button.disabled=false};
  setTimeout(unlock,1800);
  if(tikoraLiveStarting){toast("Canlı yayın zaten hazırlanıyor.");return}
+ // Android WebView may emit a back/popstate event when the native story picker closes.
+ // Pin navigation to Live before closing it so that event cannot send the user Home.
+ window.tikoraStoryLiveTransition=true;
+ window.tikoraLiveNavigationPending=true;
+ window.tikoraLiveTransitionGuardUntil=Date.now()+12000;
+ clearTimeout(window.tikoraLiveNavigationTimer);
  const picker=button.closest("dialog");
  try{
   if(picker){picker.addEventListener("close",()=>picker.remove(),{once:true});if(picker.open)picker.close();else picker.remove()}
@@ -996,9 +1002,9 @@ function handleTikoraStoryLiveTap(event){
  confirmDialog.innerHTML='<div class="liveStartConfirm"><div class="liveConfirmIcon">🔴</div><h2>Canlı yayını başlat?</h2><p>Yayına geçmeden önce kamera ve mikrofonunun hazır olduğundan emin ol.</p><div class="liveConfirmActions"><button type="button" id="cancelStoryLive">Vazgeç</button><button type="button" id="confirmStoryLive">Canlı yayına başla</button></div></div>';
  document.body.appendChild(confirmDialog);
  confirmDialog.showModal();
- const closeConfirm=()=>{if(confirmDialog.open)confirmDialog.close();confirmDialog.remove()};
+ const closeConfirm=()=>{if(confirmDialog.open)confirmDialog.close();confirmDialog.remove();window.tikoraLiveNavigationPending=false;window.tikoraStoryLiveTransition=false;window.tikoraLiveTransitionGuardUntil=0};
  confirmDialog.querySelector("#cancelStoryLive").onclick=closeConfirm;
- confirmDialog.querySelector("#confirmStoryLive").onclick=()=>{closeConfirm();void startTikoraLive()};
+ confirmDialog.querySelector("#confirmStoryLive").onclick=()=>{if(confirmDialog.open)confirmDialog.close();confirmDialog.remove();void startTikoraLive()};
  confirmDialog.addEventListener("click",event=>{if(event.target===confirmDialog)closeConfirm()});
 }
 // Live action is bound directly to the actual story button when its dialog is created.
