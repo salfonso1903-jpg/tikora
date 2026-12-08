@@ -2,6 +2,7 @@
 name: Build TIKORA APK
 # Trigger multilingual APK build from main
 # Rebuild after safe message delete/unsend feature integration.
+# Ensure PR builds include the post-overlay Direct inbox toolbar repair.
 # Build trigger refresh 2026-12-02.
 
 on:
