@@ -158,6 +158,13 @@
 <h2>Yeni gönderi</h2>
 <textarea id="caption" placeholder="Aklından neler geçiyor?"></textarea>
 <input id="media" type="file" accept="image/*,video/*">
+<button type="button" id="choosePostMusic" class="secondary">♪ Müzik ekle</button>
+<div id="postMusicSelected" class="postMusicSelected" hidden></div>
+<div id="postMusicPicker" class="postMusicPicker" hidden>
+ <input id="postMusicSearch" type="search" placeholder="Şarkı veya sanatçı ara..." maxlength="80">
+ <div class="postMusicPickerActions"><label class="secondary postLocalAudioLabel">Cihazımdan ses seç<input id="postMusicFile" type="file" accept="audio/*" hidden></label><button type="button" class="secondary" id="clearPostMusic">Müziği kaldır</button></div>
+ <div id="postMusicResults" class="postMusicResults"><small>Türkçe popüler parçalar yükleniyor…</small></div>
+</div>
 <div class="actions">
 <button value="cancel" class="secondary">Vazgeç</button>
 <button id="publish" type="button">Paylaş</button>
