@@ -1098,13 +1098,17 @@ async function addStory(){
    choices.forEach(value=>{const pick=document.createElement("button");pick.type="button";pick.textContent=value;pick.onclick=()=>{addStoryElement({type:"sticker",text:value});sheet.remove();toast("Çıkartma eklendi")};grid.appendChild(pick)});
    sheet.appendChild(grid);const close=document.createElement("button");close.type="button";close.textContent="Kapat";close.onclick=()=>sheet.remove();sheet.appendChild(close);editor.appendChild(sheet);return;
   }
-  if(kind==="question"){const promptText=window.prompt("Takipçilerine hangi soruyu sormak istiyorsun?","Bana bir soru sor…");if(promptText?.trim()){addStoryElement({type:"question",prompt:promptText.trim().slice(0,180)});toast("Soru kutusu eklendi")}return}
-  if(kind==="poll"){
-   const promptText=window.prompt("Anket sorunu yaz:","Sence nasıl?");if(!promptText?.trim())return;
-   const first=window.prompt("1. seçenek:","Evet");if(!first?.trim())return;
-   const second=window.prompt("2. seçenek:","Hayır");if(!second?.trim())return;
-   const third=window.prompt("3. seçenek (isteğe bağlı):","");const options=[first.trim(),second.trim(),...(third?.trim()?[third.trim()]:[])].slice(0,3);
-   addStoryElement({type:"poll",prompt:promptText.trim().slice(0,180),options});toast("Anket eklendi");return;
+  if(kind==="question"||kind==="poll"){
+   const oldPanel=editor.querySelector(".storyPromptEditor");if(oldPanel)oldPanel.remove();
+   const panel=document.createElement("div");panel.className="storyPromptEditor";
+   const heading=document.createElement("b");heading.textContent=kind==="question"?"Soru kutusu":"Anket oluştur";panel.appendChild(heading);
+   const promptField=document.createElement("input");promptField.type="text";promptField.maxLength=180;promptField.placeholder=kind==="question"?"Takipçilerine bir soru sor…":"Anket sorunu yaz…";panel.appendChild(promptField);
+   const optionFields=[];
+   if(kind==="poll"){for(let index=0;index<3;index++){const field=document.createElement("input");field.type="text";field.maxLength=80;field.placeholder=(index+1)+". seçenek"+(index===2?" (isteğe bağlı)":"");panel.appendChild(field);optionFields.push(field)}}
+   const actions=document.createElement("div");actions.className="storyPromptActions";
+   const cancel=document.createElement("button");cancel.type="button";cancel.textContent="Vazgeç";cancel.onclick=()=>panel.remove();
+   const save=document.createElement("button");save.type="button";save.textContent="Ekle";save.onclick=()=>{const promptValue=promptField.value.trim();if(!promptValue){toast("Önce soru metnini yaz");promptField.focus();return}if(kind==="question"){addStoryElement({type:"question",prompt:promptValue.slice(0,180)})}else{const options=optionFields.map(field=>field.value.trim()).filter(Boolean);if(options.length<2){toast("Anket için en az 2 seçenek yaz");return}addStoryElement({type:"poll",prompt:promptValue.slice(0,180),options:options.slice(0,3)})}panel.remove();toast(kind==="question"?"Soru kutusu eklendi":"Anket eklendi")};
+   actions.append(cancel,save);panel.appendChild(actions);editor.appendChild(panel);promptField.focus();return;
   }
   if(kind==="location"){
    if(!navigator.geolocation){toast("Bu cihaz konum izni sağlamıyor");return}
