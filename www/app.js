@@ -153,19 +153,15 @@ function initTikoraBackNavigation(){
  history.pushState({tikoraScreen:initial,tikoraRoot:true},"",location.pathname+location.search);
  const nativeShow=HTMLDialogElement.prototype.showModal;
  const nativeClose=HTMLDialogElement.prototype.close;
+ const isTransientInboxDialog=dialog=>dialog?.classList?.contains("dmRequestsDialog")||dialog?.classList?.contains("dmGroupDialog");
  HTMLDialogElement.prototype.showModal=function(){
-  // Story composer is a transient picker, not a navigable screen. Giving it a
-  // history entry makes Android WebView popstate race its close event and can
-  // send the user back to Home instead of the Live screen.
-  if(!this.open&&!this.classList.contains("storyComposerDialog")){history.pushState({tikoraDialog:true,tikoraScreen:window.tikoraCurrentScreen||"home"},"",location.pathname+location.search)}
+  // Inbox sheets stay inside Messages; they must not add a route history entry.
+  if(!this.open&&!this.classList.contains("storyComposerDialog")&&!isTransientInboxDialog(this)){history.pushState({tikoraDialog:true,tikoraScreen:window.tikoraCurrentScreen||"home"},"",location.pathname+location.search)}
   return nativeShow.call(this);
- };
- HTMLDialogElement.prototype.close=function(value){
-  return nativeClose.call(this,value);
  };
  document.addEventListener("close",function(event){
   const dialog=event.target;
-  if(!(dialog instanceof HTMLDialogElement)||dialog.__tikoraClosingFromPop)return;
+  if(!(dialog instanceof HTMLDialogElement)||dialog.__tikoraClosingFromPop||isTransientInboxDialog(dialog))return;
   if(history.state&&history.state.tikoraDialog)history.back();
  },true);
  // Android hardware/system back button: close the top dialog or return to the previous in-app screen.
@@ -1057,27 +1053,8 @@ async function addStory(){
  storyLiveButton.addEventListener("touchend",handleTikoraStoryLiveTap,{capture:true,passive:false});
  storyLiveButton.addEventListener("click",handleTikoraStoryLiveTap,{capture:true});
  document.body.appendChild(d);d.showModal();
- // Do not synthesize clicks or cancel touchend in this native dialog.
- // Android WebView already generates the correct click for real button taps;
- // cancelling touchend here prevents those native clicks and makes controls inert.
-
- let storyTouchTarget=null,storyTouchAt=0;
- const storyTouchBridge=event=>{
-  const raw=event.target,target=raw instanceof Element?raw:raw?.parentElement;
-  const control=target?.closest?.("button,[role='button']");
-  if(!control||!d.contains(control)||control.disabled)return;
-  const now=Date.now();
-  if(storyTouchTarget===control&&now-storyTouchAt<450)return;
-  storyTouchTarget=control;storyTouchAt=now;
-  control.click();
- };
- d.addEventListener("pointerup",event=>{if(event.pointerType==="touch")storyTouchBridge(event)},true);
- d.addEventListener("touchend",event=>{if(!window.PointerEvent)storyTouchBridge(event)},true);
- d.addEventListener("click",event=>{
-  if(event.isTrusted&&storyTouchTarget&&event.target instanceof Element&&event.target.closest("button,[role='button']")===storyTouchTarget&&Date.now()-storyTouchAt<900){
-   event.preventDefault();event.stopImmediatePropagation();storyTouchTarget=null;
-  }
- },true);
+ // Use Android WebView native trusted clicks; synthetic pointerup clicks
+ // were suppressing real clicks and making story picker controls inert.
  d.querySelectorAll("button,[role='button']").forEach(button=>{
   button.style.pointerEvents="auto";
   button.style.touchAction="manipulation";
