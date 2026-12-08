@@ -986,6 +986,30 @@ async function addStory(){
  storyLiveButton.addEventListener("touchend",handleTikoraStoryLiveTap,{capture:true,passive:false});
  storyLiveButton.addEventListener("click",handleTikoraStoryLiveTap,{capture:true});
  document.body.appendChild(d);d.showModal();
+ // Android WebView touch handling: route completed taps to the existing click
+ // actions. Prevent the browser's follow-up synthetic click to avoid duplicates.
+ const dispatchStoryTap=event=>{
+  const raw=event.target;
+  const target=raw instanceof Element?raw:raw?.parentElement;
+  const button=target?.closest?.("button");
+  if(!button||!d.contains(button)||button.disabled||button.id==="storyLive")return;
+  if(event.cancelable)event.preventDefault();
+  event.stopPropagation();
+  button.click();
+ };
+ if("PointerEvent" in window){
+  d.addEventListener("pointerup",dispatchStoryTap,{capture:true});
+ }else{
+  let lastTouchAt=0;
+  d.addEventListener("touchend",event=>{
+   lastTouchAt=Date.now();
+   const touch=event.changedTouches?.[0];
+   if(!touch)return;
+   const target=document.elementFromPoint(touch.clientX,touch.clientY);
+   dispatchStoryTap({target,cancelable:event.cancelable,preventDefault:()=>event.preventDefault(),stopPropagation:()=>event.stopPropagation()});
+  },{capture:true,passive:false});
+  d.addEventListener("click",event=>{if(Date.now()-lastTouchAt<800&&event.isTrusted){event.preventDefault();event.stopImmediatePropagation()}},true);
+ }
  const mediaInput=d.querySelector("#storyMediaInput"),cameraInput=d.querySelector("#storyCameraInput"),musicInput=d.querySelector("#storyMusicInput"),textInput=d.querySelector("#storyTextInput"),colorInput=d.querySelector("#storyTextColor"),preview=d.querySelector("#storyPreview"),musicPreview=d.querySelector("#storyMusicPreview"),publish=d.querySelector("#publishStory"),musicSearch=d.querySelector("#storyMusicSearch"),musicResults=d.querySelector("#storyMusicResults"),musicSheet=d.querySelector("#igMusicSheet"),editor=d.querySelector("#igStoryEditor"),gallery=d.querySelector("#igGalleryGrid");
  const storyEditorHost=d.createElement("div");storyEditorHost.innerHTML=tikoraEditorMarkup("story");editor.querySelector("#storyPreview").after(storyEditorHost);let storyEditorState={};storyEditorState=tikoraBindMediaEditor(storyEditorHost,"story",v=>{storyEditorState=v;const target=preview.querySelector("img,video");if(target)target.style.filter=tikoraImageFilterCss(v)});
  let mediaPreviewUrl=null,musicPreviewUrl=null,selectedCatalogTrack=null,currentMusicTab="turkish",selectedTemplateStyle="sunset";
