@@ -2162,3 +2162,32 @@ body:not(.signed-out) .profileInsightsItem{
 body:not(.signed-out) .profileInsightsItem b{color:#ff8177!important}
 body:not(.signed-out) .dmQuickContact small{color:#aeb8c9!important}
 body:not(.signed-out) #toast{background:#172236!important;color:#fff!important}
+
+
+/* Live broadcast setup — based on the user's supplied TIKORA reference. */
+#live.tikoraLiveHub{background:linear-gradient(145deg,#f1dcff 0%,#f9f2ff 54%,#e8faff 100%)!important;color:#21163e!important}
+#live .liveHubBrand{justify-content:flex-start!important;color:#21163e!important;font-size:26px!important}
+#live .liveHubBrand>span:last-child{margin-left:auto!important;color:#21163e!important;font-size:22px!important;font-weight:800!important}
+#live .liveHubLogo{background:linear-gradient(135deg,#fa24a8,#9229e8)!important}
+#live .liveHubSubtitle{color:#625477!important}
+#live .liveHeader{display:none!important}
+#liveStatus.liveStatus{margin:10px 0!important;padding:12px 14px!important;background:#ffffffd9!important;color:#403052!important;border:1px solid #eadcf7!important}
+#liveActions.liveActions{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:12px!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
+#liveActions .liveSetupCard{display:flex;flex-direction:column;gap:10px;padding:16px;border:1px solid #e8d8f5;border-radius:20px;background:#ffffffed;color:#21163e;box-shadow:0 8px 24px #6836a51a}
+#liveActions .liveSetupCard label,#liveActions .liveSetupCard>b{font-size:15px;font-weight:800;color:#26183f}
+#liveActions .liveSetupCard input{width:100%;height:44px;padding:0 13px;border:1px solid #d8cde5!important;border-radius:22px;background:#f8f7fb!important;color:#21163e!important;font-size:14px}
+#liveActions .liveSetupCard input::placeholder{color:#8a8296!important}
+#liveActions .liveTypeChoices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#liveActions .liveTypeChoices .liveTypeChoice{min-width:0;min-height:40px;padding:6px 4px!important;border:1px solid #ded5e9!important;border-radius:22px!important;background:#fff!important;color:#33264a!important;font-size:12px;font-weight:700;white-space:nowrap}
+#liveActions .liveTypeChoices .liveTypeChoice.is-active{background:linear-gradient(100deg,#f51aa8,#a62be5)!important;border-color:transparent!important;color:#fff!important}
+#liveActions .liveSetupFoot{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#655776;font-size:11px;font-weight:700}
+#liveActions .liveStartControl{min-height:58px!important;border:2px solid #fff!important;border-radius:30px!important;background:linear-gradient(100deg,#f313a6,#d0009b)!important;color:#fff!important;font-size:20px!important;font-weight:850!important;box-shadow:0 7px 18px #e51ab34a!important}
+#liveList.liveList{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;margin:18px 0!important}
+#liveList .liveCard{min-height:120px!important;padding:13px!important;border-radius:17px!important;background:#ffffffed!important;border:1px solid #e4d4f4!important;color:#302047!important}
+#liveList .liveCard span{color:#302047!important}
+#liveList .liveCard button{background:linear-gradient(100deg,#ed22b0,#a52be6)!important;color:#fff!important}
+#live .liveEmptyPanel{background:#ffffffc9!important;border-color:#d7c2ec!important;color:#35234e!important}
+#live .liveEmptyPanel p{color:#756486!important}
+#live.tikoraLiveHub .liveRoom{background:#090f1b!important}
+body.tikora-live-mode #live.tikoraLiveHub{background:#090f1b!important}
+@media(max-width:380px){#liveActions .liveTypeChoices{grid-template-columns:repeat(2,minmax(0,1fr))}}
