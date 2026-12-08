@@ -29,6 +29,43 @@ jobs:
           base64 -d .github/tikora-multilang-overlay.b64 | tar -xz -C .
           cp /tmp/tikora-ads.js www/ads.js
           cp /tmp/tikora-app.js www/app.js
+          # Re-apply the Direct inbox toolbar after the legacy language overlay.
+          # The overlay can replace index.html/style.css, hiding controls that exist in app.js.
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          html_path = Path("www/index.html")
+          html = html_path.read_text()
+          header = '''<div class="dmInboxHeader"><h2>Mesajlar</h2><div class="dmHeaderActions"><button id="dmGroupCreate" type="button" aria-label="Grup sohbeti oluştur" title="Grup sohbeti oluştur"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1.5A5.5 5.5 0 0 1 8 13h2a5.5 5.5 0 0 1 5.5 5.5V20M17 8v6M14 11h6"/></svg></button><button id="dmRequests" type="button" aria-label="Mesaj istekleri" title="Mesaj istekleri"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v13H9l-5 4z"/><path d="M8 9h8M8 13h5"/></svg><i id="dmRequestCount" hidden></i></button><button id="dmSearchFocus" type="button" aria-label="Mesajlarda ara" title="Mesajlarda ara"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7.3"/><path d="m16.2 16.2 4.3 4.3"/></svg></button></div></div>'''
+          search = '''<div class="dmSearchWrap"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7.3"/><path d="m16.2 16.2 4.3 4.3"/></svg><input id="dmSearch" type="search" placeholder="Mesajlarda ara" autocomplete="off"></div>'''
+          if 'id="messages"' not in html:
+              raise SystemExit("Messages section missing; refusing to patch an unknown layout")
+          if 'id="dmGroupCreate"' not in html:
+              match = re.search(r'<div class="dmInboxHeader">.*?</div>', html, re.S)
+              if match:
+                  html = html[:match.start()] + header + html[match.end():]
+              else:
+                  html = re.sub(r'(<section id="messages"[^>]*>)', r'\1' + header, html, count=1)
+          if 'id="dmSearch"' not in html:
+              html = re.sub(r'(<div id="inboxList")', search + r'\1', html, count=1)
+          html_path.write_text(html)
+
+          css_path = Path("www/style.css")
+          css = css_path.read_text()
+          css += """
+          /* TIKORA Direct toolbar: enforced after legacy overlay during APK build. */
+          #messages .dmInboxHeader{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;min-height:62px!important;padding:14px 14px 10px!important;box-sizing:border-box!important;background:#0b1422!important;color:#f5f7fc!important}
+          #messages .dmInboxHeader h2{display:block!important;flex:1 1 auto!important;margin:0!important;color:#f5f7fc!important;font-size:27px!important}
+          #messages .dmHeaderActions{display:flex!important;flex:0 0 auto!important;align-items:center!important;gap:8px!important;visibility:visible!important;opacity:1!important}
+          #messages .dmHeaderActions button{display:grid!important;flex:0 0 38px!important;width:38px!important;height:38px!important;min-width:38px!important;place-items:center!important;padding:5px!important;border:0!important;border-radius:50%!important;background:transparent!important;color:#f5f7fc!important;visibility:visible!important;opacity:1!important}
+          #messages .dmHeaderActions button svg{display:block!important;width:25px!important;height:25px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.9!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+          #messages .dmSearchWrap{display:flex!important;align-items:center!important;gap:10px!important;margin:8px 14px 12px!important;padding:0 13px!important;height:44px!important;border-radius:13px!important;background:#1a2639!important;color:#aeb9ca!important}
+          #messages .dmSearchWrap input{display:block!important;width:100%!important;height:100%!important;margin:0!important;padding:0!important;border:0!important;outline:0!important;background:transparent!important;color:#f5f7fc!important;font-size:15px!important}
+          @media(max-width:380px){#messages .dmInboxHeader{padding-left:10px!important;padding-right:10px!important}#messages .dmHeaderActions{gap:4px!important}#messages .dmHeaderActions button{flex-basis:34px!important;width:34px!important;min-width:34px!important}}
+          """
+          css_path.write_text(css)
+          PY
           grep -q 'export async function initializeTikoraAds' www/ads.js
           grep -q 'export async function updateTikoraAdsForScreen' www/ads.js
           grep -q 'export async function onTikoraReelCompleted' www/ads.js
