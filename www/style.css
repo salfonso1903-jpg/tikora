@@ -1650,3 +1650,16 @@ body.tikora-live-mode #liveTapToggle{position:fixed!important;inset:0!important;
 body.tikora-live-mode #liveChatFeed{bottom:calc(env(safe-area-inset-bottom) + 180px)!important;z-index:10012!important;}
 body.tikora-live-mode #liveChatComposer{bottom:calc(env(safe-area-inset-bottom) + 18px)!important;z-index:10025!important;}
 body.tikora-live-mode #liveChatComposer.live-chat-above-controls{bottom:calc(env(safe-area-inset-bottom) + var(--tikora-live-actions-offset, 220px))!important;}
+
+/* TIKORA ordinary-post music attachment */
+#postDialog .postMusicPicker{margin:10px 0;padding:12px;border:1px solid #547064;border-radius:14px;background:#10271e}
+#postDialog .postMusicPicker[hidden],#postDialog .postMusicSelected[hidden]{display:none!important}
+#postDialog .postMusicPickerActions{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+#postDialog .postLocalAudioLabel{display:inline-flex;align-items:center;justify-content:center;padding:10px 12px;border-radius:10px;font-weight:700}
+#postDialog .postMusicResults{max-height:230px;overflow:auto}
+#postDialog .postMusicResult{display:flex;align-items:center;gap:7px;justify-content:space-between;padding:8px 0;border-bottom:1px solid #365044}
+#postDialog .postMusicResult span{flex:1;font-size:13px;min-width:0;overflow-wrap:anywhere}
+#postDialog .postMusicResult button{font-size:12px;padding:8px}
+#postDialog .postMusicSelected{margin:6px 0;color:#38bdf8;font-weight:700}
+.postMusicAttachment{display:flex;flex-direction:column;gap:6px;padding:9px 12px;background:#10271e;color:#e8f7ff;font-size:13px}
+.postMusicAttachment audio{width:100%;height:38px}
