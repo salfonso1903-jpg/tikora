@@ -1650,3 +1650,633 @@ body.tikora-live-mode #liveTapToggle{position:fixed!important;inset:0!important;
 body.tikora-live-mode #liveChatFeed{bottom:calc(env(safe-area-inset-bottom) + 180px)!important;z-index:10012!important;}
 body.tikora-live-mode #liveChatComposer{bottom:calc(env(safe-area-inset-bottom) + 18px)!important;z-index:10025!important;}
 body.tikora-live-mode #liveChatComposer.live-chat-above-controls{bottom:calc(env(safe-area-inset-bottom) + var(--tikora-live-actions-offset, 220px))!important;}
+
+
+/* TIKORA direct-message inbox and group conversations */
+.dmScreen{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))}
+.dmInboxHeader{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 18px 14px}
+.dmInboxHeader h2{margin:0;font-size:25px;font-weight:750;letter-spacing:-.5px}
+.dmInboxHeader p{margin:4px 0 0;color:var(--muted,#8b8b94);font-size:13px}
+#newDmBtn{width:44px;height:44px;border:0;border-radius:50%;background:var(--accent,#35bdf2);color:#fff;font-size:30px;line-height:1;display:grid;place-items:center;box-shadow:0 5px 18px #35bdf233}
+.dmComposerPanel{margin:0 14px 16px;padding:14px;border:1px solid var(--border,rgba(128,128,128,.2));border-radius:18px;background:var(--surface,#fff);box-shadow:0 8px 28px rgba(0,0,0,.08)}
+.dmComposerPanel[hidden]{display:none!important}
+.dmComposerPanelHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.dmComposerPanelHead button{border:0;background:transparent;font-size:26px;color:inherit}
+#dmUserSearch{width:100%;box-sizing:border-box;border:0;border-radius:12px;background:var(--input-bg,#f1f2f4);padding:13px 14px;color:var(--text,inherit);font-size:15px;outline:none}
+.dmUserResults{display:grid;gap:5px;max-height:260px;overflow:auto;margin:10px 0}
+.dmSearchUser{display:flex;align-items:center;gap:10px;padding:8px 2px}
+.dmSearchUser>span{min-width:0;flex:1;display:grid;gap:3px}
+.dmSearchUser small,.dmHint{color:var(--muted,#85858d);font-size:12px}
+.dmSearchUser>button{border:0;border-radius:9px;padding:8px 12px;background:var(--accent,#35bdf2);color:#fff;font-weight:650}
+.dmSearchUser label{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--muted,#777)}
+.dmSearchUser input{accent-color:var(--accent,#35bdf2)}
+.dmGroupCreateRow{display:flex;gap:8px;align-items:center}
+.dmGroupCreateRow input{min-width:0;flex:1;border:1px solid var(--border,rgba(128,128,128,.25));border-radius:10px;padding:11px;background:transparent;color:inherit}
+.dmGroupCreateRow button{border:0;border-radius:10px;padding:11px 13px;background:var(--accent,#35bdf2);color:#fff;font-weight:700;white-space:nowrap}
+#dmComposerStatus{display:block;min-height:16px;margin-top:8px;color:var(--muted,#85858d);font-size:12px}
+.dmGroupThread .dmGroupAvatar,.dmGroupHead .dmGroupAvatar{display:grid;place-items:center;background:linear-gradient(135deg,#e6e9ff,#c6d5ff);font-size:22px}
+.dmGroupHead{align-items:center}
+.dmGroupActions{display:flex;flex-wrap:wrap;gap:7px;margin-top:7px}
+.dmGroupActions button{border:0;border-radius:8px;padding:6px 9px;background:var(--input-bg,#f0f1f3);color:var(--text,inherit);font-size:12px}
+.dmChatHead>div{min-width:0}
+.dmChatHead>div>b,.dmChatHead>div>small{display:block;overflow-wrap:anywhere}
+@media(max-width:420px){.dmGroupCreateRow{flex-direction:column;align-items:stretch}.dmGroupCreateRow button{width:100%}.dmSearchUser{gap:7px}.dmSearchUser>button{padding:7px 9px}}
+
+.adCenterSummary{display:grid;grid-template-columns:1fr auto;gap:12px;padding:14px;margin:12px 0;border:1px solid var(--border,rgba(128,128,128,.2));border-radius:14px;background:var(--surface,#fff)}
+.adCenterSummary span{color:var(--muted,#85858d);text-align:right}
+.adCampaignList{display:grid;gap:9px;margin:14px 0}
+.adCampaignRow{display:grid;gap:5px;padding:13px;border:1px solid var(--border,rgba(128,128,128,.2));border-radius:12px}
+.adCampaignRow span{font-size:13px;color:var(--muted,#85858d)}
+
+
+/* Live list state: no chat composer before joining an actual room. */
+.liveStatus{background:#202127!important;color:#f5f6fa!important;border:1px solid #3b3d46!important}
+.liveStatus.liveStatusEmpty{background:#17181d!important;color:#d8dbe3!important}
+#liveChatComposer[hidden],#liveChatFeed[hidden]{display:none!important}
+#liveChatComposer:not([hidden]){display:flex}
+
+
+/* TIKORA Market — isolated styles */
+.tikoraMarket{padding:16px 14px 100px!important;color:var(--text,#172033)!important;background:var(--bg,#fff)!important}
+.marketTop{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:4px 0 18px}
+.marketEyebrow,.marketSellerHead small{font-size:10px;letter-spacing:1.5px;font-weight:800;color:#1684c7}
+.marketTop h2{font-size:25px;margin:4px 0;color:inherit}.marketTop p{font-size:13px;opacity:.72;margin:0}
+.marketCartBtn{border:1px solid #dce7ef;border-radius:13px;padding:10px;background:#f4f9fc;color:#17334a;font-weight:700;white-space:nowrap}
+.marketCartBtn b{background:#147fba;color:#fff;border-radius:20px;padding:2px 7px}
+.marketTabs{display:flex;gap:7px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none}
+.marketTabs button{flex:0 0 auto;border:1px solid #dce6ee;background:transparent;color:inherit;border-radius:22px;padding:9px 13px;font-size:12px;font-weight:700}
+.marketTabs button.active{background:#147fba;color:#fff;border-color:#147fba}
+.marketBody{min-height:160px}.marketFilters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:13px}
+.marketFilters input{grid-column:1/-1}.marketFilters input,.marketFilters select,.marketForm input,.marketForm select,.marketForm textarea,.marketCheckout input,.marketCheckout textarea,.marketCartRow input{min-width:0;width:100%;border:1px solid #dbe4eb;border-radius:11px;padding:11px;background:#fff;color:#182838;font-size:14px}
+.marketGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.marketProduct{min-width:0;overflow:hidden;border:1px solid #e4eaf0;border-radius:15px;background:#fff;color:#1d2b39;box-shadow:0 2px 10px #12283a0a}
+.marketProductMedia{height:145px;background:#eef4f8;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.marketProductMedia img,.marketProductMedia video{width:100%;height:100%;object-fit:cover}.marketNoMedia{font-weight:900;letter-spacing:2px;color:#1684c7}
+.marketProductInfo{display:flex;flex-direction:column;gap:6px;padding:10px}.marketProductInfo small{font-size:10px;color:#718092}.marketProductInfo>b{font-size:13px;line-height:1.3;min-height:32px;overflow-wrap:anywhere}.marketProductInfo strong{font-size:15px;color:#1177b4}.marketProductInfo span{font-size:11px;color:#657386}
+.marketProductActions{display:flex;gap:6px;margin-top:3px}.marketProductActions button{border:0;border-radius:9px;padding:8px;background:#eaf5fb;color:#126d9e;font-weight:800}.marketProductActions button:last-child{flex:1;background:#147fba;color:white;font-size:11px}.marketProductActions button:disabled{opacity:.45}
+.marketEmpty,.marketLoading{padding:24px 12px;text-align:center;color:#718092;font-size:13px}
+.marketForm,.marketCheckout{display:flex;flex-direction:column;gap:10px;padding:15px;margin:12px 0 20px;border:1px solid #dfe8ef;border-radius:16px;background:#f8fbfd;color:#1c2b39}
+.marketForm h3,.marketCheckout h3{margin:0;font-size:17px}.marketForm p,.marketCheckout small{margin:0;color:#68798a;font-size:12px;line-height:1.5}
+.marketForm button,.marketCheckout button{border:0;border-radius:11px;background:#147fba;color:white;padding:12px;font-weight:800}
+.marketForm button:disabled,.marketCheckout button:disabled{opacity:.5}
+.marketSellerHead{display:flex;justify-content:space-between;gap:12px;padding:14px;border-radius:14px;background:#edf7fc;margin-bottom:14px;color:#17334a}.marketSellerHead h3{margin:4px 0}.marketSellerHead p{font-size:12px;margin:0}.marketSellerStatus{font-size:11px;font-weight:800;color:#16834e}
+.marketCartRow{display:grid;grid-template-columns:1fr 62px auto;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid #e6edf2}.marketCartRow>div{min-width:0;display:flex;flex-direction:column;gap:4px}.marketCartRow b{font-size:13px}.marketCartRow small{font-size:11px;color:#6c7b8a}.marketCartRow strong{font-size:12px;white-space:nowrap}.marketCartRow input{padding:7px}.marketCartRow button{grid-column:1/-1;justify-self:end;border:0;background:transparent;color:#b43b46;font-size:12px}
+.marketCheckout{margin-top:20px}.marketCheckout>b{font-size:18px;color:#1378b4}
+.marketOrder{display:flex;flex-direction:column;gap:6px;padding:13px;margin:10px 0;border:1px solid #e1e9ef;border-radius:13px;background:#fff;color:#203040}.marketOrder span{font-weight:700;color:#1479b4}.marketOrder small{font-size:11px;color:#718092}.marketOrder p{font-size:12px;line-height:1.6}
+.marketStatus{min-height:18px;margin:10px 0;font-size:12px;color:#1479b4}.marketLegal{font-size:10px;line-height:1.5;color:#83909c;margin-top:20px}
+#nav [data-screen="market"] svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media(min-width:600px){.marketGrid{grid-template-columns:repeat(3,minmax(0,1fr))}.marketProductMedia{height:180px}}
+
+.marketCouponList{display:flex;flex-direction:column;gap:7px;padding:12px;margin:10px 0 18px;border:1px solid #e0e9ef;border-radius:13px;color:#263849;font-size:13px}.marketCouponList span,.marketCouponList small{font-size:12px;color:#627386}
+
+/* TIKORA live shopping shelf */
+.liveMarketShelf{position:relative;z-index:5;margin:12px 12px 18px;padding:12px;border:1px solid #dce8ef;border-radius:14px;background:rgba(10,25,38,.92);color:#fff}
+.liveMarketHeading{font-size:13px;font-weight:800;margin-bottom:9px}
+.liveMarketItems{display:flex;gap:9px;overflow-x:auto;padding-bottom:3px}
+.liveMarketItem{flex:0 0 190px;display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:11px;background:#fff;color:#203040}
+.liveMarketItem div{display:flex;flex-direction:column;gap:5px;min-width:0}
+.liveMarketItem b{font-size:12px;overflow-wrap:anywhere}.liveMarketItem span{font-size:13px;font-weight:800;color:#1179b5}
+.liveMarketItem button{border:0;border-radius:9px;padding:8px;background:#147fba;color:#fff;font-size:11px;font-weight:800}
+
+
+/* TIKORA Market contrast containment: prevent global theme rules washing out its content. */
+#market.tikoraMarket,#market.tikoraMarket *{opacity:1}
+#market.tikoraMarket{color:#172033!important;background:#fff!important;color-scheme:light}
+#market.tikoraMarket h2,#market.tikoraMarket h3,#market.tikoraMarket p,
+#market.tikoraMarket label,#market.tikoraMarket small,#market.tikoraMarket b,
+#market.tikoraMarket strong,#market.tikoraMarket span{ text-shadow:none!important}
+#market.tikoraMarket .marketTop h2{color:#172033!important}
+#market.tikoraMarket .marketTop p{color:#536273!important}
+#market.tikoraMarket .marketTabs button{color:#26384a!important;background:#f5f8fb!important}
+#market.tikoraMarket .marketTabs button.active{color:#fff!important;background:#147fba!important}
+#market.tikoraMarket .marketLoading,#market.tikoraMarket .marketEmpty{color:#536273!important}
+#market.tikoraMarket .marketLegal{color:#667586!important}
+#market.tikoraMarket .marketStatus{color:#075985!important}
+#market.tikoraMarket .marketProductInfo,
+#market.tikoraMarket .marketProductInfo b,
+#market.tikoraMarket .marketProductInfo span{color:#26384a!important}
+#market.tikoraMarket .marketProductInfo strong{color:#075985!important}
+#market.tikoraMarket input,#market.tikoraMarket select,#market.tikoraMarket textarea{
+ color:#172033!important;-webkit-text-fill-color:#172033!important;background:#fff!important;opacity:1!important
+}
+#market.tikoraMarket input::placeholder,#market.tikoraMarket textarea::placeholder{color:#64748b!important;-webkit-text-fill-color:#64748b!important;opacity:1!important}
+
+/* Dedicated, responsive biometric settings layout; isolated from other settings dialogs. */
+.tikoraSecurityDialog[open]{width:min(92vw,440px)!important;max-width:440px!important;max-height:86dvh!important;height:auto!important;min-height:0!important;overflow:auto!important;border:0!important;border-radius:20px!important;background:#f7fbff!important;color:#172b3e!important;padding:0!important;box-shadow:0 18px 60px #0005!important}
+.tikoraSecurityDialog .tikoraSecurityHead{display:flex!important;align-items:center!important;gap:14px!important;padding:18px 20px!important;background:#eaf5fc!important;color:#17334a!important}
+.tikoraSecurityDialog .tikoraSecurityHead b{font-size:18px!important;color:#17334a!important}
+.tikoraSecurityDialog .tikoraSecurityHead button{border:0!important;background:transparent!important;color:#17334a!important;font-size:28px!important;padding:0 8px!important}
+.tikoraSecurityDialog .tikoraSecurityBody{display:flex!important;flex-direction:column!important;gap:12px!important;min-height:0!important;padding:18px!important}
+.tikoraSecurityIntro{display:flex;gap:12px;align-items:center;padding:14px;border-radius:14px;background:#e8f4fc;color:#17334a}
+.tikoraSecurityIcon{font-size:30px;flex:0 0 auto}
+.tikoraSecurityIntro b,.tikoraSecurityOption b{display:block;color:#17334a!important;font-size:15px!important;line-height:1.4!important}
+.tikoraSecurityIntro p{margin:4px 0 0;color:#536779!important;font-size:12px!important;line-height:1.5!important}
+.tikoraSecurityOption{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:16px!important;width:100%!important;min-width:0!important;padding:15px!important;border:1px solid #d9e5ee!important;border-radius:14px!important;background:#fff!important;color:#17334a!important;box-sizing:border-box!important}
+.tikoraSecurityOption>span{display:block!important;min-width:0!important;flex:1 1 auto!important}
+.tikoraSecurityOption small{display:block!important;margin-top:4px!important;color:#607386!important;font-size:12px!important;line-height:1.45!important;white-space:normal!important}
+.tikoraSecurityOption input{flex:0 0 22px!important;width:22px!important;height:22px!important;min-width:22px!important;margin:0!important;accent-color:#168bd2!important}
+.tikoraSecurityStatus{margin:0!important;padding:12px!important;border-radius:12px!important;background:#edf2f7!important;color:#43566a!important;font-size:12px!important;line-height:1.5!important;overflow-wrap:anywhere!important}
+body.tikora-dark-mode .tikoraSecurityDialog[open]{background:#171923!important;color:#f3f4f6!important}
+body.tikora-dark-mode .tikoraSecurityDialog .tikoraSecurityHead{background:#222b38!important}
+body.tikora-dark-mode .tikoraSecurityDialog .tikoraSecurityHead b,
+body.tikora-dark-mode .tikoraSecurityDialog .tikoraSecurityHead button,
+body.tikora-dark-mode .tikoraSecurityIntro b,
+body.tikora-dark-mode .tikoraSecurityOption b{color:#f3f4f6!important}
+body.tikora-dark-mode .tikoraSecurityIntro{background:#222b38!important;color:#f3f4f6!important}
+body.tikora-dark-mode .tikoraSecurityIntro p,
+body.tikora-dark-mode .tikoraSecurityOption small{color:#c0cad6!important}
+body.tikora-dark-mode .tikoraSecurityOption{background:#20232d!important;border-color:#414957!important;color:#f3f4f6!important}
+body.tikora-dark-mode .tikoraSecurityStatus{background:#252d39!important;color:#d3dce7!important}
+
+
+/* Profile insights button and metrics — isolated profile-only styling. */
+#myProfile .profileInsightsButton{display:block!important;width:calc(100% - 24px)!important;margin:12px 12px 16px!important;min-height:54px!important;border:0!important;border-radius:16px!important;background:linear-gradient(105deg,#4779ed,#079bd8)!important;color:#fff!important;font-size:16px!important;font-weight:800!important}
+.profileInsightsGrid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+.profileInsightsItem{display:flex!important;flex-direction:column!important;gap:5px!important;padding:15px!important;border:1px solid #dce5ee!important;border-radius:13px!important;background:#f4f8fc!important;color:#172b3e!important}
+.profileInsightsItem b{font-size:23px!important;color:#087fbd!important}
+.profileInsightsItem span{font-size:12px!important;color:#526579!important}
+body.tikora-dark-mode .profileInsightsItem{background:#202733!important;border-color:#3b4655!important;color:#f3f4f6!important}
+body.tikora-dark-mode .profileInsightsItem span{color:#c1cad6!important}
+
+
+/* Final Market readability guard: override global light/dark theme rules only inside Market. */
+#market.tikoraMarket,
+#market.tikoraMarket *:not(.marketProductActions button:last-child):not(.marketTabs button.active):not(.marketForm button):not(.marketCheckout button):not(.marketCartBtn) {
+  color:#172033!important;
+  -webkit-text-fill-color:currentColor!important;
+  text-shadow:none!important;
+  opacity:1!important;
+}
+#market.tikoraMarket .marketTop h2,
+#market.tikoraMarket .marketProductInfo>b,
+#market.tikoraMarket .marketCartRow b,
+#market.tikoraMarket .marketSellerHead h3,
+#market.tikoraMarket .marketForm h3,
+#market.tikoraMarket .marketCheckout h3,
+#market.tikoraMarket .marketOrder b {color:#172033!important;-webkit-text-fill-color:#172033!important}
+#market.tikoraMarket .marketTop p,
+#market.tikoraMarket .marketProductInfo small,
+#market.tikoraMarket .marketProductInfo span,
+#market.tikoraMarket .marketForm p,
+#market.tikoraMarket .marketCheckout small,
+#market.tikoraMarket .marketLegal,
+#market.tikoraMarket .marketEmpty,
+#market.tikoraMarket .marketLoading,
+#market.tikoraMarket .marketOrder small {color:#526273!important;-webkit-text-fill-color:#526273!important}
+#market.tikoraMarket input,
+#market.tikoraMarket select,
+#market.tikoraMarket textarea {
+  color:#172033!important;-webkit-text-fill-color:#172033!important;
+  background:#fff!important;border-color:#cbd5e1!important;opacity:1!important
+}
+#market.tikoraMarket input::placeholder,
+#market.tikoraMarket textarea::placeholder {
+  color:#64748b!important;-webkit-text-fill-color:#64748b!important;opacity:1!important
+}
+#market.tikoraMarket .marketTabs button:not(.active),
+#market.tikoraMarket .marketProductActions button:first-child,
+#market.tikoraMarket .marketCartRow button {color:#075985!important;-webkit-text-fill-color:#075985!important}
+#market.tikoraMarket .marketTabs button.active,
+#market.tikoraMarket .marketProductActions button:last-child,
+#market.tikoraMarket .marketForm button,
+#market.tikoraMarket .marketCheckout button,
+#market.tikoraMarket .marketCartBtn {color:#fff!important;-webkit-text-fill-color:#fff!important}
+
+.tikoraInlineSecurity{margin:16px 0 8px;padding:18px 16px;background:#171a20;border:1px solid #303640;border-radius:16px;color:#f3f4f6}
+.tikoraInlineSecurity h3{margin:0 0 18px;font-size:17px;color:inherit}
+.tikoraInlineSecurity label{display:flex!important;align-items:center;justify-content:space-between;gap:12px;padding:0!important;margin:0!important;background:transparent!important;color:inherit!important;border:0!important}
+.tikoraInlineSecurity label span{display:block;min-width:0}
+.tikoraInlineSecurity label b{display:block;font-size:16px}
+.tikoraInlineSecurity label small{display:block;margin-top:8px;color:#c8c8d0;font-size:12px;line-height:1.45}
+.tikoraInlineSecurity input{width:26px!important;height:26px!important;accent-color:#19bce8;flex:none}
+.tikoraInlineSecurity p{margin:10px 0 0;color:#c8c8d0;font-size:13px;line-height:1.4}
+/* Instagram-inspired TIKORA Direct inbox layout */
+.dmInboxHeader{display:block;padding:16px 16px 8px}
+.dmInboxTitleRow{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.dmInboxTitleRow>div:first-child{min-width:0}
+.dmHeaderActions{display:flex;align-items:center;gap:8px}
+#dmGroupShortcut{min-height:42px;padding:0 12px;border:1px solid var(--border,#dedee3);border-radius:22px;background:var(--surface,#fff);color:var(--text,#18181b);font-size:13px;font-weight:700}
+#newDmBtn{width:42px;height:42px;background:transparent;color:var(--text,#18181b);box-shadow:none;border:1px solid var(--border,#dedee3);font-size:24px}
+.dmInboxSearch{display:flex;align-items:center;gap:10px;margin:16px 0 12px;padding:0 14px;height:46px;border-radius:24px;background:var(--input-bg,#f1f2f4);color:var(--muted,#7b7b83)}
+.dmInboxSearch>span{font-size:25px;line-height:1}
+.dmInboxSearch input{width:100%;min-width:0;border:0!important;outline:none;background:transparent!important;color:var(--text,#202027)!important;font-size:15px!important;padding:0!important}
+.dmQuickContacts{display:flex;gap:15px;overflow-x:auto;padding:8px 0 14px;scrollbar-width:none}
+.dmQuickContacts::-webkit-scrollbar{display:none}
+.dmQuickContact{flex:0 0 66px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0;border:0;background:transparent;color:var(--text,#222);min-width:0}
+.dmQuickContact img,.dmQuickContact>span{width:56px;height:56px;border-radius:50%;object-fit:cover;background:#29243e;color:#c7b5ff;display:grid;place-items:center;font-size:20px}
+.dmQuickContact small{max-width:66px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:var(--muted,#85858d)}
+.dmListHeading{display:flex;align-items:center;justify-content:space-between;padding:5px 0 8px}
+.dmListHeading b{font-size:18px;font-weight:750;color:var(--text,#202027)}
+#dmRequestsBtn{border:0;background:transparent;color:var(--accent,#3978d8);font-size:15px;font-weight:700;padding:6px 2px}
+.dmThread[hidden]{display:none!important}
+.dmRequestNote{color:var(--muted,#85858d);font-size:13px}
+.dmInboxHeader p{display:none}
+@media(max-width:390px){.dmInboxHeader{padding-left:12px;padding-right:12px}#dmGroupShortcut{font-size:12px;padding:0 9px}.dmQuickContacts{gap:10px}}
+
+/* Final Direct header alignment: search first, one combined create action */
+.dmInboxHeader{padding-top:12px}
+.dmInboxSearch{margin:0 0 14px}
+.dmInboxTitleRow{align-items:center}
+.dmInboxTitleRow h2{margin:0;font-size:27px;line-height:1.2}
+#dmGroupShortcut{min-height:44px;padding:0 16px;border-radius:24px;font-size:14px;font-weight:700;white-space:nowrap}
+.dmHeaderActions{margin-left:auto}
+
+/* Instagram-like recipient share sheet */
+.instagramShareDialog{max-height:88dvh!important}
+.instagramShareSheet{padding:12px 18px calc(16px + env(safe-area-inset-bottom))!important;gap:12px}
+.igShareSearchRow{display:flex;align-items:center;gap:12px}
+.igShareSearch{display:flex;align-items:center;gap:10px;flex:1;min-width:0;height:48px;padding:0 14px;border-radius:14px;background:#f1f2f5;color:#777}
+.igShareSearch>span{font-size:25px}
+.igShareSearch input{width:100%;min-width:0;border:0!important;outline:0!important;background:transparent!important;color:#222!important;padding:0!important;font-size:15px!important}
+#igShareGroupButton{width:48px;height:48px;flex:0 0 48px;border:0;border-radius:50%;background:#f1f2f5;color:#222;font-size:23px}
+.igSharePeople{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 8px;max-height:32dvh;overflow:auto;padding:4px 0 12px}
+.igSharePerson{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;border:0;background:transparent;color:#202027}
+.igSharePerson img,.igSharePerson>span{width:66px;height:66px;border-radius:50%;object-fit:cover;background:#29243e;color:#d5c7ff;display:grid;place-items:center;font-size:23px}
+.igSharePerson small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.igShareHint{grid-column:1/-1;margin:10px 4px;color:#777;font-size:13px;text-align:center}
+.igShareTargets{display:flex;justify-content:space-between;gap:8px;border-top:1px solid #e8e8e8;padding-top:14px}
+.igShareTargets button{display:flex;flex:1;min-width:0;flex-direction:column;align-items:center;gap:8px;border:0;background:transparent;color:#24242a}
+.igShareTargets button>span{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:#f1f2f5;font-size:23px}
+.igShareTargets small{font-size:11px;text-align:center}
+.liveStartConfirmDialog{width:min(92vw,390px);max-width:390px;margin:auto;padding:0;border:0;border-radius:22px;background:#fff;color:#202027;box-shadow:0 18px 50px #0005}
+.liveStartConfirmDialog::backdrop{background:#0009}
+.liveStartConfirm{padding:24px 20px 18px;text-align:center}
+.liveConfirmIcon{font-size:34px}
+.liveStartConfirm h2{margin:10px 0 8px;font-size:21px}
+.liveStartConfirm p{margin:0 0 20px;color:#686873;font-size:14px;line-height:1.45}
+.liveConfirmActions{display:flex;gap:10px}
+.liveConfirmActions button{flex:1;min-height:46px;border:0;border-radius:12px;font-weight:700}
+#cancelStoryLive{background:#eee;color:#222}
+#confirmStoryLive{background:#8b5cf6;color:#fff}
+body.tikora-dark-mode .instagramShareDialog,body.tikora-dark-mode .instagramShareSheet{background:#171a20!important;color:#f3f4f6!important}
+body.tikora-dark-mode .igShareSearch,body.tikora-dark-mode #igShareGroupButton,body.tikora-dark-mode .igShareTargets button>span{background:#292f39!important;color:#f3f4f6!important}
+body.tikora-dark-mode .igShareSearch input,body.tikora-dark-mode .igSharePerson,body.tikora-dark-mode .igShareTargets button{color:#f3f4f6!important}
+body.tikora-dark-mode .igShareTargets{border-color:#303640!important}
+
+/* Clickable links for shared TIKORA posts in direct and group messages */
+.dmMessageRow .bubble a.dmSharedLink{color:#8b5cf6;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
+
+
+/* TIKORA visual refresh — isolated home feed and live hub; existing controls and data remain intact. */
+body:not(.signed-out){background:#090f1b!important;color:#f7f8fc!important}
+body:not(.signed-out)>header{background:#0d1422!important;color:#fff!important;border-bottom:1px solid #222d40!important}
+body:not(.signed-out)>header .topIcon{color:#f7f8fc!important}
+body:not(.signed-out)>header .brandWord{color:#fff!important}
+body:not(.signed-out) .stories{background:#0b1220!important;border-bottom:1px solid #263044!important}
+body:not(.signed-out) .story span{color:#f7f8fc!important}
+body:not(.signed-out) .story div{background:#171d31!important;border:3px solid transparent!important;background-image:linear-gradient(#171d31,#171d31),linear-gradient(135deg,#ff5b55,#f7b844)!important;background-origin:border-box!important;background-clip:padding-box,border-box!important}
+body:not(.signed-out) .screen#home{background:#090f1b!important;color:#f7f8fc!important}
+body:not(.signed-out) #home .feedHead{color:#f7f8fc!important}
+body:not(.signed-out) #home .feedHead span{color:#aeb8c9!important}
+body:not(.signed-out) #home .post{background:#111a2a!important;color:#f7f8fc!important;border:1px solid #253148!important;border-radius:18px!important;margin:12px 12px 16px!important;overflow:hidden!important}
+body:not(.signed-out) #home .postTop,
+body:not(.signed-out) #home .postText{color:#f7f8fc!important}
+body:not(.signed-out) #home .postTop b,
+body:not(.signed-out) #home .postText b,
+body:not(.signed-out) #home .postStats b{color:#fff!important}
+body:not(.signed-out) #home .postStats button,
+body:not(.signed-out) #home .postStats{color:#e8edf7!important}
+body:not(.signed-out) #home .postActions button{color:#f7f8fc!important}
+body:not(.signed-out) #home .postActions button:first-child.liked:before{color:#ff625f!important}
+body:not(.signed-out) #home .postActions button:nth-child(4):before{color:#f5bd45!important}
+body:not(.signed-out) .instagramNav{background:#0d1422!important;border-top:1px solid #273248!important}
+body:not(.signed-out) .instagramNav button{color:#f7f8fc!important}
+body:not(.signed-out) .instagramNav button.active{color:#ff665e!important}
+body:not(.signed-out) #toast{background:#172236!important;color:#fff!important}
+
+/* Live hub: soft lavender surface with pink/turquoise accents and real live-list content. */
+#live.tikoraLiveHub{min-height:calc(100dvh - 70px)!important;padding:18px 14px 100px!important;background:linear-gradient(160deg,#f3e4ff 0%,#f9f3ff 48%,#e9faff 100%)!important;color:#21163e!important}
+#live .liveHubBrand{display:flex;align-items:center;justify-content:center;gap:9px;color:#21163e;font-size:24px;font-weight:850;letter-spacing:-.5px}
+#live .liveHubLogo{display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,#ff42b6,#8738ed);color:#fff;font-size:20px}
+#live .liveHubBrand>span:last-child{margin-left:auto;font-size:17px;color:#8a2bd0}
+#live .liveHubSubtitle{text-align:center;margin:8px 4px 18px;color:#635875;font-size:13px;line-height:1.5}
+#live .liveHeader{padding:8px 0 12px;border-bottom:1px solid #d9c9ee}
+#live .liveHeader h2{color:#24153d!important;font-size:19px!important}
+#live .liveHeader .secondary{background:#e8dafa!important;color:#54228b!important}
+#liveStatus.liveStatus{background:#fff!important;color:#4c3767!important;border:1px solid #e7d7f5!important;border-radius:16px!important;box-shadow:0 5px 18px #6335a51a!important}
+#liveActions.liveActions{display:flex!important;flex-wrap:wrap!important;gap:9px!important;padding:12px!important;border:1px solid #eadcf7!important;border-radius:20px!important;background:#ffffffd9!important;box-shadow:0 8px 25px #6b39a51a!important}
+#liveActions .liveControlBtn{background:#fff!important;color:#35234e!important;border:1px solid #ded0ef!important;border-radius:14px!important}
+#liveActions .liveStartControl{background:linear-gradient(100deg,#f30aa7,#bb21e7)!important;color:#fff!important;border:0!important;box-shadow:0 7px 18px #e51ab34a!important}
+#liveActions .liveInviteBtn{background:#18c9c7!important;border-color:#18c9c7!important;color:#fff!important}
+#liveActions .liveEndControl{background:#f04468!important;color:#fff!important;border:0!important}
+#liveList.liveList{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;margin:18px 0!important}
+#liveList .liveCard{display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:space-between!important;min-height:112px!important;padding:14px!important;border:1px solid #e4d4f4!important;border-radius:17px!important;background:#fff!important;color:#302047!important;box-shadow:0 5px 18px #6335a514!important}
+#liveList .liveCard span{font-size:13px!important;line-height:1.45!important;font-weight:700!important}
+#liveList .liveCard button{width:100%!important;background:linear-gradient(100deg,#ed22b0,#a52be6)!important;color:#fff!important;border-radius:12px!important}
+#live .liveNotice{color:#76668a!important;text-align:center!important;font-size:11px!important}
+#live .liveRoom{border-radius:18px!important;box-shadow:0 8px 26px #23123b2b!important}
+@media(max-width:420px){
+ #live.tikoraLiveHub{padding:14px 11px 90px!important}
+ #live .liveHubBrand{font-size:21px}
+ #live .liveHubBrand>span:last-child{font-size:14px}
+ #liveList.liveList{grid-template-columns:1fr 1fr!important}
+}
+body.tikora-live-mode #live.tikoraLiveHub{background:#090f1b!important}
+body.tikora-live-mode #live .liveHubBrand,
+body.tikora-live-mode #live .liveHubSubtitle{display:none!important}
+
+#live .liveEmptyPanel{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:190px;padding:24px 18px;text-align:center;border:1px dashed #cdb5e7;border-radius:20px;background:#ffffffa8;color:#35234e}
+#live .liveEmptyIcon{display:grid;place-items:center;width:54px;height:54px;border-radius:18px;background:linear-gradient(135deg,#ff42b6,#8738ed);color:#fff;font-size:30px}
+#live .liveEmptyPanel b{font-size:16px}
+#live .liveEmptyPanel p{margin:0;max-width:280px;color:#756486;font-size:13px;line-height:1.5}
+
+
+/* TIKORA unified brand palette — apply the home navy/coral/gold identity across every signed-in screen. */
+body:not(.signed-out){
+ --bg:#090f1b;--surface:#111a2a;--surface-2:#172236;--text:#f7f8fc;--muted:#aeb8c9;
+ --border:#29364d;--input-bg:#172236;--accent:#ff665e;--accent-2:#f5bd45;
+ background:#090f1b!important;color:#f7f8fc!important;
+}
+body:not(.signed-out) #app,
+body:not(.signed-out) main,
+body:not(.signed-out) .screen,
+body:not(.signed-out) #settings,
+body:not(.signed-out) #profile,
+body:not(.signed-out) #myProfile,
+body:not(.signed-out) #messages,
+body:not(.signed-out) #explore,
+body:not(.signed-out) #reels,
+body:not(.signed-out) #live,
+body:not(.signed-out) #notifications{
+ background:#090f1b!important;color:#f7f8fc!important;
+}
+body:not(.signed-out) .card,
+body:not(.signed-out) .profileCard,
+body:not(.signed-out) .post,
+body:not(.signed-out) .dmComposerPanel,
+body:not(.signed-out) .dmInboxSearch,
+body:not(.signed-out) .dmThread,
+body:not(.signed-out) .dmGroupThread,
+body:not(.signed-out) .dmChatHead,
+body:not(.signed-out) .dmMessageRow .bubble.theirs,
+body:not(.signed-out) .settingsCard,
+body:not(.signed-out) .settingsSection,
+body:not(.signed-out) .settingsDetailCard,
+body:not(.signed-out) .profileInsightsItem,
+body:not(.signed-out) .adCenterSummary,
+body:not(.signed-out) .adCampaignRow,
+body:not(.signed-out) .billingPackage,
+body:not(.signed-out) .billingCurrentPlan,
+body:not(.signed-out) .billingPremiumIntro,
+body:not(.signed-out) .liveCard,
+body:not(.signed-out) .liveStatus,
+body:not(.signed-out) .marketProductCard,
+body:not(.signed-out) .marketCartRow,
+body:not(.signed-out) .marketForm,
+body:not(.signed-out) .marketCheckout{
+ background:#111a2a!important;color:#f7f8fc!important;border-color:#29364d!important;
+}
+body:not(.signed-out) h1,body:not(.signed-out) h2,body:not(.signed-out) h3,
+body:not(.signed-out) h4,body:not(.signed-out) b,body:not(.signed-out) strong,
+body:not(.signed-out) label,body:not(.signed-out) .dmListHeading b,
+body:not(.signed-out) .dmInboxTitleRow h2,body:not(.signed-out) .settingsTitle{
+ color:#f7f8fc!important;
+}
+body:not(.signed-out) p,body:not(.signed-out) small,body:not(.signed-out) time,
+body:not(.signed-out) .muted,body:not(.signed-out) .dmHint,
+body:not(.signed-out) .dmThreadText small,body:not(.signed-out) .dmRequestNote,
+body:not(.signed-out) .profileInsightsItem span,body:not(.signed-out) .billingFinePrint,
+body:not(.signed-out) .liveNotice{
+ color:#aeb8c9!important;
+}
+body:not(.signed-out) input,body:not(.signed-out) textarea,body:not(.signed-out) select,
+body:not(.signed-out) .dmInboxSearch input,body:not(.signed-out) .dmGroupCreateRow input,
+body:not(.signed-out) .dmComposer textarea,body:not(.signed-out) .igShareSearch input{
+ background:#172236!important;color:#f7f8fc!important;border-color:#34425b!important;
+ -webkit-text-fill-color:#f7f8fc!important;
+}
+body:not(.signed-out) input::placeholder,body:not(.signed-out) textarea::placeholder{
+ color:#9aa7bb!important;-webkit-text-fill-color:#9aa7bb!important;opacity:1!important;
+}
+body:not(.signed-out) button:not(.instagramNav button):not(.postActions button):not(.topIcon):not(.secondary):not(.commentClose):not(.marketTabs button){
+ border-color:#ff665e!important;
+}
+body:not(.signed-out) .screen button:not(.secondary):not(.postActions button):not(.dmHeaderActions button):not(.dmGroupActions button):not(.marketTabs button){
+ background:linear-gradient(105deg,#ff625d,#e94d63)!important;color:#fff!important;
+}
+body:not(.signed-out) .screen button.secondary,
+body:not(.signed-out) .commentClose,
+body:not(.signed-out) .dmGroupActions button,
+body:not(.signed-out) .marketTabs button:not(.active),
+body:not(.signed-out) .igShareTargets button{
+ background:#202c40!important;color:#f7f8fc!important;border:1px solid #35445d!important;
+}
+body:not(.signed-out) .instagramNav{background:#0d1422!important;border-top:1px solid #29364d!important}
+body:not(.signed-out) .instagramNav button{color:#f7f8fc!important}
+body:not(.signed-out) .instagramNav button.active{color:#ff665e!important}
+body:not(.signed-out) .postActions button:first-child.liked:before{color:#ff625f!important}
+body:not(.signed-out) .postActions button:nth-child(4):before{color:#f5bd45!important}
+body:not(.signed-out) .avatar,body:not(.signed-out) .dmAvatar,
+body:not(.signed-out) .dmQuickContact img,body:not(.signed-out) .dmQuickContact>span,
+body:not(.signed-out) .igSharePerson img,body:not(.signed-out) .igSharePerson>span{
+ background:#26334a!important;color:#f5bd45!important;
+}
+body:not(.signed-out) .profileCounts,
+body:not(.signed-out) .dmThread,
+body:not(.signed-out) .dmChatHead,
+body:not(.signed-out) .igShareTargets{border-color:#29364d!important}
+body:not(.signed-out) dialog,
+body:not(.signed-out) .commentsDialog,
+body:not(.signed-out) .likersDialog,
+body:not(.signed-out) .instagramShareDialog,
+body:not(.signed-out) .instagramShareSheet,
+body:not(.signed-out) .liveStartConfirmDialog,
+body:not(.signed-out) .settingsDetailDialog[open],
+body:not(.signed-out) .tikoraSecurityDialog[open]{
+ background:#111a2a!important;color:#f7f8fc!important;border-color:#35445d!important;
+}
+body:not(.signed-out) dialog h1,body:not(.signed-out) dialog h2,
+body:not(.signed-out) dialog h3,body:not(.signed-out) dialog b,
+body:not(.signed-out) dialog label{color:#f7f8fc!important}
+body:not(.signed-out) dialog p,body:not(.signed-out) dialog small{color:#aeb8c9!important}
+body:not(.signed-out) .settingsDetailDialog .settingsDetailHead,
+body:not(.signed-out) .tikoraSecurityDialog .tikoraSecurityHead{
+ background:#172236!important;color:#f7f8fc!important;border-color:#35445d!important;
+}
+body:not(.signed-out) .settingsDetailDialog .settingsDetailBody,
+body:not(.signed-out) .tikoraSecurityDialog .tikoraSecurityBody{
+ background:#111a2a!important;color:#f7f8fc!important;
+}
+body:not(.signed-out) .settingsDetailDialog button,
+body:not(.signed-out) .tikoraSecurityDialog button,
+body:not(.signed-out) .liveConfirmActions button#confirmStoryLive{
+ background:linear-gradient(105deg,#ff625d,#e94d63)!important;color:#fff!important;
+}
+body:not(.signed-out) #market.tikoraMarket,
+body:not(.signed-out) #market.tikoraMarket *:not(button){
+ color:#f7f8fc!important;-webkit-text-fill-color:#f7f8fc!important;
+}
+body:not(.signed-out) #market.tikoraMarket .marketTop p,
+body:not(.signed-out) #market.tikoraMarket .marketProductInfo small,
+body:not(.signed-out) #market.tikoraMarket .marketProductInfo span,
+body:not(.signed-out) #market.tikoraMarket .marketLegal,
+body:not(.signed-out) #market.tikoraMarket .marketEmpty,
+body:not(.signed-out) #market.tikoraMarket .marketLoading,
+body:not(.signed-out) #market.tikoraMarket .marketOrder small{
+ color:#aeb8c9!important;-webkit-text-fill-color:#aeb8c9!important;
+}
+body:not(.signed-out) #market.tikoraMarket input,
+body:not(.signed-out) #market.tikoraMarket select,
+body:not(.signed-out) #market.tikoraMarket textarea{
+ background:#172236!important;color:#f7f8fc!important;-webkit-text-fill-color:#f7f8fc!important;border-color:#35445d!important;
+}
+body:not(.signed-out) #market.tikoraMarket input::placeholder,
+body:not(.signed-out) #market.tikoraMarket textarea::placeholder{
+ color:#9aa7bb!important;-webkit-text-fill-color:#9aa7bb!important;
+}
+body:not(.signed-out) #market.tikoraMarket .marketTabs button.active,
+body:not(.signed-out) #market.tikoraMarket .marketProductActions button:last-child,
+body:not(.signed-out) #market.tikoraMarket .marketForm button,
+body:not(.signed-out) #market.tikoraMarket .marketCheckout button,
+body:not(.signed-out) #market.tikoraMarket .marketCartBtn{
+ background:linear-gradient(105deg,#ff625d,#e94d63)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
+}
+body:not(.signed-out) #live.tikoraLiveHub{
+ background:#090f1b!important;color:#f7f8fc!important;
+}
+body:not(.signed-out) #live .liveHubBrand,
+body:not(.signed-out) #live .liveHubSubtitle,
+body:not(.signed-out) #live .liveHeader h2{color:#f7f8fc!important}
+body:not(.signed-out) #live .liveHeader{border-color:#29364d!important}
+body:not(.signed-out) #live .liveHubLogo{background:linear-gradient(135deg,#ff625d,#e94d63)!important}
+body:not(.signed-out) #liveStatus.liveStatus,
+body:not(.signed-out) #liveActions.liveActions,
+body:not(.signed-out) #liveList .liveCard,
+body:not(.signed-out) #live .liveEmptyPanel{
+ background:#111a2a!important;color:#f7f8fc!important;border-color:#35445d!important;
+}
+body:not(.signed-out) #liveList .liveCard span,
+body:not(.signed-out) #live .liveEmptyPanel b{color:#f7f8fc!important}
+body:not(.signed-out) #live .liveEmptyPanel p{color:#aeb8c9!important}
+body:not(.signed-out) #live .liveEmptyIcon{background:linear-gradient(135deg,#ff625d,#e94d63)!important}
+body:not(.signed-out) #liveActions .liveStartControl,
+body:not(.signed-out) #liveList .liveCard button{
+ background:linear-gradient(105deg,#ff625d,#e94d63)!important;color:#fff!important;
+}
+body:not(.signed-out) #liveActions .liveInviteBtn{background:#f5bd45!important;color:#182033!important;border-color:#f5bd45!important}
+body:not(.signed-out) .tikoraInlineSecurity,
+body:not(.signed-out) .tikoraSecurityOption,
+body:not(.signed-out) .profileInsightsItem{
+ background:#111a2a!important;color:#f7f8fc!important;border-color:#35445d!important;
+}
+body:not(.signed-out) .profileInsightsItem b{color:#ff8177!important}
+body:not(.signed-out) .dmQuickContact small{color:#aeb8c9!important}
+body:not(.signed-out) #toast{background:#172236!important;color:#fff!important}
+
+
+/* Live broadcast setup — based on the user's supplied TIKORA reference. */
+#live.tikoraLiveHub{background:linear-gradient(145deg,#f1dcff 0%,#f9f2ff 54%,#e8faff 100%)!important;color:#21163e!important}
+#live .liveHubBrand{justify-content:flex-start!important;color:#21163e!important;font-size:26px!important}
+#live .liveHubBrand>span:last-child{margin-left:auto!important;color:#21163e!important;font-size:22px!important;font-weight:800!important}
+#live .liveHubLogo{background:linear-gradient(135deg,#fa24a8,#9229e8)!important}
+#live .liveHubSubtitle{color:#625477!important}
+#live .liveHeader{display:none!important}
+#liveStatus.liveStatus{margin:10px 0!important;padding:12px 14px!important;background:#ffffffd9!important;color:#403052!important;border:1px solid #eadcf7!important}
+#liveActions.liveActions{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:12px!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
+#liveActions .liveSetupCard{display:flex;flex-direction:column;gap:10px;padding:16px;border:1px solid #e8d8f5;border-radius:20px;background:#ffffffed;color:#21163e;box-shadow:0 8px 24px #6836a51a}
+#liveActions .liveSetupCard label,#liveActions .liveSetupCard>b{font-size:15px;font-weight:800;color:#26183f}
+#liveActions .liveSetupCard input{width:100%;height:44px;padding:0 13px;border:1px solid #d8cde5!important;border-radius:22px;background:#f8f7fb!important;color:#21163e!important;font-size:14px}
+#liveActions .liveSetupCard input::placeholder{color:#8a8296!important}
+#liveActions .liveTypeChoices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#liveActions .liveTypeChoices .liveTypeChoice{min-width:0;min-height:40px;padding:6px 4px!important;border:1px solid #ded5e9!important;border-radius:22px!important;background:#fff!important;color:#33264a!important;font-size:12px;font-weight:700;white-space:nowrap}
+#liveActions .liveTypeChoices .liveTypeChoice.is-active{background:linear-gradient(100deg,#f51aa8,#a62be5)!important;border-color:transparent!important;color:#fff!important}
+#liveActions .liveSetupFoot{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#655776;font-size:11px;font-weight:700}
+#liveActions .liveStartControl{min-height:58px!important;border:2px solid #fff!important;border-radius:30px!important;background:linear-gradient(100deg,#f313a6,#d0009b)!important;color:#fff!important;font-size:20px!important;font-weight:850!important;box-shadow:0 7px 18px #e51ab34a!important}
+#liveList.liveList{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;margin:18px 0!important}
+#liveList .liveCard{min-height:120px!important;padding:13px!important;border-radius:17px!important;background:#ffffffed!important;border:1px solid #e4d4f4!important;color:#302047!important}
+#liveList .liveCard span{color:#302047!important}
+#liveList .liveCard button{background:linear-gradient(100deg,#ed22b0,#a52be6)!important;color:#fff!important}
+#live .liveEmptyPanel{background:#ffffffc9!important;border-color:#d7c2ec!important;color:#35234e!important}
+#live .liveEmptyPanel p{color:#756486!important}
+#live.tikoraLiveHub .liveRoom{background:#090f1b!important}
+body.tikora-live-mode #live.tikoraLiveHub{background:#090f1b!important}
+@media(max-width:380px){#liveActions .liveTypeChoices{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Fix live confirmation contrast and cancel navigation overlay appearance. */
+body:not(.signed-out) dialog.liveStartConfirmDialog{
+ display:block!important;position:fixed!important;inset:0!important;
+ width:min(92vw,390px)!important;max-width:390px!important;height:max-content!important;
+ max-height:calc(100dvh - 40px)!important;margin:auto!important;padding:0!important;
+ overflow:auto!important;border:1px solid #e5d8f1!important;border-radius:22px!important;
+ background:#fff!important;color:#21163e!important;box-shadow:0 18px 50px #0008!important;
+}
+body:not(.signed-out) dialog.liveStartConfirmDialog::backdrop{background:rgba(5,8,18,.78)!important}
+body:not(.signed-out) dialog.liveStartConfirmDialog .liveStartConfirm{
+ padding:24px 20px 20px!important;background:#fff!important;color:#21163e!important;text-align:center!important
+}
+body:not(.signed-out) dialog.liveStartConfirmDialog .liveConfirmIcon{color:#f02b66!important;font-size:38px!important}
+body:not(.signed-out) dialog.liveStartConfirmDialog h2{
+ display:block!important;color:#21163e!important;-webkit-text-fill-color:#21163e!important;
+ font-size:21px!important;font-weight:800!important;opacity:1!important
+}
+body:not(.signed-out) dialog.liveStartConfirmDialog p{
+ display:block!important;color:#625a70!important;-webkit-text-fill-color:#625a70!important;
+ font-size:14px!important;opacity:1!important
+}
+body:not(.signed-out) dialog.liveStartConfirmDialog .liveConfirmActions{display:flex!important;gap:10px!important}
+body:not(.signed-out) dialog.liveStartConfirmDialog .liveConfirmActions button{
+ flex:1!important;min-height:50px!important;border:0!important;border-radius:13px!important;
+ font-size:15px!important;font-weight:800!important;opacity:1!important
+}
+body:not(.signed-out) dialog.liveStartConfirmDialog #cancelStoryLive{
+ background:#ece7f4!important;color:#38264e!important;-webkit-text-fill-color:#38264e!important
+}
+body:not(.signed-out) dialog.liveStartConfirmDialog #confirmStoryLive{
+ background:linear-gradient(105deg,#f313a6,#d0009b)!important;color:#fff!important;-webkit-text-fill-color:#fff!important
+}
+
+
+/* Reference-matched live setup layout: responsive cover + settings panel. */
+#live .liveSetupLayout{display:grid;grid-template-columns:minmax(110px,.72fr) minmax(0,1.45fr);gap:10px;align-items:stretch}
+#live .liveCoverCard{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px;min-height:260px;padding:12px;border-radius:20px;background:linear-gradient(160deg,#a64af1,#21163e);color:#fff;text-align:center;overflow:hidden}
+#live .liveCoverCard img{width:100%;height:185px;object-fit:cover;border-radius:13px}
+#live .liveCoverInitial{display:grid;place-items:center;width:100%;height:185px;border-radius:13px;background:#4d2b70;color:#fff;font-size:56px;font-weight:800}
+#live .liveCoverCard label{font-size:12px;font-weight:800;color:#fff}
+#live .liveCoverCard small{font-size:10px;color:#f2e7ff}
+#live .liveQualityChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#live .liveQualityChoice{min-height:38px;padding:6px 4px!important;border:1px solid #ded5e9!important;border-radius:22px!important;background:#fff!important;color:#33264a!important;font-size:12px;font-weight:800}
+#live .liveQualityChoice.is-active{background:#18c9c7!important;color:#083e4a!important;border-color:#18c9c7!important}
+#live .liveToggleRow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid #eee5f6;font-size:12px;font-weight:700}
+#live .liveToggleRow span{color:#35234e}
+#live .liveToggleRow input{width:42px;height:23px;accent-color:#18c9c7}
+@media(max-width:380px){#live .liveSetupLayout{grid-template-columns:1fr}#live .liveCoverCard{min-height:150px}#live .liveCoverCard img,#live .liveCoverInitial{height:110px}}
+
+/* Keep profile statistics and tabs dark; coral is reserved for primary actions. */
+body:not(.signed-out) #profile #myProfile button,
+body:not(.signed-out) #profile #myProfile .profileTab,
+body:not(.signed-out) #profile #myProfile [role="tab"]{
+ background:#172236!important;color:#f7f8fc!important;border-color:#34425b!important;
+}
+body:not(.signed-out) #profile #myProfile .profilePrimaryAction,
+body:not(.signed-out) #profile #myProfile button.primary{
+ background:linear-gradient(105deg,#ff625d,#e94d63)!important;color:#fff!important;
+}
+body:not(.signed-out) #profile #myProfile .profileStat,
+body:not(.signed-out) #profile #myProfile .profileBio,
+body:not(.signed-out) #profile #myProfile .profileInfo{
+ background:#111a2a!important;color:#f7f8fc!important;border-color:#29364d!important;
+}
+
+/* Actual profile markup palette correction (profileSummary/profileStats/profileActionButtons/profileTabs). */
+body:not(.signed-out) #myProfile .profileSummary,
+body:not(.signed-out) #myProfile .profileBio,
+body:not(.signed-out) #myProfile .profileHandlePills,
+body:not(.signed-out) #myProfile .profileActionButtons,
+body:not(.signed-out) #myProfile .profileTabs{
+ background:#0d1422!important;color:#f7f8fc!important;border-color:#29364d!important;
+}
+body:not(.signed-out) #myProfile .profileStats .profileStatButton{
+ background:#111a2a!important;color:#f7f8fc!important;border:1px solid #29364d!important;border-radius:16px!important;
+}
+body:not(.signed-out) #myProfile .profileStats .profileStatButton b{color:#f5bd45!important}
+body:not(.signed-out) #myProfile .profileStats .profileStatButton span{color:#aeb8c9!important}
+body:not(.signed-out) #myProfile .profileActionButtons button{
+ background:#172236!important;color:#f7f8fc!important;border:1px solid #34425b!important;border-radius:12px!important;
+}
+body:not(.signed-out) #myProfile .profileActionButtons #editProfile{
+ background:linear-gradient(105deg,#ff625d,#e94d63)!important;color:#fff!important;border:0!important;
+}
+body:not(.signed-out) #myProfile .profileTabs button{
+ background:#111a2a!important;color:#dce3f1!important;border:0!important;
+}
+body:not(.signed-out) #myProfile .profileTabs button.active{background:#ff625d!important;color:#fff!important}
