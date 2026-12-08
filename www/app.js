@@ -993,38 +993,12 @@ async function addStory(){
  storyLiveButton.addEventListener("touchend",handleTikoraStoryLiveTap,{capture:true,passive:false});
  storyLiveButton.addEventListener("click",handleTikoraStoryLiveTap,{capture:true});
  document.body.appendChild(d);d.showModal();
- // Android WebView tap bridge: both Pointer Events and legacy Touch Events
- // are supported. Resolve the real control by viewport coordinates and invoke
- // its existing click action exactly once per physical tap.
- let storyLastActivationAt=0,storyLastActivationButton=null,storySuppressNativeClickUntil=0;
- const activateStoryControlAt=(x,y,fallback)=>{
-  const hit=document.elementFromPoint(x,y);
-  const target=hit instanceof Element?hit:(fallback instanceof Element?fallback:null);
-  const button=target?.closest?.('button,[role="button"]');
-  if(!button||!d.contains(button)||button.disabled||button.id==="storyLive")return;
-  const now=Date.now();
-  if(storyLastActivationButton===button&&now-storyLastActivationAt<500)return;
-  storyLastActivationAt=now;storyLastActivationButton=button;
-  storySuppressNativeClickUntil=now+700;
-  button.click();
- };
- d.addEventListener("pointerup",event=>{
-  if(event.pointerType!=="touch"&&event.pointerType!=="pen")return;
-  activateStoryControlAt(event.clientX,event.clientY,event.target);
- },{capture:true});
- d.addEventListener("touchend",event=>{
-  const touch=event.changedTouches?.[0];if(!touch)return;
-  event.preventDefault();
-  activateStoryControlAt(touch.clientX,touch.clientY,event.target);
- },{capture:true,passive:false});
- // Ignore the browser-generated trusted click following our synthetic click.
- d.addEventListener("click",event=>{
-  if(storySuppressNativeClickUntil&&Date.now()<storySuppressNativeClickUntil&&event.isTrusted){
-   event.preventDefault();event.stopImmediatePropagation();storySuppressNativeClickUntil=0;
-  }
- },{capture:true});
- d.querySelectorAll("button").forEach(button=>{
-  button.style.pointerEvents="auto";button.style.touchAction="manipulation";
+ // Do not synthesize clicks or cancel touchend in this native dialog.
+ // Android WebView already generates the correct click for real button taps;
+ // cancelling touchend here prevents those native clicks and makes controls inert.
+ d.querySelectorAll("button,[role='button']").forEach(button=>{
+  button.style.pointerEvents="auto";
+  button.style.touchAction="manipulation";
   button.style.webkitTapHighlightColor="transparent";
  });
  const mediaInput=d.querySelector("#storyMediaInput"),cameraInput=d.querySelector("#storyCameraInput"),musicInput=d.querySelector("#storyMusicInput"),textInput=d.querySelector("#storyTextInput"),colorInput=d.querySelector("#storyTextColor"),preview=d.querySelector("#storyPreview"),musicPreview=d.querySelector("#storyMusicPreview"),publish=d.querySelector("#publishStory"),musicSearch=d.querySelector("#storyMusicSearch"),musicResults=d.querySelector("#storyMusicResults"),musicSheet=d.querySelector("#igMusicSheet"),editor=d.querySelector("#igStoryEditor"),gallery=d.querySelector("#igGalleryGrid");
