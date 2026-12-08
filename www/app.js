@@ -718,12 +718,11 @@ async function loadInbox(force=false){
 }
 let dmSearchTimer=null;
 function initDmComposer(){
- const open=$("newDmBtn"),close=$("closeDmComposer"),panel=$("dmComposerPanel"),search=$("dmUserSearch"),create=$("createDmGroup");
+ const close=$("closeDmComposer"),panel=$("dmComposerPanel"),search=$("dmUserSearch"),create=$("createDmGroup");
  const groupShortcut=$("dmGroupShortcut"),requests=$("dmRequestsBtn"),inboxSearch=$("dmInboxSearchInput");
  if(groupShortcut)groupShortcut.onclick=()=>{if(!user){toast("Grup oluşturmak için giriş yapmalısın");return}if(panel)panel.hidden=false;search?.focus();$("dmGroupName")?.focus();$("dmGroupName")?.scrollIntoView({behavior:"smooth",block:"center"});};
  if(requests)requests.onclick=()=>showFriendRequests();
  if(inboxSearch)inboxSearch.oninput=filterInboxThreads;
- if(open)open.onclick=()=>{if(!user){toast("Mesaj göndermek için giriş yapmalısın");return}panel.hidden=!panel.hidden;if(!panel.hidden){search?.focus();if(search?.value)searchDmUsers()}};
  if(close)close.onclick=()=>{panel.hidden=true;dmSelectedMembers.clear();if(search)search.value="";if($("dmUserResults"))$("dmUserResults").innerHTML="";if($("dmGroupName"))$("dmGroupName").value=""};
  if(search)search.oninput=()=>{clearTimeout(dmSearchTimer);dmSearchTimer=setTimeout(searchDmUsers,220)};
  if(create)create.onclick=createDmGroup;
