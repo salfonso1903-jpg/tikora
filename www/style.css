@@ -2090,3 +2090,32 @@ body.screen-home main .stories{display:flex!important}
 #messages .dmHeaderActions button{display:grid!important;visibility:visible!important;opacity:1!important;place-items:center!important;flex:0 0 40px!important;width:40px!important;height:40px!important;min-width:40px!important;border:0!important;border-radius:50%!important;background:transparent!important;color:#f5f7fc!important;cursor:pointer!important}
 #messages .dmHeaderActions button svg{display:block!important;width:25px!important;height:25px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.9!important;stroke-linecap:round!important;stroke-linejoin:round!important}
 #messages .dmHeaderActions button:focus-visible{outline:2px solid #20b9b3!important;outline-offset:2px!important}
+
+
+/* Story picker lower area: additive layout, leaving existing media picker and editor intact. */
+.instagramStoryPicker{overflow-y:auto!important;overscroll-behavior:contain!important}
+.instagramStoryPicker .igStoryExtras{display:grid;gap:12px;padding:10px 12px calc(22px + env(safe-area-inset-bottom));background:#000;color:#fff}
+.instagramStoryPicker .igExtraPanel,.instagramStoryPicker .igExtraStorage{min-width:0;padding:13px;border-radius:20px;background:linear-gradient(145deg,#111,#080808);border:1px solid #171717}
+.instagramStoryPicker .igExtraPanel h3{margin:0 0 12px;font-size:17px;font-weight:700;color:#f5f5f5}
+.instagramStoryPicker .igQuickTools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.instagramStoryPicker .igQuickTools button{min-width:0;min-height:82px;padding:7px 2px;border-radius:15px;background:#1b1720!important;color:#fff!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:12px}
+.instagramStoryPicker .igQuickTools i{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:#302039;color:#e66cff;font-size:29px;font-style:normal;font-weight:700}
+.instagramStoryPicker .igExtraTitle{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.instagramStoryPicker .igExtraTitle h3{margin:0;font-size:16px}
+.instagramStoryPicker .igExtraTitle button{padding:4px;background:transparent!important;color:#d96aff!important;font-size:13px;white-space:nowrap}
+.instagramStoryPicker .igRecentTemplates{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.instagramStoryPicker .igRecentTemplates button{height:112px;min-width:0;padding:5px;border-radius:12px;background:#17121f!important;border:1px solid #393044;color:#fff;overflow:hidden}
+.instagramStoryPicker .igRecentTemplates i{display:grid;width:100%;height:100%;place-items:center;border-radius:8px;font-style:normal}
+.igRecentSunset{background:linear-gradient(155deg,#243e66,#f9a45c 60%,#39253f);border:2px solid #fff}
+.igRecentHeart{background:radial-gradient(circle,#6d16a9,#12051d);color:#f15aff;font-size:64px;text-shadow:0 0 15px #e34bff}
+.igRecentFrame{background:#090909;border:5px solid #ddd;border-left-color:#777;border-right-color:#777}
+.igRecentGlow{background:radial-gradient(circle,#e60070,#240018);color:#ff4aa2;font-size:58px;text-shadow:0 0 18px #ff168d}
+.instagramStoryPicker .igStoryAlbums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.instagramStoryPicker .igStoryAlbums button{min-width:0;min-height:105px;padding:9px 3px;border-radius:16px;background:#1b1b1b!important;color:#fff!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-align:center}
+.instagramStoryPicker .igStoryAlbums i{width:43px;height:43px;border-radius:13px;display:grid;place-items:center;background:#33203d;color:#e26aff;font-size:25px;font-style:normal}
+.instagramStoryPicker .igStoryAlbums b{font-size:11px;line-height:1.2}
+.instagramStoryPicker .igStoryAlbums small{font-size:10px;color:#aaa;line-height:1.2}
+.instagramStoryPicker .igExtraStorage{display:flex;flex-direction:column;gap:6px;padding:14px 16px}
+.instagramStoryPicker .igExtraStorage b{font-size:14px}.instagramStoryPicker .igExtraStorage span{font-size:11px;color:#aaa}
+.instagramStoryPicker .igStoryExtras[hidden]{display:none!important}
+@media(max-width:360px){.instagramStoryPicker .igQuickTools{gap:4px}.instagramStoryPicker .igQuickTools button{font-size:11px}.instagramStoryPicker .igQuickTools i{width:40px;height:40px}.instagramStoryPicker .igRecentTemplates button{height:94px}}
