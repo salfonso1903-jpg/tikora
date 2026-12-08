@@ -1000,7 +1000,7 @@ async function addStory(){
  const activateStoryControlAt=(x,y,fallback)=>{
   const hit=document.elementFromPoint(x,y);
   const target=hit instanceof Element?hit:(fallback instanceof Element?fallback:null);
-  const button=target?.closest?.("button,[role="button"]");
+  const button=target?.closest?.('button,[role="button"]');
   if(!button||!d.contains(button)||button.disabled||button.id==="storyLive")return;
   const now=Date.now();
   if(storyLastActivationButton===button&&now-storyLastActivationAt<500)return;
