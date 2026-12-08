@@ -25,9 +25,19 @@ jobs:
           # Keep the current, exported AdMob module safe: the language overlay contains an older copy.
           cp www/ads.js /tmp/tikora-ads.js
           cp www/app.js /tmp/tikora-app.js
+          # Preserve the current product UI and feature modules: the language archive
+          # contains older copies of these files and must not roll back the shipped screens.
+          cp www/index.html /tmp/tikora-index.html
+          cp www/style.css /tmp/tikora-style.css
+          cp www/biometric.js /tmp/tikora-biometric.js
+          cp www/marketplace.js /tmp/tikora-marketplace.js
           base64 -d .github/tikora-multilang-overlay.b64 | tar -xz -C .
           cp /tmp/tikora-ads.js www/ads.js
           cp /tmp/tikora-app.js www/app.js
+          cp /tmp/tikora-index.html www/index.html
+          cp /tmp/tikora-style.css www/style.css
+          cp /tmp/tikora-biometric.js www/biometric.js
+          cp /tmp/tikora-marketplace.js www/marketplace.js
           grep -q 'export async function initializeTikoraAds' www/ads.js
           grep -q 'export async function updateTikoraAdsForScreen' www/ads.js
           grep -q 'export async function onTikoraReelCompleted' www/ads.js

@@ -51,6 +51,7 @@
 </section>
 
 <main id="app" hidden>
+<section id="home" class="screen">
 <div class="stories">
 <div class="story addStory" id="storyAdd">
 <div><span class="storyBrandMini">TIKORA</span><span class="storyPlus">＋</span></div>
@@ -59,7 +60,6 @@
 <div id="storyList" class="storyRow"></div>
 </div>
 
-<section id="home" class="screen">
 <div class="feedHead">
 <b id="feedModeTitle">Senin için</b>
 <span>Takip akışı</span>
@@ -77,8 +77,22 @@
 <div id="searchResults"></div>
 </section>
 
-<section id="messages" class="screen" hidden>
-<h2>Mesajlar</h2>
+<!-- TIKORA Direct inbox search, requests and group controls -->
+<section id="messages" class="screen dmScreen" hidden>
+<div class="dmInboxHeader">
+ <label class="dmInboxSearch"><span aria-hidden="true">⌕</span><input id="dmInboxSearchInput" type="search" placeholder="Ara veya mesajlarda bul..." autocomplete="off"></label>
+ <div class="dmInboxTitleRow"><h2>Mesajlar</h2>
+ <div class="dmHeaderActions"><button id="dmGroupShortcut" type="button" aria-label="Yeni mesaj veya grup sohbeti oluştur" title="Yeni mesaj veya grup sohbeti">👥 Grup / Yeni mesaj</button></div></div>
+
+ <div class="dmListHeading"><b>Mesajlar</b><button id="dmRequestsBtn" type="button">İstekler</button></div>
+</div>
+<div id="dmComposerPanel" class="dmComposerPanel" hidden>
+<div class="dmComposerPanelHead"><b>Yeni mesaj</b><button id="closeDmComposer" type="button" aria-label="Kapat">×</button></div>
+<input id="dmUserSearch" type="search" placeholder="Kişi ara..." autocomplete="off">
+<div id="dmUserResults" class="dmUserResults"><p class="dmHint">Mesaj göndermek veya grup oluşturmak için kişi ara.</p></div>
+<div class="dmGroupCreateRow"><input id="dmGroupName" type="text" maxlength="60" placeholder="Grup adı (grup için)"><button id="createDmGroup" type="button">Grup oluştur</button></div>
+<small id="dmComposerStatus" role="status"></small>
+</div>
 <div id="inboxList"></div>
 <div id="chatArea"></div>
 </section>
@@ -135,7 +149,9 @@
 <div id="settingsLegacy" hidden><input id="privateAccount" type="checkbox"><input id="allowMessages" type="checkbox" checked><input id="notificationsEnabled" type="checkbox" checked><button id="saveSettings" type="button">Kaydet</button><button id="settingsBack" type="button">Geri</button><div id="settingsStatus"></div></div>
 </section>
 
-<section id="live" class="screen" hidden>
+<section id="live" class="screen tikoraLiveHub" hidden>
+ <div class="liveHubBrand"><span class="liveHubLogo">▶</span><b>TIKORA</b><span>Canlı Yayın</span></div>
+ <p class="liveHubSubtitle">Takipçilerinle anında buluş, yayın yap ve hediyeler kazan!</p>
  <div class="liveHeader"><button type="button" id="liveBackBtn" class="secondary">‹ Geri</button><h2>🔴 TIKORA Canlı</h2></div>
  <div id="liveStatus" class="liveStatus">Canlı yayınlar yükleniyor…</div>
  <div id="liveActions" class="liveActions"></div>
