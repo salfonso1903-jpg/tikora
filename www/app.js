@@ -128,7 +128,7 @@ function showScreen(name,opts={}){
   if(name==="home"){loadFeed();loadStories();}
   else if(name==="reels")loadVideos();
   else if(name==="explore"){if($("search"))$("search").value="";if($("searchResults"))$("searchResults").innerHTML="";}
-  else if(name==="messages"&&!opts.skipInbox)loadInbox();
+  else if(name==="messages"&&!opts.skipInbox){if($("inboxList"))$("inboxList").hidden=false;if($("dmSearch")?.parentElement)$("dmSearch").parentElement.hidden=false;loadInbox();refreshMessageRequestCount();}
   else if(name==="market")window.dispatchEvent(new CustomEvent("tikora-market-refresh"));
   else if(name==="notifications")loadNotifications();
   else if(name==="live"&&!tikoraLiveStarting){preloadTikoraJitsi().catch(error=>console.warn("Canlı yayın servisi önceden yüklenemedi:",error));loadLiveStreams().catch(error=>console.error("Canlı yayın listesi yüklenemedi:",error));}
@@ -755,6 +755,45 @@ async function loadInbox(force=false){
  })().finally(()=>loadState.inboxPromise=null);
  return loadState.inboxPromise;
 }
+function filterInboxThreads(){
+ const q=($("dmSearch")?.value||"").trim().toLocaleLowerCase("tr");
+ document.querySelectorAll("#inboxList .dmThread").forEach(row=>{
+  const text=(row.dataset.searchText||row.innerText||"").toLocaleLowerCase("tr");
+  row.hidden=!!q&&!text.includes(q);
+ });
+}
+async function refreshMessageRequestCount(){
+ if(!user?.id)return;
+ const [friend,notice]=await Promise.all([
+  client.from("friend_requests").select("id",{count:"exact",head:true}).eq("receiver_id",user.id).eq("status","pending"),
+  client.from("notifications").select("id",{count:"exact",head:true}).eq("user_id",user.id).eq("is_read",false).eq("type","message_request")
+ ]);
+ const count=(friend.count||0)+(notice.count||0),badge=$("dmRequestCount");
+ if(badge){badge.hidden=!count;badge.textContent=count?String(count):""}
+}
+async function createChatGroup(){
+ if(!user?.id)return;
+ const d=document.createElement("dialog");d.className="dmGroupDialog";
+ d.innerHTML='<h2>Yeni grup sohbeti</h2><label class="dmGroupNameLabel">Grup adı<input id="dmGroupName" maxlength="60" placeholder="Grup adı"></label><input id="dmGroupMemberSearch" type="search" placeholder="Kişi ara"><div id="dmGroupCandidates" class="dmGroupCandidates">Kişiler yükleniyor…</div><p id="dmGroupStatus" class="dmGroupStatus"></p><div class="dmGroupDialogActions"><button type="button" id="dmGroupCancel" class="secondary">Vazgeç</button><button type="button" id="dmGroupSave">Grup oluştur</button></div>';
+ document.body.appendChild(d);d.showModal();
+ const candidates=d.querySelector("#dmGroupCandidates"),selected=new Set();
+ d.querySelector("#dmGroupCancel").onclick=()=>d.close();d.addEventListener("close",()=>d.remove());
+ const [following,followers]=await Promise.all([
+  client.from("follows").select("following_id").eq("follower_id",user.id).limit(150),
+  client.from("follows").select("follower_id").eq("following_id",user.id).limit(150)
+ ]);
+ if(following.error||followers.error){d.querySelector("#dmGroupStatus").textContent="Kişiler yüklenemedi.";return}
+ const ids=[...new Set([...(following.data||[]).map(x=>x.following_id),...(followers.data||[]).map(x=>x.follower_id)])].filter(id=>id!==user.id);
+ let people=[];if(ids.length){const r=await client.from("profiles").select("id,username").in("id",ids);if(r.error){d.querySelector("#dmGroupStatus").textContent="Kişiler yüklenemedi: "+r.error.message;return}people=r.data||[]}
+ const draw=()=>{const q=(d.querySelector("#dmGroupMemberSearch").value||"").toLocaleLowerCase("tr");const rows=people.filter(p=>(p.username||"").toLocaleLowerCase("tr").includes(q));candidates.innerHTML=rows.map(p=>'<label class="dmGroupCandidate"><input type="checkbox" data-member="'+p.id+'" '+(selected.has(p.id)?"checked":"")+'><span>@'+esc(p.username||"kullanıcı")+'</span></label>').join("")||"<p>Uygun kişi bulunamadı.</p>";candidates.querySelectorAll("[data-member]").forEach(c=>c.onchange=()=>c.checked?selected.add(c.dataset.member):selected.delete(c.dataset.member))};
+ d.querySelector("#dmGroupMemberSearch").oninput=draw;draw();
+ d.querySelector("#dmGroupSave").onclick=async()=>{
+  const name=d.querySelector("#dmGroupName").value.trim();if(selected.size<2){d.querySelector("#dmGroupStatus").textContent="Grup oluşturmak için en az iki kişi seç.";return}
+  const save=d.querySelector("#dmGroupSave");save.disabled=true;
+  try{const {data,error}=await client.rpc("tikora_create_chat_group",{p_name:name||"Yeni grup",p_member_ids:[...selected]});if(error)throw error;toast("Grup sohbeti oluşturuldu.");d.close();const list=$("inboxList");if(list)delete list.dataset.loaded;await loadInbox(true)}
+  catch(error){d.querySelector("#dmGroupStatus").textContent="Grup oluşturulamadı: "+(error?.message||"Tekrar dene");save.disabled=false}
+ };
+}
 async function openChat(id){
  if(!user||!id||id===user.id)return;
  activePeer=id;showScreen("messages",{skipInbox:true});
@@ -1048,6 +1087,9 @@ if($("resetPassword"))$("resetPassword").onclick=resetPassword;
 
 $("notificationsBtn").onclick=()=>showScreen("notifications");
 $("friendRequestsFromHeart").onclick=showFriendRequests;
+if($("dmGroupCreate"))$("dmGroupCreate").onclick=createChatGroup;
+if($("dmRequests"))$("dmRequests").onclick=showFriendRequests;
+if($("dmSearch"))$("dmSearch").addEventListener("input",filterInboxThreads);
 $("profileMenuBtn").onclick=()=>{const d=document.createElement("dialog");d.className="profileMenuDialog";d.innerHTML='<div class="profileMenuHead"><b>Menü</b><button type="button" id="closeProfileMenu">×</button></div><button data-menu-action="saved">▣　Kaydedilenler <span>›</span></button><button data-menu-action="archive">◷　Arşiv <span>›</span></button><button data-menu-action="settings">☷　Ayarlar ve hareketler <span>›</span></button><button data-menu-action="blocked">⊘　Engellenenler <span>›</span></button><button data-menu-action="logout">↪　Çıkış yap <span>›</span></button>';document.body.appendChild(d);d.showModal();d.querySelector("#closeProfileMenu").onclick=()=>d.close();d.addEventListener("click",e=>{if(e.target===d)d.close()});d.querySelectorAll("[data-menu-action]").forEach(b=>b.onclick=()=>{const x=b.dataset.menuAction;d.__tikoraClosingFromPop=true;d.close();if(x==="saved")showSavedPosts();else if(x==="archive")showArchivedPosts();else if(x==="settings")showScreen("settings");else if(x==="blocked")$("blockedBtn").click();else $("logout")&&$("logout").click()});d.addEventListener("close",()=>d.remove())};
 $("savedBtn").onclick=showSavedPosts;$("friendRequestsBtn").onclick=showFriendRequests;$("settingsBtn").onclick=()=>showScreen("settings");$("ordersPaymentsBtn").onclick=()=>showScreen("ordersPayments");$("subscriptionsBtn").onclick=()=>showScreen("subscriptions");document.querySelectorAll("[data-billing-back]").forEach(b=>b.onclick=()=>showScreen("profile"));
 document.querySelectorAll("[data-premium-plan]").forEach(b=>b.addEventListener("click",()=>{
