@@ -2217,3 +2217,24 @@ dialog.storyComposerDialog.instagramStoryPicker input[type="file"][hidden]{displ
 .storyPromptActions{display:flex;justify-content:flex-end;gap:8px}
 .storyPromptActions button{min-height:40px;padding:9px 16px;border-radius:10px;background:#34303c;color:#fff}
 .storyPromptActions button:last-child{background:#168cff;color:#fff}
+
+
+/* Android Capacitor: story picker uses an ordinary fixed overlay instead of
+   the WebView native dialog top layer, which can swallow taps on some devices. */
+.storyComposerDialog.instagramStoryPicker[role="dialog"]{
+ display:flex!important;position:fixed!important;inset:0!important;z-index:10000!important;
+ width:100%!important;height:100dvh!important;max-width:none!important;max-height:100dvh!important;
+ margin:0!important;border:0!important;border-radius:0!important;overflow-x:hidden!important;
+ overflow-y:auto!important;pointer-events:auto!important;touch-action:pan-y!important;
+ background:#000!important;color:#fff!important;
+}
+.storyComposerDialog.instagramStoryPicker[role="dialog"] button,
+.storyComposerDialog.instagramStoryPicker[role="dialog"] [role="button"]{
+ pointer-events:auto!important;touch-action:manipulation!important;cursor:pointer!important;
+}
+.storyComposerDialog.instagramStoryPicker[role="dialog"] .igStoryShortcuts,
+.storyComposerDialog.instagramStoryPicker[role="dialog"] .igGalleryHead,
+.storyComposerDialog.instagramStoryPicker[role="dialog"] .igGalleryGrid,
+.storyComposerDialog.instagramStoryPicker[role="dialog"] .igStoryExtras{
+ pointer-events:auto!important;
+}
