@@ -373,38 +373,66 @@ async function sharePost(id){
  let p=posts.find(x=>String(x.id)===String(id));
  if(!p){const result=await client.from("posts").select("id,user_id,caption,media_url,media_type").eq("id",id).maybeSingle();if(result.error){safeErr(result.error);return}p=result.data}
  if(!p){toast("Gönderi bulunamadı");return}
- const getShareUrl=()=>{
-  if(p.media_url)return p.media_url;
-  const configured=String(cfg.publicAppUrl||"").trim();
-  if(configured){const base=configured.replace(/\/$/,"");return base+"/?post="+encodeURIComponent(id)}
-  const host=window.location.hostname;
-  if(host&&host!=="localhost"&&host!=="127.0.0.1")return window.location.origin+window.location.pathname+"?post="+encodeURIComponent(id);
-  return "";
- };
- const url=getShareUrl();
- const d=document.createElement("dialog");d.className="shareSheetDialog";
- d.innerHTML=`<div class="shareSheet"><div class="sheetHandle"></div><h2>Paylaş</h2><button type="button" class="shareSheetAction" id="copyPostLink"><span class="shareSheetIcon">↗</span><span><b>Bağlantıyı kopyala</b><small>Gönderi bağlantısını panoya kopyala</small></span></button><button type="button" class="shareSheetAction" id="sharePostExternal"><span class="shareSheetIcon">➤</span><span><b>Şununla paylaş…</b><small>Diğer uygulamalara gönder</small></span></button><button type="button" class="shareSheetCancel" id="closeShareSheet">İptal</button></div>`;
+ const base=String(cfg.publicAppUrl||window.location.origin||"").trim().replace(/\/$/,"");
+ const url=base&&/^https?:\/\//i.test(base)?base+"/?post="+encodeURIComponent(id):"";
+ const d=document.createElement("dialog");d.className="shareSheetDialog instagramShareDialog";
+ d.innerHTML=`<div class="shareSheet instagramShareSheet">
+  <div class="sheetHandle"></div>
+  <div class="igShareSearchRow"><label class="igShareSearch"><span>⌕</span><input id="igShareSearchInput" type="search" placeholder="Ara" autocomplete="off"></label><button type="button" id="igShareGroupButton" aria-label="Grup sohbeti">♧</button></div>
+  <div id="igSharePeople" class="igSharePeople"><p class="igShareHint">Kişiler yükleniyor…</p></div>
+  <div class="igShareTargets">
+   <button type="button" id="igShareStory"><span>◉</span><small>Hikâyene ekle</small></button>
+   <button type="button" id="igShareCopy"><span>↗</span><small>Bağlantıyı kopyala</small></button>
+   <button type="button" id="igShareExternal"><span>➤</span><small>Diğer uygulamalar</small></button>
+  </div>
+  <button type="button" class="shareSheetCancel" id="closeShareSheet">Kapat</button>
+ </div>`;
  document.body.appendChild(d);d.showModal();
  const close=()=>d.close();
  d.querySelector("#closeShareSheet").onclick=close;
  d.addEventListener("click",event=>{if(event.target===d)close()});
- d.querySelector("#copyPostLink").onclick=async()=>{
-  if(!url){toast("Bu gönderi için paylaşılabilir bağlantı henüz tanımlı değil");return}
-  try{
-   if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(url);
-   else{const field=document.createElement("textarea");field.value=url;field.style.position="fixed";field.style.opacity="0";document.body.appendChild(field);field.select();const copied=document.execCommand("copy");field.remove();if(!copied)throw new Error("Panoya kopyalanamadı")}
-   close();toast("Bağlantı kopyalandı");
-  }catch(e){toast("Bağlantı kopyalanamadı")}
+ const peopleBox=d.querySelector("#igSharePeople"),search=d.querySelector("#igShareSearchInput");
+ let searchTimer=null;
+ const renderPeople=rows=>{
+  if(!rows.length){peopleBox.innerHTML='<p class="igShareHint">Kişi bulunamadı. Kullanıcı adını arayabilirsin.</p>';return}
+  peopleBox.innerHTML=rows.map(person=>{
+   const name=person.username||"kullanici";
+   const avatar=person.avatar_url?`<img src="${esc(person.avatar_url)}" alt="">`:`<span>${esc(name[0]?.toUpperCase()||"?")}</span>`;
+   return `<button type="button" class="igSharePerson" data-share-peer="${esc(person.id)}">${avatar}<small>${esc(name)}</small></button>`;
+  }).join("");
+  peopleBox.querySelectorAll("[data-share-peer]").forEach(button=>button.onclick=()=>sendPostToPeer(button.dataset.sharePeer));
  };
- d.querySelector("#sharePostExternal").onclick=async()=>{
-  if(!url){toast("Bu gönderi için paylaşılabilir bağlantı henüz tanımlı değil");return}
-  try{
-   if(!navigator.share){toast("Bu cihazda uygulamalarla paylaşım desteklenmiyor");return}
-   await navigator.share({title:"TIKORA gönderisi",text:p.caption||"TIKORA'da bu gönderiye göz at",url});
-   close();
-  }catch(e){if(e.name!=="AbortError")toast("Paylaşım tamamlanamadı")}
+ async function searchPeopleForShare(query){
+  const q=(query||"").trim().replace(/^@/,"");
+  if(q.length<2){peopleBox.innerHTML='<p class="igShareHint">Kişi aramak için kullanıcı adının en az 2 harfini yaz.</p>';return}
+  peopleBox.innerHTML='<p class="igShareHint">Kişiler aranıyor…</p>';
+  const {data,error}=await client.from("profiles").select("id,username,avatar_url").ilike("username",`%${q}%`).neq("id",user?.id||"").limit(18);
+  if(error){peopleBox.innerHTML='<p class="igShareHint">Kişiler şu anda aranamadı.</p>';console.warn("Gönderi paylaşım kişileri aranamadı:",error);return}
+  renderPeople(data||[]);
+ }
+ async function sendPostToPeer(peerId){
+  if(!user?.id){toast("Paylaşmak için giriş yapmalısın");return}
+  if(!url){toast("Gönderi bağlantısı henüz ayarlanmamış");return}
+  if(!(await canMessagePeer(peerId)))return;
+  const body="📎 Gönderi paylaşıldı: "+url+(p.caption?"\n"+p.caption:"");
+  const {error}=await client.from("messages").insert({sender_id:user.id,receiver_id:peerId,body});
+  if(error){safeErr(error);toast("Gönderi mesaj olarak gönderilemedi");return}
+  client.from("notifications").insert({user_id:peerId,actor_id:user.id,type:"message",reference_id:user.id}).then(result=>{if(result.error)console.warn("Paylaşım bildirimi kaydedilemedi:",result.error.message)});
+  close();toast("Gönderi mesajla paylaşıldı");
+ }
+ search.oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>searchPeopleForShare(search.value),220)};
+ d.querySelector("#igShareGroupButton").onclick=()=>{close();const groupButton=document.getElementById("dmGroupShortcut");if(groupButton)groupButton.click();else showScreen("messages")};
+ d.querySelector("#igShareCopy").onclick=async()=>{
+  if(!url){toast("Gönderi bağlantısı henüz ayarlanmamış");return}
+  try{if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(url);else{await Clipboard.write({string:url})}close();toast("Bağlantı kopyalandı")}catch(error){toast("Bağlantı kopyalanamadı")}
  };
+ d.querySelector("#igShareExternal").onclick=async()=>{
+  if(!url){toast("Gönderi bağlantısı henüz ayarlanmamış");return}
+  try{if(navigator.share){await navigator.share({title:"TIKORA gönderisi",text:p.caption||"TIKORA'da bu gönderiye göz at",url});close()}else toast("Bu cihazda dış paylaşım desteklenmiyor")}catch(error){if(error.name!=="AbortError")toast("Paylaşım tamamlanamadı")}
+ };
+ d.querySelector("#igShareStory").onclick=()=>{close();toast("Hikâyeye gönderi ekleme düzenleyicisi henüz bu paylaşım akışına bağlı değil");addStory()};
  d.addEventListener("close",()=>d.remove());
+ searchPeopleForShare("");
 }
 async function publish(){const file=$("media").files[0],caption=$("caption").value.trim();if(userPrefs.daily_post_limit>0){const start=new Date();start.setHours(0,0,0,0);const count=await client.from("posts").select("id",{count:"exact",head:true}).eq("user_id",user.id).gte("created_at",start.toISOString());if(count.error){safeErr(count.error);return}if((count.count||0)>=userPrefs.daily_post_limit){toast("Günlük gönderi paylaşma sınırına ulaştın");return}}if(!file&&!caption){toast("Metin veya fotoğraf/video ekle.");return}let media_url=null,media_type=null;if(file){if(file.size>100*1024*1024){toast("Dosya en fazla 100 MB olabilir");return}const ext=(file.name.split(".").pop()||"bin").toLowerCase(),path=`${user.id}/${Date.now()}.${ext}`;const up=await client.storage.from("media").upload(path,file,{upsert:false});if(up.error){toast("Medya yüklenemedi: "+up.error.message);return}media_url=client.storage.from("media").getPublicUrl(path).data.publicUrl;media_type=file.type.startsWith("video")?"video":"image"}const ins=await client.from("posts").insert({user_id:user.id,caption,media_url,media_type});if(ins.error){safeErr(ins.error);return}$("postDialog").close();$("caption").value="";$("media").value="";toast("Gönderin paylaşıldı");loadFeed(true);loadVideos(true)}
 async function loadVideos(force=false){if(!force&&$("videoFeed")?.dataset.loaded==="1"&&Date.now()-loadState.videoLoadedAt<35000)return;if(loadState.videoPromise)return loadState.videoPromise;loadState.videoPromise=(async()=>{let {data,error}=await client.from("posts").select("id,user_id,caption,media_url,media_type,created_at,profiles(username,avatar_url,is_verified)").eq("media_type","video").order("created_at",{ascending:false}).limit(20);if(error){if($("videoFeed")?.dataset.loaded!=="1")$("videoFeed").innerHTML=`<p class="empty">${esc(error.message)}</p>`;return}$("videoFeed").innerHTML=(data||[]).filter(p=>!userPrefs.muted_ids.includes(String(p.user_id))&&!userPrefs.archive_ids.includes(String(p.id))).map(p=>`<article class="reel"><video controls playsinline preload="none" src="${esc(p.media_url)}"></video><p><b>@${esc(p.profiles?.username||"kullanici")}</b><br>${esc(p.caption||"")}<br><button data-like="${p.id}" aria-pressed="false">♡ Beğen</button> <button data-comments="${p.id}">Yorumlar</button></p></article>`).join("")||'<p class="empty">Henüz video yok. + tuşuyla video paylaş.</p>';$("videoFeed").querySelectorAll("video").forEach(video=>video.addEventListener("ended",()=>{onTikoraReelCompleted().catch(error=>console.warn("Geçiş reklamı hatası:",error))}));bindPostActions();$("videoFeed").dataset.loaded="1";loadState.videoLoadedAt=Date.now();})().finally(()=>loadState.videoPromise=null);return loadState.videoPromise}
@@ -680,8 +708,6 @@ async function loadInbox(force=false){
    const av=p.avatar_url?`<img class="dmAvatar" src="${esc(p.avatar_url)}" alt="">`:`<span class="dmAvatar dmInitial">${esc(name[0]?.toUpperCase()||"?")}</span>`;
    return `<button class="dmThread" type="button" data-peer="${esc(id)}" data-search="${esc((name+" "+(m.body||"Medya")).toLocaleLowerCase("tr"))}">${av}<span class="dmThreadText"><b>@${esc(name)} ${founderBadge(id)}</b><small>${esc(m.body||"Medya")}</small></span><time>${new Date(m.created_at).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"})}</time></button>`;
   }).join("");
-  const quick=$("dmQuickContacts");
-  if(quick){const quickRows=Object.entries(latest).slice(0,10);quick.innerHTML=quickRows.map(([id,m])=>{const p=peopleById[id]||{},name=p.username||"kullanici",av=p.avatar_url?`<img src="${esc(p.avatar_url)}" alt="">`:`<span>${esc(name[0]?.toUpperCase()||"?")}</span>`;return `<button type="button" class="dmQuickContact" data-quick-peer="${esc(id)}">${av}<small>@${esc(name)}</small></button>`}).join("");quick.hidden=!quickRows.length;quick.querySelectorAll("[data-quick-peer]").forEach(b=>b.onclick=()=>openChat(b.dataset.quickPeer));}
   box.innerHTML=directHtml||"<div class='dmEmpty'><div>✉</div><b>Mesajların</b><p>Arkadaşlarına mesaj gönder veya yeni bir sohbet başlat.</p></div>";
   filterInboxThreads();
   bindInboxThreadActions(box);
@@ -921,30 +947,20 @@ function handleTikoraStoryLiveTap(event){
  button.disabled=true;
  const unlock=()=>{button.dataset.liveTapBusy="0";button.disabled=false};
  setTimeout(unlock,1800);
- if(tikoraLiveStarting){
-  const status=document.getElementById("liveStatus");
-  if(status)status.textContent="Canlı yayın isteği zaten hazırlanıyor. Biraz bekle.";
-  return;
- }
- window.tikoraStoryLiveTransition=true;
- window.tikoraLiveNavigationPending=true;
- window.tikoraLiveTransitionGuardUntil=Date.now()+30000;
- clearTimeout(window.tikoraLiveNavigationTimer);
- const dialog=button.closest("dialog");
+ if(tikoraLiveStarting){toast("Canlı yayın zaten hazırlanıyor.");return}
+ const picker=button.closest("dialog");
  try{
-  if(dialog){
-   dialog.__tikoraClosingFromPop=true;
-   dialog.addEventListener("close",()=>dialog.remove(),{once:true});
-   if(dialog.open)dialog.close();else dialog.remove();
-  }
- }catch(error){console.warn("Canlı yayın penceresi kapatılamadı; başlatma sürdürülecek:",error)}
- // Do not put navigation/UI work in front of the network sequence. The
- // start routine owns navigation and must always get the first chance to run.
- console.info("TIKORA LIVE: story button accepted; waiting for explicit host start");
- void prepareTikoraLiveScreen();
- window.tikoraStoryLiveTransition=false;
- window.tikoraLiveNavigationPending=false;
- window.tikoraLiveTransitionGuardUntil=0;
+  if(picker){picker.addEventListener("close",()=>picker.remove(),{once:true});if(picker.open)picker.close();else picker.remove()}
+ }catch(error){console.warn("Hikâye seçici kapatılamadı:",error)}
+ const confirmDialog=document.createElement("dialog");
+ confirmDialog.className="liveStartConfirmDialog";
+ confirmDialog.innerHTML='<div class="liveStartConfirm"><div class="liveConfirmIcon">🔴</div><h2>Canlı yayını başlat?</h2><p>Yayına geçmeden önce kamera ve mikrofonunun hazır olduğundan emin ol.</p><div class="liveConfirmActions"><button type="button" id="cancelStoryLive">Vazgeç</button><button type="button" id="confirmStoryLive">Canlı yayına başla</button></div></div>';
+ document.body.appendChild(confirmDialog);
+ confirmDialog.showModal();
+ const closeConfirm=()=>{if(confirmDialog.open)confirmDialog.close();confirmDialog.remove()};
+ confirmDialog.querySelector("#cancelStoryLive").onclick=closeConfirm;
+ confirmDialog.querySelector("#confirmStoryLive").onclick=()=>{closeConfirm();void startTikoraLive()};
+ confirmDialog.addEventListener("click",event=>{if(event.target===confirmDialog)closeConfirm()});
 }
 // Live action is bound directly to the actual story button when its dialog is created.
 // Live action is bound directly to the actual story button when its dialog is created.
