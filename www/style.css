@@ -2256,3 +2256,27 @@ body:not(.signed-out) #profile #myProfile .profileBio,
 body:not(.signed-out) #profile #myProfile .profileInfo{
  background:#111a2a!important;color:#f7f8fc!important;border-color:#29364d!important;
 }
+
+/* Actual profile markup palette correction (profileSummary/profileStats/profileActionButtons/profileTabs). */
+body:not(.signed-out) #myProfile .profileSummary,
+body:not(.signed-out) #myProfile .profileBio,
+body:not(.signed-out) #myProfile .profileHandlePills,
+body:not(.signed-out) #myProfile .profileActionButtons,
+body:not(.signed-out) #myProfile .profileTabs{
+ background:#0d1422!important;color:#f7f8fc!important;border-color:#29364d!important;
+}
+body:not(.signed-out) #myProfile .profileStats .profileStatButton{
+ background:#111a2a!important;color:#f7f8fc!important;border:1px solid #29364d!important;border-radius:16px!important;
+}
+body:not(.signed-out) #myProfile .profileStats .profileStatButton b{color:#f5bd45!important}
+body:not(.signed-out) #myProfile .profileStats .profileStatButton span{color:#aeb8c9!important}
+body:not(.signed-out) #myProfile .profileActionButtons button{
+ background:#172236!important;color:#f7f8fc!important;border:1px solid #34425b!important;border-radius:12px!important;
+}
+body:not(.signed-out) #myProfile .profileActionButtons #editProfile{
+ background:linear-gradient(105deg,#ff625d,#e94d63)!important;color:#fff!important;border:0!important;
+}
+body:not(.signed-out) #myProfile .profileTabs button{
+ background:#111a2a!important;color:#dce3f1!important;border:0!important;
+}
+body:not(.signed-out) #myProfile .profileTabs button.active{background:#ff625d!important;color:#fff!important}
