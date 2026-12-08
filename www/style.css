@@ -2020,3 +2020,18 @@ body:not(.signed-out) #live #liveList .liveCard button{background:#c43b91!import
 .adCenterSummary span{color:#aab5c8;text-align:right}.adCenterSummary strong{color:#5ed5cf;font-size:20px}
 .adCampaignList{display:grid;gap:9px;margin:14px 0}.adCampaignRow{display:grid;gap:5px;padding:13px;border:1px solid #34435c;border-radius:12px;background:#172338;color:#eef2fa}.adCampaignRow span{font-size:13px;color:#aab5c8}
 .adPlacementChoices{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0;padding:12px;border:1px solid #34435c;border-radius:12px;color:#eef2fa}.adPlacementChoices legend{padding:0 6px}.adPlacementChoices label{display:flex;align-items:center;gap:6px}.adPlacementChoices input{width:18px;height:18px;margin:0;accent-color:#20b9b3}
+
+
+/* Dark profile header contrast: keep the account identity clearly visible. */
+body.screen-profile header{background:#101a2b!important;color:#f2f4fa!important;border-bottom:1px solid #26344a!important}
+body.screen-profile header .topIcon{color:#f2f4fa!important}
+body.screen-profile header .topIcon svg{stroke:#f2f4fa!important}
+body.screen-profile header #profileMenuBtn svg{stroke:#f2f4fa!important}
+body.screen-profile .profileTopIdentity{color:#f2f4fa!important}
+body.screen-profile .profileTopIdentity b{color:#f2f4fa!important}
+body.screen-profile .profileTopIdentity svg{stroke:#f2f4fa!important}
+body.screen-profile .profileTopChevron{color:#c5cede!important}
+body.screen-profile .profileTopIdentity i{background:#ff766f!important}
+/* Stories are structurally inside #home; this guard prevents accidental display on other screens. */
+body:not(.screen-home) main .stories{display:none!important}
+body.screen-home main .stories{display:flex!important}
