@@ -2162,3 +2162,16 @@ dialog.storyComposerDialog.instagramStoryPicker [role="button"]{pointer-events:a
 .tikoraAdjustGrid input{grid-column:1/-1;width:100%;accent-color:#c45bff}
 .tikoraAdjustGrid output{color:#cfa2ff;font-variant-numeric:tabular-nums}
 .tikoraMediaEditor small{display:block;color:#aaa;font-size:11px;line-height:1.4;margin-top:10px}
+
+
+/* Functional story composer sticker and interaction cards */
+.storyStickerPicker{display:flex;flex-direction:column;gap:12px;margin-top:12px;padding:14px;border:1px solid #383044;border-radius:16px;background:#17131f;color:#fff}
+.storyStickerGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.storyStickerGrid button{min-height:48px;border:0;border-radius:12px;background:#292235;color:#fff;font-size:27px}
+.storyInteractivePreview{position:relative;z-index:3;align-self:center;margin:8px auto;padding:10px 16px;border-radius:14px;background:#211a2b;color:#fff;font-size:20px;max-width:90%;text-align:center}
+.storyViewerSticker{position:relative;z-index:3;display:inline-flex;margin:6px;padding:8px 12px;border-radius:14px;background:#201a2b;color:#fff;font-size:24px;text-decoration:none}
+.storyInteractionCard{position:relative;z-index:5;margin:12px;padding:16px;border-radius:18px;background:#241d30;color:#fff;text-align:center}
+.storyInteractionCard p{margin:8px 0 12px}
+.storyInteractionChoices{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.storyInteractionChoices button{min-height:40px;padding:8px 14px;border:1px solid #b88aff;border-radius:12px;background:#38264d;color:#fff}
+.storyInteractionChoices input{min-width:0;flex:1 1 150px;padding:10px;border:1px solid #80659c;border-radius:10px;background:#17131f;color:#fff}
