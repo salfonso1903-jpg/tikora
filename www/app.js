@@ -375,7 +375,7 @@ async function sharePost(id){
  if(!p){toast("Gönderi bulunamadı");return}
  const ownerCheck=await client.from("profiles").select("is_private").eq("id",p.user_id).maybeSingle();
  if(ownerCheck.error){safeErr(ownerCheck.error);return}
- if(ownerCheck.data?.is_private===true){toast("Gizli hesaba ait gönderiler dışarıya paylaşılamaz");return}
+ if(!ownerCheck.data||ownerCheck.data.is_private===true){toast("Bu gönderi herkese açık şekilde paylaşılamıyor");return}
  const base=String(cfg.supabaseUrl||"").trim().replace(/\/$/,"");
  const url=base+"/functions/v1/tikora-post-share?id="+encodeURIComponent(id);
  const d=document.createElement("dialog");d.className="shareSheetDialog instagramShareDialog";
