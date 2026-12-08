@@ -1061,10 +1061,8 @@ async function addStory(){
   button.style.webkitTapHighlightColor="transparent";
  });
  const mediaInput=d.querySelector("#storyMediaInput"),cameraInput=d.querySelector("#storyCameraInput"),musicInput=d.querySelector("#storyMusicInput"),textInput=d.querySelector("#storyTextInput"),colorInput=d.querySelector("#storyTextColor"),preview=d.querySelector("#storyPreview"),musicPreview=d.querySelector("#storyMusicPreview"),publish=d.querySelector("#publishStory"),musicSearch=d.querySelector("#storyMusicSearch"),musicResults=d.querySelector("#storyMusicResults"),musicSheet=d.querySelector("#igMusicSheet"),editor=d.querySelector("#igStoryEditor"),gallery=d.querySelector("#igGalleryGrid");
- const storyEditorHost=d.createElement("div");let storyEditorState={preset:"original",brightness:100,contrast:100,saturation:100,blur:0};try{storyEditorHost.innerHTML=tikoraEditorMarkup("story");const storyPreviewAnchor=editor.querySelector("#storyPreview");if(!storyPreviewAnchor)throw new Error("Hikâye önizleme alanı bulunamadı");storyPreviewAnchor.after(storyEditorHost);const boundStoryEditor=tikoraBindMediaEditor(storyEditorHost,"story",v=>{storyEditorState=v;const target=preview.querySelector("img,video");if(target)target.style.filter=tikoraImageFilterCss(v)});if(boundStoryEditor)storyEditorState=boundStoryEditor;else console.warn("Hikâye medya düzenleyicisi yüklenemedi; diğer hikâye kontrolleri etkin bırakıldı")}catch(storyEditorError){console.error("Hikâye medya düzenleyicisi başlatılamadı; diğer kontrollerin kurulumu sürdürülecek:",storyEditorError);storyEditorHost.remove();toast("Medya düzenleyici açılamadı; hikâye araçları kullanılabilir")}
+ const storyEditorHost=d.createElement("div");storyEditorHost.innerHTML=tikoraEditorMarkup("story");editor.querySelector("#storyPreview").after(storyEditorHost);let storyEditorState={};storyEditorState=tikoraBindMediaEditor(storyEditorHost,"story",v=>{storyEditorState=v;const target=preview.querySelector("img,video");if(target)target.style.filter=tikoraImageFilterCss(v)});
  let mediaPreviewUrl=null,musicPreviewUrl=null,selectedCatalogTrack=null,currentMusicTab="turkish",selectedTemplateStyle="sunset";
- const storyElements=[];
- const addStoryElement=element=>{if(element.type==="question"||element.type==="poll"){for(let i=storyElements.length-1;i>=0;i--)if(storyElements[i].type==="question"||storyElements[i].type==="poll")storyElements.splice(i,1)}storyElements.push({...element,id:"story-el-"+Date.now()+"-"+Math.random().toString(36).slice(2,7)});renderPreview()};
   let catalogPreviewAudio=null,catalogPreviewRow=null;
  const savedTracks=()=>{try{return JSON.parse(sessionStorage.getItem("tikoraSavedStoryTracks")||"[]")}catch(_){return[]}};
  const showEditor=()=>{gallery.hidden=true;d.querySelector(".igGalleryHead").hidden=true;d.querySelector(".igGalleryNotice").hidden=true;d.querySelector("#igStoryExtras").hidden=true;editor.hidden=false;renderPreview()};
@@ -1088,31 +1086,17 @@ async function addStory(){
  d.querySelector("#showAllStoryTemplates").onclick=()=>{templateSheet.hidden=false};
  d.querySelectorAll("[data-recent-template]").forEach(card=>card.onclick=()=>{const style=card.dataset.recentTemplate,choice=templateSheet.querySelector(`[data-template-style="${style}"]`);if(choice)choice.click();templateSheet.hidden=false;templateText.focus()});
  d.querySelectorAll("[data-story-tool]").forEach(tool=>{tool.type="button";tool.addEventListener("click",()=>{
-  const kind=tool.dataset.storyTool;showEditor();
+  const kind=tool.dataset.storyTool;
+  showEditor();
   if(kind==="text"){textInput.focus();textInput.setSelectionRange(textInput.value.length,textInput.value.length);return}
-  if(kind==="sticker"){
-   const choices=["❤️","😂","🔥","✨","😍","🎉","💯","👏","🌈","☀️","🌸","🥳","💜","⭐","☕","🎵"];
-   const sheet=document.createElement("div");sheet.className="storyStickerPicker";
-   const title=document.createElement("b");title.textContent="Çıkartma seç";sheet.appendChild(title);
-   const grid=document.createElement("div");grid.className="storyStickerGrid";
-   choices.forEach(value=>{const pick=document.createElement("button");pick.type="button";pick.textContent=value;pick.onclick=()=>{addStoryElement({type:"sticker",text:value});sheet.remove();toast("Çıkartma eklendi")};grid.appendChild(pick)});
-   sheet.appendChild(grid);const close=document.createElement("button");close.type="button";close.textContent="Kapat";close.onclick=()=>sheet.remove();sheet.appendChild(close);editor.appendChild(sheet);return;
-  }
-  if(kind==="question"||kind==="poll"){
-   const oldPanel=editor.querySelector(".storyPromptEditor");if(oldPanel)oldPanel.remove();
-   const panel=document.createElement("div");panel.className="storyPromptEditor";
-   const heading=document.createElement("b");heading.textContent=kind==="question"?"Soru kutusu":"Anket oluştur";panel.appendChild(heading);
-   const promptField=document.createElement("input");promptField.type="text";promptField.maxLength=180;promptField.placeholder=kind==="question"?"Takipçilerine bir soru sor…":"Anket sorunu yaz…";panel.appendChild(promptField);
-   const optionFields=[];
-   if(kind==="poll"){for(let index=0;index<3;index++){const field=document.createElement("input");field.type="text";field.maxLength=80;field.placeholder=(index+1)+". seçenek"+(index===2?" (isteğe bağlı)":"");panel.appendChild(field);optionFields.push(field)}}
-   const actions=document.createElement("div");actions.className="storyPromptActions";
-   const cancel=document.createElement("button");cancel.type="button";cancel.textContent="Vazgeç";cancel.onclick=()=>panel.remove();
-   const save=document.createElement("button");save.type="button";save.textContent="Ekle";save.onclick=()=>{const promptValue=promptField.value.trim();if(!promptValue){toast("Önce soru metnini yaz");promptField.focus();return}if(kind==="question"){addStoryElement({type:"question",prompt:promptValue.slice(0,180)})}else{const options=optionFields.map(field=>field.value.trim()).filter(Boolean);if(options.length<2){toast("Anket için en az 2 seçenek yaz");return}addStoryElement({type:"poll",prompt:promptValue.slice(0,180),options:options.slice(0,3)})}panel.remove();toast(kind==="question"?"Soru kutusu eklendi":"Anket eklendi")};
-   actions.append(cancel,save);panel.appendChild(actions);editor.appendChild(panel);promptField.focus();return;
-  }
+  if(kind==="sticker"){textInput.value=(textInput.value+" ✨").trim();textInput.focus();textInput.setSelectionRange(textInput.value.length,textInput.value.length);toast("Çıkartma eklendi");return}
+  if(kind==="question"){textInput.value=textInput.value||"💬 Bana bir soru sor…";textInput.focus();return}
+  if(kind==="poll"){textInput.value=textInput.value||"📊 Sence nasıl?\n✅ Evet     ❌ Hayır";textInput.focus();return}
   if(kind==="location"){
-   if(!navigator.geolocation){toast("Bu cihaz konum izni sağlamıyor");return}
-   toast("Konum alınıyor…");navigator.geolocation.getCurrentPosition(position=>{const lat=position.coords.latitude,lon=position.coords.longitude;addStoryElement({type:"location",text:"Konumum",url:"https://maps.google.com/?q="+lat+","+lon});toast("Konum eklendi")},error=>toast(error.code===1?"Konum izni verilmedi":"Konum alınamadı"),{enableHighAccuracy:false,timeout:12000,maximumAge:60000});
+   textInput.value=textInput.value||"📍 Konumum";
+   if(navigator.geolocation){toast("Konum alınıyor…");navigator.geolocation.getCurrentPosition(position=>{textInput.value="📍 https://maps.google.com/?q="+position.coords.latitude+","+position.coords.longitude;toast("Konum hikâyeye eklendi")},()=>toast("Konum izni verilmedi veya konum alınamadı"),{enableHighAccuracy:false,timeout:10000,maximumAge:60000})}
+   else toast("Bu cihazda konum kullanılamıyor");
+   textInput.focus();
   }
  })});
  d.querySelectorAll("[data-story-album]").forEach(album=>album.onclick=()=>{if(album.dataset.storyAlbum==="camera")cameraInput.click();else{toast("Açılan Android galerisinden ilgili albümü seçebilirsin");mediaInput.click()}});
@@ -1211,11 +1195,10 @@ async function addStory(){
  let musicSearchTimer=null;
  musicSearch.addEventListener("input",()=>{clearTimeout(musicSearchTimer);const q=musicSearch.value.trim();if(q.length<2){if(!q)loadTurkishMusic();else musicResults.innerHTML='<p class="igMusicHint">En az 2 harf yaz.</p>';return}musicSearchTimer=setTimeout(searchCatalog,450)});
  musicSearch.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();clearTimeout(musicSearchTimer);searchCatalog()}});
- const renderPreview=()=>{preview.innerHTML="";const file=mediaInput.files?.[0];preview.classList.toggle("storyPreviewTextOnly",!file);if(file){const el=document.createElement(file.type.startsWith("video/")?"video":"img");el.src=mediaPreviewUrl||URL.createObjectURL(file);if(el.tagName==="VIDEO"){el.controls=true;el.playsInline=true;el.preload="metadata"}preview.appendChild(el)}const value=textInput.value.trim();if(value){const overlay=document.createElement("div");overlay.className="storyPreviewOverlay";overlay.textContent=value;overlay.style.color=colorInput.value;preview.appendChild(overlay)}storyElements.forEach(element=>{const chip=document.createElement("div");chip.className="storyInteractivePreview";chip.textContent=element.type==="sticker"?element.text:element.type==="location"?"📍 "+element.text:element.type==="question"?"❓ "+element.prompt:"📊 "+element.prompt;preview.appendChild(chip)});if(!file&&!value&&!storyElements.length){const empty=document.createElement("span");empty.textContent="Bir fotoğraf veya video seç";preview.appendChild(empty)}};
+ const renderPreview=()=>{preview.innerHTML="";const file=mediaInput.files?.[0];if(file){const el=document.createElement(file.type.startsWith("video/")?"video":"img");el.src=mediaPreviewUrl||URL.createObjectURL(file);if(el.tagName==="VIDEO"){el.controls=true;el.playsInline=true;el.preload="metadata"}preview.appendChild(el)}else preview.classList.add("storyPreviewTextOnly");const value=textInput.value.trim();if(value){const overlay=document.createElement("div");overlay.className="storyPreviewOverlay";overlay.textContent=value;overlay.style.color=colorInput.value;preview.appendChild(overlay)}if(!file&&!value){const empty=document.createElement("span");empty.textContent="Bir fotoğraf veya video seç";preview.appendChild(empty)}};
  textInput.oninput=renderPreview;colorInput.oninput=renderPreview;
  musicInput.onchange=()=>{selectedCatalogTrack=null;if(musicPreviewUrl)URL.revokeObjectURL(musicPreviewUrl);musicPreviewUrl=null;if(musicInput.files?.[0]?.type.startsWith("audio/")){musicPreviewUrl=URL.createObjectURL(musicInput.files[0]);renderMusicPreview()}else{musicInput.value="";toast("Geçerli bir ses dosyası seç")}};
- d.querySelector("#closeStoryComposer").onclick=()=>d.close();
- d.addEventListener("close",()=>{if(catalogPreviewAudio){catalogPreviewAudio.pause();catalogPreviewAudio.src="";catalogPreviewAudio=null}catalogPreviewRow=null;if(mediaPreviewUrl)URL.revokeObjectURL(mediaPreviewUrl);if(musicPreviewUrl)URL.revokeObjectURL(musicPreviewUrl);d.remove()});
+ d.querySelector("#closeStoryComposer").onclick=()=>d.close();d.addEventListener("close",()=>{if(catalogPreviewAudio){catalogPreviewAudio.pause();catalogPreviewAudio.src="";catalogPreviewAudio=null}catalogPreviewRow=null;if(mediaPreviewUrl)URL.revokeObjectURL(mediaPreviewUrl);if(musicPreviewUrl)URL.revokeObjectURL(musicPreviewUrl);d.remove()});
  publish.onclick=async()=>{
   let mediaFile=mediaInput.files?.[0]||null;const musicFile=musicInput.files?.[0]||null,catalogTrack=selectedCatalogTrack,overlay=textInput.value.trim(),color=colorInput.value;
   if(!mediaFile&&!overlay){toast("Bir fotoğraf, video veya hikâye yazısı ekle");return}
@@ -1228,11 +1211,8 @@ async function addStory(){
    if(musicFile){const ext=(musicFile.name.split(".").pop()||"mp3").toLowerCase();musicPath=user.id+"/stories/"+stamp+"-music."+ext;uploads.push(client.storage.from("media").upload(musicPath,musicFile,{contentType:musicFile.type,upsert:false}).then(up=>{if(up.error)throw up.error;musicUrl=client.storage.from("media").getPublicUrl(musicPath).data.publicUrl}))}else if(catalogTrack){musicUrl=catalogTrack.url}
    await Promise.all(uploads);
    const musicAttribution=catalogTrack?catalogTrack.title+" | Sanatçı: "+catalogTrack.artist+" | Lisans: "+catalogTrack.license+" | Kaynak: "+catalogTrack.source:musicFile?.name||null;
-   const payload={user_id:user.id,media_url:mediaUrl,media_type:mediaFile?(mediaFile.type.startsWith("video/")?"video":"image"):"text",expires_at:new Date(Date.now()+86400000).toISOString(),text_overlay:overlay||null,text_color:color,music_url:musicUrl||null,music_name:musicAttribution,story_elements:storyElements};
-   const result=await client.from("stories").insert(payload).select("id").single();if(result.error)throw result.error;
-   const interaction=storyElements.find(element=>element.type==="question"||element.type==="poll");
-   if(interaction){const saved=await client.from("story_interactions").insert({story_id:result.data.id,owner_id:user.id,interaction_type:interaction.type,prompt:interaction.prompt,options:interaction.type==="poll"?interaction.options:[]});if(saved.error){await client.from("stories").delete().eq("id",result.data.id).eq("user_id",user.id);throw saved.error}}
-   toast("Hikâyen paylaşıldı");d.close();loadStories();
+   const payload={user_id:user.id,media_url:mediaUrl,media_type:mediaFile?(mediaFile.type.startsWith("video/")?"video":"image"):"text",expires_at:new Date(Date.now()+86400000).toISOString(),text_overlay:overlay||null,text_color:color,music_url:musicUrl||null,music_name:musicAttribution};
+   const result=await client.from("stories").insert(payload);if(result.error)throw result.error;toast("Hikâyen paylaşıldı");d.close();loadStories();
   }catch(e){if(mediaPath)await client.storage.from("media").remove([mediaPath]).catch(()=>{});if(musicPath)await client.storage.from("media").remove([musicPath]).catch(()=>{});safeErr(e);publish.disabled=false;publish.textContent="Tekrar dene"}
  };
 }
