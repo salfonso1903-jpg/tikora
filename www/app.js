@@ -880,7 +880,7 @@ async function showMessageRequests(){
   });
   document.body.appendChild(dialog);dialog.showModal();
   dialog.querySelector("#closeMessageRequests").onclick=()=>dialog.close();
-  dialog.addEventListener("close",()=>dialog.remove());
+  dialog.addEventListener("close",()=>{dialog.remove();refreshMessageRequestCount()});
  }catch(error){safeErr(error)}
  finally{if(button)button.disabled=false}
 }
