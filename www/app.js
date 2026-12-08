@@ -58,7 +58,7 @@ window.addEventListener("unhandledrejection",event=>{
 });
 let user=null,profile=null,activePeer=null,posts=[];
 let userPrefs={archive_ids:[],favorite_ids:[],muted_ids:[],restricted_ids:[],close_friend_ids:[],hide_like_counts:false,notifications_enabled:true,live_notifications_enabled:true,reduce_motion:false,large_text:false,high_contrast:false,data_saver:false,auto_save_media:false,quiet_notifications:false,story_replies:true,allow_tags:'everyone',allow_mentions:'everyone',comment_filter:false,hidden_words:'',language:'tr',daily_limit_minutes:0};
-const loadState={feedPromise:null,videoPromise:null,inboxPromise:null,feedLoadedAt:0,feedCacheKey:"",videoLoadedAt:0,inboxLoadedAt:0,profileLoadedAt:0,profileCacheUserId:"",settingsLoadedAt:0,settingsCacheUserId:""};
+const loadState={feedPromise:null,videoPromise:null,inboxPromise:null,storiesPromise:null,feedLoadedAt:0,feedCacheKey:"",videoLoadedAt:0,inboxLoadedAt:0,storiesLoadedAt:0,profileLoadedAt:0,profileCacheUserId:"",settingsLoadedAt:0,settingsCacheUserId:""};
 window.tikoraFeedMode=window.tikoraFeedMode||"forYou";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function chatBodyHtml(body){const m=String(body||"").match(/^\[TIKORA_MEDIA:(image|video|audio)\](https?:\/\/\S+)$/);if(!m)return esc(body).replace(/\n/g,"<br>");const url=esc(m[2]);return m[1]==="image"?`<img class="dmMedia" src="${url}" alt="Paylaşılan fotoğraf">`:m[1]==="video"?`<video class="dmMedia" controls playsinline src="${url}"></video>`:`<audio controls src="${url}"></audio>`;}
@@ -125,7 +125,7 @@ function showScreen(name,opts={}){
  // Let the browser paint the destination before starting network-heavy screen loading.
  requestAnimationFrame(()=>{
   if(window.tikoraCurrentScreen!==name)return;
-  if(name==="home")loadFeed();
+  if(name==="home"){loadFeed();loadStories();}
   else if(name==="reels")loadVideos();
   else if(name==="explore"){if($("search"))$("search").value="";if($("searchResults"))$("searchResults").innerHTML="";}
   else if(name==="messages"&&!opts.skipInbox)loadInbox();
@@ -276,8 +276,11 @@ async function afterAuth(){
  window.tikoraPrefsReady=loadUserPrefs().catch(e=>console.warn("Kullanıcı tercihleri yüklenemedi",e));
  try{startTikoraUsageTracking()}catch(e){console.warn("Kullanım takibi başlatılamadı",e)}
  try{showScreen("home")}catch(e){console.warn("Ana sayfa geçişi tamamlanamadı",e);$("home").hidden=false;}
- runWhenIdle(()=>loadStories().catch(e=>console.warn("Hikâyeler yüklenemedi",e)),1500);
+ // Stories load only while Home is active; showScreen("home") owns their refresh.
  runWhenIdle(()=>refreshNotificationCount().catch(e=>console.warn("Bildirim sayısı yüklenemedi",e)),1800);
+ runWhenIdle(()=>{if(window.tikoraCurrentScreen==="home")loadVideos().catch(e=>console.warn("Reels ön yüklemesi başarısız",e))},2800);
+ runWhenIdle(()=>{if(window.tikoraCurrentScreen==="home")loadInbox().catch(e=>console.warn("Mesaj kutusu ön yüklemesi başarısız",e))},3800);
+ runWhenIdle(()=>{if(window.tikoraCurrentScreen==="home")loadProfile().catch(e=>console.warn("Profil ön yüklemesi başarısız",e))},5000);
  runWhenIdle(()=>{try{startNotificationRealtime()}catch(e){console.warn("Bildirim bağlantısı başlatılamadı",e)}},2200);
  runWhenIdle(()=>client.from("profiles").select("*").eq("id",signedInUser.id).maybeSingle().then(async({data,error})=>{
   if(user?.id!==signedInUser.id||error)return;
@@ -790,15 +793,22 @@ async function uploadChatMedia(file,type){if(!file||!activePeer||!user)return;if
 async function sendChatMedia(){const input=$("chatFile"),file=input?.files?.[0];if(!file)return;await uploadChatMedia(file,file.type.startsWith("video")?"video":"image");input.value=""}
 async function recordVoiceMessage(){if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast("Bu cihazda ses kaydı desteklenmiyor");return}const btn=$("recordVoice");try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});const recorder=new MediaRecorder(stream);const chunks=[];recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};recorder.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());const blob=new Blob(chunks,{type:recorder.mimeType||"audio/webm"});await uploadChatMedia(new File([blob],`voice-${Date.now()}.webm`,{type:blob.type}),"audio");btn.textContent="🎙"};recorder.start();btn.textContent="■";btn.onclick=()=>recorder.stop();toast("Ses kaydediliyor. Bitirmek için ■ tuşuna bas.")}catch(e){toast("Mikrofon izni verilmedi veya kayıt başlatılamadı")}}
 async function sendChat(){const input=$("chatText"),body=input?.value.trim(),peer=activePeer;if(!body||!peer||!user)return;if(!(await canMessagePeer(peer)))return;const history=$("chatHistory"),btn=$("sendChat");if(!history||btn?.dataset.sending==="1")return;if(btn)btn.dataset.sending="1";const row=document.createElement("div");row.className="dmMessageRow outgoing";row.innerHTML=`<p class="bubble mine">${esc(body)}</p><time>Gönderiliyor…</time>`;history.appendChild(row);history.scrollTop=history.scrollHeight;input.value="";try{const {error}=await client.from("messages").insert({sender_id:user.id,receiver_id:peer,body});if(error)throw error;const time=row.querySelector("time");if(time)time.textContent=new Date().toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});client.from("notifications").insert({user_id:peer,actor_id:user.id,type:"message",reference_id:user.id}).then(x=>{if(x.error)console.warn("Mesaj bildirimi kaydedilemedi:",x.error.message)});refreshNotificationCount()}catch(e){row.remove();input.value=body;safeErr(e)}finally{if(btn)delete btn.dataset.sending}}
-async function loadStories(){
- const {data,error}=await client.from("stories").select("id,user_id,media_url,media_type,expires_at,created_at,text_overlay,music_url,music_name").gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(50);
- if(error){$("storyList").innerHTML="";console.warn("Hikâyeler yüklenemedi",error.message);return}
- const ids=[...new Set((data||[]).map(x=>x.user_id).filter(Boolean))];let people=[];
- if(ids.length){const p=await client.from("profiles").select("id,username,avatar_url").in("id",ids);if(p.error){safeErr(p.error);return}people=p.data||[]}
- const names=Object.fromEntries(people.map(p=>[p.id,p.username]));
- $("storyList").innerHTML=(data||[]).map(item=>'<button type="button" class="storyItem" data-story="'+item.id+'">'+(item.media_type==="video"?"▶":item.media_type==="text"?"Aa":"●")+' @'+esc(names[item.user_id]||"kullanıcı")+'</button>').join("");
- document.querySelectorAll("[data-story]").forEach(b=>b.onclick=()=>viewStory(b.dataset.story));
+async function loadStories(force=false){
+ if(!force&&$("storyList")?.dataset.loaded==="1"&&Date.now()-loadState.storiesLoadedAt<90000)return;
+ if(loadState.storiesPromise)return loadState.storiesPromise;
+ loadState.storiesPromise=(async()=>{
+  const {data,error}=await client.from("stories").select("id,user_id,media_url,media_type,expires_at,created_at,text_overlay,music_url,music_name").gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(50);
+  if(error){$("storyList").innerHTML="";console.warn("Hikâyeler yüklenemedi",error.message);return}
+  const ids=[...new Set((data||[]).map(x=>x.user_id).filter(Boolean))];let people=[];
+  if(ids.length){const p=await client.from("profiles").select("id,username,avatar_url").in("id",ids);if(p.error){safeErr(p.error);return}people=p.data||[]}
+  const names=Object.fromEntries(people.map(p=>[p.id,p.username]));
+  $("storyList").innerHTML=(data||[]).map(item=>'<button type="button" class="storyItem" data-story="'+item.id+'">'+(item.media_type==="video"?"▶":item.media_type==="text"?"Aa":"●")+' @'+esc(names[item.user_id]||"kullanıcı")+'</button>').join("");
+  document.querySelectorAll("[data-story]").forEach(b=>b.onclick=()=>viewStory(b.dataset.story));
+  $("storyList").dataset.loaded="1";loadState.storiesLoadedAt=Date.now();
+ })().finally(()=>loadState.storiesPromise=null);
+ return loadState.storiesPromise;
 }
+
 function handleTikoraStoryLiveTap(event){
  const rawTarget=event.target;
  const target=rawTarget instanceof Element?rawTarget:rawTarget?.parentElement;
