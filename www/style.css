@@ -1880,3 +1880,35 @@ body.tikora-dark-mode .profileInsightsItem span{color:#c1cad6!important}
 .dmInboxTitleRow h2{margin:0;font-size:27px;line-height:1.2}
 #dmGroupShortcut{min-height:44px;padding:0 16px;border-radius:24px;font-size:14px;font-weight:700;white-space:nowrap}
 .dmHeaderActions{margin-left:auto}
+
+/* Instagram-like recipient share sheet */
+.instagramShareDialog{max-height:88dvh!important}
+.instagramShareSheet{padding:12px 18px calc(16px + env(safe-area-inset-bottom))!important;gap:12px}
+.igShareSearchRow{display:flex;align-items:center;gap:12px}
+.igShareSearch{display:flex;align-items:center;gap:10px;flex:1;min-width:0;height:48px;padding:0 14px;border-radius:14px;background:#f1f2f5;color:#777}
+.igShareSearch>span{font-size:25px}
+.igShareSearch input{width:100%;min-width:0;border:0!important;outline:0!important;background:transparent!important;color:#222!important;padding:0!important;font-size:15px!important}
+#igShareGroupButton{width:48px;height:48px;flex:0 0 48px;border:0;border-radius:50%;background:#f1f2f5;color:#222;font-size:23px}
+.igSharePeople{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 8px;max-height:32dvh;overflow:auto;padding:4px 0 12px}
+.igSharePerson{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;border:0;background:transparent;color:#202027}
+.igSharePerson img,.igSharePerson>span{width:66px;height:66px;border-radius:50%;object-fit:cover;background:#29243e;color:#d5c7ff;display:grid;place-items:center;font-size:23px}
+.igSharePerson small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.igShareHint{grid-column:1/-1;margin:10px 4px;color:#777;font-size:13px;text-align:center}
+.igShareTargets{display:flex;justify-content:space-between;gap:8px;border-top:1px solid #e8e8e8;padding-top:14px}
+.igShareTargets button{display:flex;flex:1;min-width:0;flex-direction:column;align-items:center;gap:8px;border:0;background:transparent;color:#24242a}
+.igShareTargets button>span{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:#f1f2f5;font-size:23px}
+.igShareTargets small{font-size:11px;text-align:center}
+.liveStartConfirmDialog{width:min(92vw,390px);max-width:390px;margin:auto;padding:0;border:0;border-radius:22px;background:#fff;color:#202027;box-shadow:0 18px 50px #0005}
+.liveStartConfirmDialog::backdrop{background:#0009}
+.liveStartConfirm{padding:24px 20px 18px;text-align:center}
+.liveConfirmIcon{font-size:34px}
+.liveStartConfirm h2{margin:10px 0 8px;font-size:21px}
+.liveStartConfirm p{margin:0 0 20px;color:#686873;font-size:14px;line-height:1.45}
+.liveConfirmActions{display:flex;gap:10px}
+.liveConfirmActions button{flex:1;min-height:46px;border:0;border-radius:12px;font-weight:700}
+#cancelStoryLive{background:#eee;color:#222}
+#confirmStoryLive{background:#8b5cf6;color:#fff}
+body.tikora-dark-mode .instagramShareDialog,body.tikora-dark-mode .instagramShareSheet{background:#171a20!important;color:#f3f4f6!important}
+body.tikora-dark-mode .igShareSearch,body.tikora-dark-mode #igShareGroupButton,body.tikora-dark-mode .igShareTargets button>span{background:#292f39!important;color:#f3f4f6!important}
+body.tikora-dark-mode .igShareSearch input,body.tikora-dark-mode .igSharePerson,body.tikora-dark-mode .igShareTargets button{color:#f3f4f6!important}
+body.tikora-dark-mode .igShareTargets{border-color:#303640!important}
