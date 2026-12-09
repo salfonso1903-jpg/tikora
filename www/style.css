@@ -2543,3 +2543,34 @@ body.tikora-dark-mode.screen-home .story.addStory>span:last-child{color:#f3f4f6!
  .instagramStoryPicker .igStoryShareRow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 52px!important;gap:6px!important}
  .instagramStoryPicker .igStoryAudience{font-size:12px!important;padding:0 7px!important}
 }
+
+
+/* Critical editor transition fix: replace the picker screen instead of appending below it. */
+.storyComposerDialog.instagramStoryPicker.isEditingStory{
+ overflow:hidden!important;
+}
+.storyComposerDialog.instagramStoryPicker.isEditingStory>.igStoryTop,
+.storyComposerDialog.instagramStoryPicker.isEditingStory>.igStoryCameraTools,
+.storyComposerDialog.instagramStoryPicker.isEditingStory>.igStoryCameraViewport,
+.storyComposerDialog.instagramStoryPicker.isEditingStory>.igStoryCameraDock,
+.storyComposerDialog.instagramStoryPicker.isEditingStory>.igStoryModeRail,
+.storyComposerDialog.instagramStoryPicker.isEditingStory>.igGalleryHead,
+.storyComposerDialog.instagramStoryPicker.isEditingStory>.igGalleryNotice,
+.storyComposerDialog.instagramStoryPicker.isEditingStory>.igGalleryGrid,
+.storyComposerDialog.instagramStoryPicker.isEditingStory>.igStoryExtras{
+ display:none!important;
+}
+.storyComposerDialog.instagramStoryPicker.isEditingStory>.igStoryEditor{
+ position:fixed!important;inset:0!important;z-index:999999!important;
+ display:flex!important;flex-direction:column!important;
+ width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;
+ margin:0!important;padding:0!important;overflow:hidden!important;
+ background:#000!important;
+}
+.storyComposerDialog.instagramStoryPicker.isEditingStory>.igStoryEditor[hidden]{display:none!important}
+.storyComposerDialog.instagramStoryPicker.isEditingStory .igStoryCanvasWrap{
+ position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+}
+.storyComposerDialog.instagramStoryPicker.isEditingStory .igStoryEditorBottom{
+ position:absolute!important;left:0!important;right:0!important;bottom:0!important;
+}
