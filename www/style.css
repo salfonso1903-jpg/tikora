@@ -2448,3 +2448,98 @@ body.tikora-dark-mode.screen-home .storyItem .storyAvatarRing::before{border-col
 body.tikora-dark-mode.screen-home .story.addStory .storyPlus{border-color:#101216}
 body.tikora-dark-mode.screen-home .storyItemName,
 body.tikora-dark-mode.screen-home .story.addStory>span:last-child{color:#f3f4f6!important}
+
+
+/* Full-screen story editing canvas inspired by the supplied Instagram reference. */
+.instagramStoryPicker .igStoryEditor{
+ position:absolute!important;inset:0!important;z-index:6!important;
+ display:flex!important;flex-direction:column!important;height:100dvh!important;max-height:100dvh!important;
+ min-height:0!important;overflow:hidden!important;padding:0!important;
+ background:#000!important;color:#fff!important;
+}
+.instagramStoryPicker .igStoryEditor[hidden]{display:none!important}
+.instagramStoryPicker .igStoryEditorTop{
+ position:absolute!important;z-index:8!important;top:env(safe-area-inset-top,0px)!important;left:0;right:0;
+ height:54px!important;display:flex!important;align-items:center!important;gap:14px!important;
+ padding:5px 14px!important;background:linear-gradient(#0008,transparent)!important;
+}
+.instagramStoryPicker .igStoryEditorTop b{flex:1;text-align:center;font-size:15px;color:#fff}
+.instagramStoryPicker .igStoryEditorTop button{
+ width:40px;height:40px;padding:0!important;border-radius:50%!important;
+ background:#17191dbb!important;color:#fff!important;font-size:28px!important;
+}
+.instagramStoryPicker .igStoryCanvasWrap{
+ position:absolute!important;inset:0!important;display:flex!important;align-items:center!important;
+ justify-content:center!important;overflow:hidden!important;background:#000!important;
+}
+.instagramStoryPicker .igStoryEditor .storyPreview{
+ position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+ max-height:none!important;min-height:0!important;aspect-ratio:auto!important;
+ margin:0!important;border-radius:0!important;background:#080808!important;
+}
+.instagramStoryPicker .igStoryEditor .storyPreview>img,
+.instagramStoryPicker .igStoryEditor .storyPreview>video{
+ width:100%!important;height:100%!important;max-height:none!important;object-fit:contain!important;
+}
+.instagramStoryPicker .igStoryEditor .storyPreviewOverlay{
+ z-index:5!important;pointer-events:auto!important;touch-action:none!important;
+ cursor:move!important;user-select:none!important;-webkit-user-select:none!important;
+ padding:7px 12px!important;border-radius:7px!important;background:#00000022;
+}
+.instagramStoryPicker .igStoryEditRail{
+ position:absolute!important;z-index:9!important;right:14px!important;
+ top:calc(env(safe-area-inset-top,0px) + 72px)!important;
+ display:flex!important;flex-direction:column!important;gap:10px!important;
+}
+.instagramStoryPicker .igStoryEditRail button{
+ width:52px!important;height:52px!important;min-width:52px!important;
+ padding:0!important;border:0!important;border-radius:50%!important;
+ background:#303238d9!important;color:#fff!important;font-size:27px!important;
+ box-shadow:0 2px 8px #0004!important;
+}
+.instagramStoryPicker .igStoryEditorBottom{
+ position:absolute!important;z-index:10!important;left:0;right:0;bottom:0!important;
+ padding:12px 16px calc(14px + env(safe-area-inset-bottom))!important;
+ background:linear-gradient(transparent,#000b 22%,#000e 100%)!important;
+}
+.instagramStoryPicker .igStoryEditorBottom>textarea{
+ display:block!important;width:100%!important;min-height:48px!important;max-height:100px!important;
+ margin:0 0 12px!important;padding:12px 14px!important;border:0!important;border-radius:12px!important;
+ background:#24262bbd!important;color:#fff!important;font-size:15px!important;resize:none!important;
+}
+.instagramStoryPicker .igStoryEditorBottom>textarea::placeholder{color:#eee!important}
+.instagramStoryPicker .igStoryEditorBottom .storyEditorTools{
+ display:flex!important;align-items:center!important;gap:10px!important;margin:0 0 10px!important;
+}
+.instagramStoryPicker .igStoryEditorBottom .storyEditorTools>label{font-size:12px;color:#fff}
+.instagramStoryPicker .igStoryEditorBottom .storyMusicPreview{display:none!important}
+.instagramStoryPicker .igStoryShareRow{
+ display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 58px!important;
+ align-items:center!important;gap:10px!important;
+}
+.instagramStoryPicker .igStoryAudience{
+ min-width:0!important;height:54px!important;display:flex!important;align-items:center!important;
+ justify-content:center!important;gap:8px!important;padding:0 12px!important;
+ border-radius:30px!important;background:#24272c!important;color:#fff!important;
+ font-size:14px!important;white-space:nowrap!important;overflow:hidden!important;
+}
+.instagramStoryPicker .igStoryAudience.selected{outline:2px solid #fff}
+.instagramStoryPicker .igAudienceIcon{
+ display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border-radius:50%;
+ background:#287bd8;color:#fff;font-size:18px;
+}
+.instagramStoryPicker .igAudienceIcon.close{background:#16b96c}
+.instagramStoryPicker .igStoryShareRow .storyPublishButton{
+ width:58px!important;height:58px!important;min-height:58px!important;margin:0!important;
+ padding:0!important;border-radius:50%!important;background:#4058f5!important;
+ color:#fff!important;font-size:28px!important;
+}
+.instagramStoryPicker .igStoryEditorBottom .storyEditorTools label input[type=color]{
+ width:34px!important;height:30px!important;margin:0!important;padding:1px!important;
+}
+@media(max-width:360px){
+ .instagramStoryPicker .igStoryEditRail{right:9px!important;gap:8px!important}
+ .instagramStoryPicker .igStoryEditRail button{width:46px!important;height:46px!important;min-width:46px!important}
+ .instagramStoryPicker .igStoryShareRow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 52px!important;gap:6px!important}
+ .instagramStoryPicker .igStoryAudience{font-size:12px!important;padding:0 7px!important}
+}
