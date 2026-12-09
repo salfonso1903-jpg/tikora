@@ -405,42 +405,25 @@ async function showComments(id){
 }
 async function showLikers(id){const {data,error}=await client.from("likes").select("user_id,profiles(username,avatar_url,is_verified)").eq("post_id",id);if(error){safeErr(error);return}const d=document.createElement("dialog");d.className="likersDialog";d.innerHTML=`<h2>Beğenenler</h2><div>${(data||[]).map(x=>`<p class="likerRow"><span class="commentAvatar">${esc((x.profiles?.username||"?")[0].toUpperCase())}</span><b>@${esc(x.profiles?.username||"kullanici")}</b></p>`).join("")||"<p class='empty'>Henüz beğeni yok.</p>"}</div><button id="closeLikers">Kapat</button>`;document.body.appendChild(d);d.showModal();d.querySelector("#closeLikers").onclick=()=>d.close();d.addEventListener("close",()=>d.remove())}
 async function sharePost(id){
- if(userPrefs.allow_external_share===false){toast("Dış uygulamalara paylaşım ayarını kapattın");return}
  let p=posts.find(x=>String(x.id)===String(id));
- if(!p){const result=await client.from("posts").select("id,user_id,caption,media_url,media_type").eq("id",id).maybeSingle();if(result.error){safeErr(result.error);return}p=result.data}
+ if(!p){
+  const result=await client.from("posts").select("id,user_id,caption,media_url,media_type").eq("id",id).maybeSingle();
+  if(result.error){safeErr(result.error);return}
+  p=result.data;
+ }
  if(!p){toast("Gönderi bulunamadı");return}
- const getShareUrl=()=>{
-  if(p.media_url)return p.media_url;
-  const configured=String(cfg.publicAppUrl||"").trim();
-  if(configured){const base=configured.replace(/\/$/,"");return base+"/?post="+encodeURIComponent(id)}
-  const host=window.location.hostname;
-  if(host&&host!=="localhost"&&host!=="127.0.0.1")return window.location.origin+window.location.pathname+"?post="+encodeURIComponent(id);
-  return "";
- };
- const url=getShareUrl();
- const d=document.createElement("dialog");d.className="shareSheetDialog";
- d.innerHTML=`<div class="shareSheet"><div class="sheetHandle"></div><h2>Paylaş</h2><button type="button" class="shareSheetAction" id="copyPostLink"><span class="shareSheetIcon">↗</span><span><b>Bağlantıyı kopyala</b><small>Gönderi bağlantısını panoya kopyala</small></span></button><button type="button" class="shareSheetAction" id="sharePostExternal"><span class="shareSheetIcon">➤</span><span><b>Şununla paylaş…</b><small>Diğer uygulamalara gönder</small></span></button><button type="button" class="shareSheetCancel" id="closeShareSheet">İptal</button></div>`;
- document.body.appendChild(d);d.showModal();
- const close=()=>d.close();
- d.querySelector("#closeShareSheet").onclick=close;
- d.addEventListener("click",event=>{if(event.target===d)close()});
- d.querySelector("#copyPostLink").onclick=async()=>{
-  if(!url){toast("Bu gönderi için paylaşılabilir bağlantı henüz tanımlı değil");return}
-  try{
-   if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(url);
-   else{const field=document.createElement("textarea");field.value=url;field.style.position="fixed";field.style.opacity="0";document.body.appendChild(field);field.select();const copied=document.execCommand("copy");field.remove();if(!copied)throw new Error("Panoya kopyalanamadı")}
-   close();toast("Bağlantı kopyalandı");
-  }catch(e){toast("Bağlantı kopyalanamadı")}
- };
- d.querySelector("#sharePostExternal").onclick=async()=>{
-  if(!url){toast("Bu gönderi için paylaşılabilir bağlantı henüz tanımlı değil");return}
-  try{
-   if(!navigator.share){toast("Bu cihazda uygulamalarla paylaşım desteklenmiyor");return}
-   await navigator.share({title:"TIKORA gönderisi",text:p.caption||"TIKORA'da bu gönderiye göz at",url});
-   close();
-  }catch(e){if(e.name!=="AbortError")toast("Paylaşım tamamlanamadı")}
- };
- d.addEventListener("close",()=>d.remove());
+ const configured=String(cfg.publicAppUrl||"").trim();
+ const base=configured?configured.replace(/\/$/,""):((window.location.hostname&&window.location.hostname!=="localhost"&&window.location.hostname!=="127.0.0.1")?window.location.origin+window.location.pathname:"");
+ const postUrl=base?base+"?post="+encodeURIComponent(id):(p.media_url||"");
+ if(!postUrl){toast("Bu gönderi için paylaşılabilir bağlantı bulunamadı");return}
+ const data={title:"TIKORA gönderisi",text:(p.caption?String(p.caption)+"\n":"")+"TIKORA'da bu gönderiye göz at",url:postUrl,dialogTitle:"Gönderiyi paylaş"};
+ try{
+  if(typeof Share!=="undefined"&&Share?.share){await Share.share(data);return}
+  if(navigator.share){await navigator.share({title:data.title,text:data.text,url:data.url});return}
+  toast("Bu cihazda yerel paylaşım menüsü desteklenmiyor");
+ }catch(error){
+  if(error?.name!=="AbortError"&&!/cancel/i.test(String(error?.message||"")))toast("Paylaşım menüsü açılamadı: "+(error?.message||"Tekrar dene"));
+ }
 }
 
 // TIKORA media editor: image adjustments are rendered into the uploaded image.
