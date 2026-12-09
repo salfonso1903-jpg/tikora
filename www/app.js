@@ -1044,9 +1044,25 @@ async function loadStories(force=false){
   if(error){$("storyList").innerHTML="";console.warn("Hikâyeler yüklenemedi",error.message);return}
   const ids=[...new Set((data||[]).map(x=>x.user_id).filter(Boolean))];let people=[];
   if(ids.length){const p=await client.from("profiles").select("id,username,avatar_url").in("id",ids);if(p.error){safeErr(p.error);return}people=p.data||[]}
-  const names=Object.fromEntries(people.map(p=>[p.id,p.username]));
-  $("storyList").innerHTML=(data||[]).map(item=>'<button type="button" class="storyItem" data-story="'+item.id+'">'+(item.media_type==="video"?"▶":item.media_type==="text"?"Aa":"●")+' @'+esc(names[item.user_id]||"kullanıcı")+'</button>').join("");
-  document.querySelectorAll("[data-story]").forEach(b=>b.onclick=()=>viewStory(b.dataset.story));
+  const peopleById=Object.fromEntries(people.map(p=>[p.id,p]));
+  const own=peopleById[user?.id];
+  const ownStory=(data||[]).some(item=>item.user_id===user?.id);
+  const ownTile=$("storyAdd");
+  if(ownTile){
+   const avatar=own?.avatar_url||profile?.avatar_url||"";
+   const circle=ownTile.querySelector(".ownStoryAvatar");
+   if(circle){circle.innerHTML=avatar?'<img src="'+esc(avatar)+'" alt="Profil fotoğrafın">':'<span class="ownStoryInitial">'+esc((own?.username||profile?.username||user?.email||"T").slice(0,1).toUpperCase())+'</span>';}
+   ownTile.classList.toggle("hasOwnStory",ownStory);
+   ownTile.setAttribute("aria-label",ownStory?"Hikâyeni görüntüle veya yeni hikâye ekle":"Hikâye ekle");
+  }
+  const latestByUser=new Map();
+  (data||[]).forEach(item=>{if(item.user_id!==user?.id&&!latestByUser.has(item.user_id))latestByUser.set(item.user_id,item)});
+  $("storyList").innerHTML=[...latestByUser.entries()].map(([uid,item])=>{
+   const person=peopleById[uid]||{},name=person.username||"kullanıcı";
+   const avatar=person.avatar_url?'<img src="'+esc(person.avatar_url)+'" alt="">':'<span class="storyAvatarFallback">'+esc(name.slice(0,1).toUpperCase())+'</span>';
+   return '<button type="button" class="storyItem" data-story="'+esc(item.id)+'"><span class="storyAvatarRing">'+avatar+'</span><span class="storyItemName">'+esc(name)+'</span></button>';
+  }).join("");
+  document.querySelectorAll("#storyList [data-story]").forEach(b=>b.onclick=()=>viewStory(b.dataset.story));
   $("storyList").dataset.loaded="1";loadState.storiesLoadedAt=Date.now();
  })().finally(()=>loadState.storiesPromise=null);
  return loadState.storiesPromise;
