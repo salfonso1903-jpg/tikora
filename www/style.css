@@ -2185,10 +2185,9 @@ body.screen-profile header #profileTopIdentity svg{stroke:#f5f5f7!important}
 
 
 /* Profile avatar tap-to-zoom viewer */
-.profileAvatarViewer{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;margin:0!important;padding:24px!important;border:0!important;background:#000e!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;z-index:99999!important}
-.profileAvatarViewer[open]{display:flex!important}
-.profileAvatarViewer::backdrop{background:#000e!important}
-.profileAvatarViewer img{display:block!important;max-width:min(92vw,600px)!important;max-height:82dvh!important;width:auto!important;height:auto!important;object-fit:contain!important;border-radius:8px!important}
-.profileAvatarViewerClose{position:absolute!important;top:max(18px,env(safe-area-inset-top))!important;right:18px!important;width:44px!important;height:44px!important;border:0!important;border-radius:50%!important;background:#ffffff22!important;color:#fff!important;font-size:32px!important;line-height:1!important}
+.profileAvatarViewer{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;margin:0!important;padding:24px!important;border:0!important;background:rgba(0,0,0,.92)!important;display:flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;z-index:2147483647!important;overscroll-behavior:contain!important;touch-action:manipulation!important}
+.profileAvatarViewer img{display:block!important;max-width:92vw!important;max-height:82vh!important;max-height:82dvh!important;width:auto!important;height:auto!important;object-fit:contain!important;border-radius:8px!important;pointer-events:auto!important;user-select:none!important;-webkit-user-drag:none!important}
+.profileAvatarViewerClose{position:absolute!important;top:max(18px,env(safe-area-inset-top))!important;right:18px!important;width:44px!important;height:44px!important;border:0!important;border-radius:50%!important;background:#ffffff22!important;color:#fff!important;font-size:32px!important;line-height:1!important;z-index:1!important;pointer-events:auto!important}
+body.tikora-avatar-viewer-open{overflow:hidden!important;touch-action:none!important}
 
 /* Build trigger: include the final avatar event binding fix in this release. */
