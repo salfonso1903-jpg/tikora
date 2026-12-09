@@ -1131,7 +1131,7 @@ async function addStory(){
  let mediaPreviewUrl=null,musicPreviewUrl=null,selectedCatalogTrack=null,currentMusicTab="turkish",selectedTemplateStyle="sunset",storyTextX=50,storyTextY=50;let storyCameraStream=null,storyCameraFacing="environment";
   let catalogPreviewAudio=null,catalogPreviewRow=null;
  const savedTracks=()=>{try{return JSON.parse(sessionStorage.getItem("tikoraSavedStoryTracks")||"[]")}catch(_){return[]}};
- const showEditor=()=>{gallery.hidden=true;d.querySelector(".igGalleryHead").hidden=true;d.querySelector(".igGalleryNotice").hidden=true;d.querySelector("#igStoryExtras").hidden=true;editor.hidden=false;renderPreview()};
+ const showEditor=()=>{d.classList.add("isEditingStory");gallery.hidden=true;d.querySelector(".igGalleryHead").hidden=true;d.querySelector(".igGalleryNotice").hidden=true;d.querySelector("#igStoryExtras").hidden=true;editor.hidden=false;editor.style.setProperty("display","flex","important");renderPreview()};
  const renderMusicPreview=()=>{musicPreview.innerHTML="";if(selectedCatalogTrack){const p=document.createElement("p");p.textContent="♪ "+selectedCatalogTrack.title+" — "+selectedCatalogTrack.artist;const audio=document.createElement("audio");audio.controls=true;audio.preload="none";audio.src=selectedCatalogTrack.url;musicPreview.append(p,audio)}else if(musicInput.files?.[0]){const p=document.createElement("p");p.textContent="♪ "+musicInput.files[0].name;musicPreview.append(p)}};
  const showMusicSheet=()=>{musicSheet.hidden=false;musicSheet.classList.add("isOpen");musicSearch.focus();if(currentMusicTab==="turkish"&&!musicResults.dataset.loaded)loadTurkishMusic()};
  const hideMusicSheet=()=>{musicSheet.hidden=true;musicSheet.classList.remove("isOpen")};
@@ -1145,7 +1145,7 @@ async function addStory(){
  d.querySelector("#openStoryGallery").onclick=()=>mediaInput.click();d.querySelector("#pickMoreMedia").onclick=()=>mediaInput.click();
  startStoryCamera();
  mediaInput.onchange=()=>useSelectedFile(mediaInput.files?.[0]);cameraInput.onchange=()=>useSelectedFile(cameraInput.files?.[0]);
- d.querySelector("#backToGallery").onclick=()=>{editor.hidden=true;gallery.hidden=false;d.querySelector(".igGalleryHead").hidden=false;d.querySelector(".igGalleryNotice").hidden=false;d.querySelector("#igStoryExtras").hidden=false};
+ d.querySelector("#backToGallery").onclick=()=>{d.classList.remove("isEditingStory");editor.hidden=true;editor.style.removeProperty("display");gallery.hidden=false;d.querySelector(".igGalleryHead").hidden=false;d.querySelector(".igGalleryNotice").hidden=false;d.querySelector("#igStoryExtras").hidden=false};
  d.querySelector("#openStoryMusic").onclick=showMusicSheet;d.querySelector("#changeStoryMusic").onclick=showMusicSheet;d.querySelector("#closeMusicSheet").onclick=hideMusicSheet;
  const templateSheet=d.querySelector("#igTemplateSheet"),templateText=d.querySelector("#templateText"),collageInput=d.querySelector("#storyCollageInput");
  // The Live action is delegated at document level so it remains active even
