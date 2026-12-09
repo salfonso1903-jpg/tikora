@@ -329,7 +329,7 @@ async function loadFeed(force=false){
   posts=(data||[]).filter(p=>{
    const uid=String(p.user_id);
    if(userPrefs.archive_ids.includes(String(p.id))||userPrefs.muted_ids.includes(uid)||blockedIds.has(uid))return false;
-   if(mode==="following")return followedIds?.has(uid);
+   if(mode==="following")return followedIds?.has(uid)||uid===String(user.id);
    if(mode==="favorites")return favoriteIds.has(uid);
    return !followedIds||followedIds.has(uid)||uid===String(user.id);
   });
