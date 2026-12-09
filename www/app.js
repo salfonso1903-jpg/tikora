@@ -56,7 +56,7 @@ window.addEventListener("unhandledrejection",event=>{
  const authMessage=$("authMsg");
  if(authMessage && !$("auth")?.hidden) authMessage.textContent="Giriş ekranı hatası: "+(reason?.message||String(reason||"Bilinmeyen hata"));
 });
-let user=null,profile=null,activePeer=null,posts=[];
+let user=null,profile=null,activePeer=null,activeReply=null,posts=[];
 let userPrefs={archive_ids:[],favorite_ids:[],muted_ids:[],restricted_ids:[],close_friend_ids:[],hide_like_counts:false,notifications_enabled:true,live_notifications_enabled:true,reduce_motion:false,large_text:false,high_contrast:false,data_saver:false,auto_save_media:false,quiet_notifications:false,story_replies:true,allow_tags:'everyone',allow_mentions:'everyone',comment_filter:false,hidden_words:'',language:'tr',daily_limit_minutes:0};
 const loadState={feedPromise:null,videoPromise:null,inboxPromise:null,storiesPromise:null,feedLoadedAt:0,feedCacheKey:"",videoLoadedAt:0,inboxLoadedAt:0,storiesLoadedAt:0,profileLoadedAt:0,profileCacheUserId:"",settingsLoadedAt:0,settingsCacheUserId:""};
 window.tikoraFeedMode=window.tikoraFeedMode||"forYou";
@@ -1016,20 +1016,21 @@ async function openChat(id){
  box.innerHTML="<p class='empty'>Sohbet yükleniyor…</p>";
  try{
   // Fetch peer, message history and visibility metadata concurrently.
-  const [profileResult,messagesResult,hiddenResult,clearResult]=await Promise.all([
+  const [profileResult,messagesResult,hiddenResult,clearResult,scheduledResult]=await Promise.all([
    client.from("profiles").select("username,avatar_url,is_verified").eq("id",id).maybeSingle(),
-   client.from("messages").select("id,sender_id,receiver_id,body,created_at").or(`and(sender_id.eq.${requestUserId},receiver_id.eq.${id}),and(sender_id.eq.${id},receiver_id.eq.${requestUserId})`).order("created_at",{ascending:true}).limit(100),
+   client.from("messages").select("id,sender_id,receiver_id,body,created_at,reply_to,reply:messages!messages_reply_to_fkey(id,body,sender_id)").or(`and(sender_id.eq.${requestUserId},receiver_id.eq.${id}),and(sender_id.eq.${id},receiver_id.eq.${requestUserId})`).order("created_at",{ascending:true}).limit(100),
    client.from("message_hidden_for_user").select("message_id").eq("user_id",requestUserId),
-   client.from("conversation_clears").select("cleared_at").eq("user_id",requestUserId).eq("peer_id",id).maybeSingle()
+   client.from("conversation_clears").select("cleared_at").eq("user_id",requestUserId).eq("peer_id",id).maybeSingle(),
+   client.from("scheduled_messages").select("id,body,send_at").eq("sender_id",requestUserId).eq("receiver_id",id).eq("status","scheduled").order("send_at",{ascending:true})
   ]);
   if(activePeer!==id||user?.id!==requestUserId)return;
   if(profileResult.error){box.innerHTML=`<p class='empty'>Kullanıcı bilgisi alınamadı: ${esc(profileResult.error.message)}</p>`;return}
   if(messagesResult.error){box.innerHTML=`<p class='empty'>Sohbet açılamadı: ${esc(messagesResult.error.message)}</p>`;return}
-  if(hiddenResult.error||clearResult.error){box.innerHTML="<p class='empty'>Sohbet bilgileri alınamadı.</p>";return}
+  if(hiddenResult.error||clearResult.error||scheduledResult.error){box.innerHTML="<p class='empty'>Sohbet bilgileri alınamadı.</p>";return}
   const p=profileResult.data,rawMessages=messagesResult.data,hiddenIds=new Set((hiddenResult.data||[]).map(x=>x.message_id)),clearedAt=clearResult.data?.cleared_at;
   const data=(rawMessages||[]).filter(m=>!hiddenIds.has(m.id)&&(!clearedAt||new Date(m.created_at)>new Date(clearedAt)));
   const av=p?.avatar_url?`<img class="dmAvatar" loading="lazy" decoding="async" src="${esc(p.avatar_url)}">`:`<span class="dmAvatar dmInitial">${esc((p?.username||"?")[0].toUpperCase())}</span>`;
-  const history=data.map(renderChatMessage).join("");
+  const history=[...data.map(renderChatMessage),...(scheduledResult.data||[]).map(renderScheduledChatMessage)].join("");activeReply=null;
   box.innerHTML=`<div class="chatHead dmChatHead"><button id="backInbox" type="button">‹</button>${av}<div><b>@${esc(p?.username||"kullanici")} ${verifiedBadge(p?.is_verified)}${founderBadge(id)}</b><small>TIKORA mesajları</small><button id="clearChatForMe" type="button" class="dmClearChat">Sohbeti temizle</button></div></div><div id="chatHistory" class="dmChatHistory">${history||"<p class='empty'>Henüz mesaj yok. Merhaba de!</p>"}</div><div class="chatComposer dmComposer"><button id="attachChat" type="button" aria-label="Fotoğraf veya video ekle">＋</button><input id="chatFile" type="file" accept="image/*,video/*" hidden><button id="recordVoice" type="button" aria-label="Sesli mesaj kaydet">🎙</button><textarea id="chatText" placeholder="Mesaj..." rows="1"></textarea><button id="sendChat" type="button" aria-label="Gönder">➤</button></div>`;
   $("backInbox").onclick=()=>{activePeer=null;box.innerHTML="";loadInbox(true)};
   $("clearChatForMe").onclick=clearChatForMe;$("sendChat").onclick=sendChat;
