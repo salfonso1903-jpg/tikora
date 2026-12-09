@@ -255,6 +255,8 @@ function renderTopIdentity(username,isPrivate=false){
  let identity=$("profileTopIdentity");
  if(!identity){identity=document.createElement("div");identity.id="profileTopIdentity";identity.className="profileTopIdentity";add.insertAdjacentElement("afterend",identity);}
  identity.innerHTML=(isPrivate?'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>':"")+'<b>'+esc(username||"kullanici")+'</b><span class="profileTopChevron">⌄</span><i></i>';
+ identity.style.setProperty("color","#f5f5f7","important");identity.style.setProperty("opacity","1","important");identity.style.setProperty("visibility","visible","important");identity.style.setProperty("z-index","30","important");
+ identity.querySelector("b")?.style.setProperty("color","#f5f5f7","important");identity.querySelector(".profileTopChevron")?.style.setProperty("color","#f5f5f7","important");identity.querySelector("svg")?.style.setProperty("stroke","#f5f5f7","important");
  identity.setAttribute("role","button");identity.setAttribute("tabindex","0");identity.setAttribute("aria-label","Akış seçenekleri");identity.setAttribute("aria-haspopup","true");identity.setAttribute("aria-expanded","false");
 }
 async function afterAuth(){
@@ -525,6 +527,17 @@ async function loadSettings(force=false){
   loadState.settingsCacheUserId=user.id;loadState.settingsLoadedAt=Date.now();
  }catch(error){console.warn("Ayarlar yüklenirken beklenmeyen hata; ayarlar menüsü açık bırakıldı:",error)}
 }
+
+function openProfileAvatarViewer(url,username){
+ if(!url)return;
+ const dialog=document.createElement("dialog");dialog.className="profileAvatarViewer";
+ const close=document.createElement("button");close.type="button";close.className="profileAvatarViewerClose";close.setAttribute("aria-label","Kapat");close.textContent="×";
+ const image=document.createElement("img");image.src=url;image.alt=(username||"Kullanıcı")+" profil fotoğrafı";
+ dialog.append(close,image);document.body.appendChild(dialog);
+ close.onclick=()=>dialog.close();dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close()});
+ dialog.addEventListener("close",()=>dialog.remove(),{once:true});
+ if(typeof dialog.showModal==="function")dialog.showModal();else{dialog.setAttribute("open","");dialog.style.display="flex"}
+}
 async function loadProfile(){
  if(!user?.id){toast("Profil için oturum bilgisi bulunamadı.");return}
  if($("myProfile")?.dataset.loaded==="1"&&loadState.profileCacheUserId===user.id&&Date.now()-loadState.profileLoadedAt<90000)return;
@@ -546,6 +559,7 @@ async function loadProfile(){
  const visibleOwnRows=ownRows.filter(p=>p&&resolveProfileMediaUrl(p)&&!archiveIds.includes(String(p.id)));
  const avatarUrl=data.avatar_url||visibleOwnRows[0]?.media_url||null;
  renderTopIdentity(username,!!data.is_private);
+ if(avatarUrl){const avatarImage=$("myProfile").querySelector(".profileAvatar");if(avatarImage){avatarImage.style.cursor="zoom-in";avatarImage.setAttribute("role","button");avatarImage.setAttribute("tabindex","0");avatarImage.setAttribute("aria-label","Profil fotoğrafını büyüt");const openAvatar=()=>openProfileAvatarViewer(avatarUrl,username);avatarImage.addEventListener("click",openAvatar);avatarImage.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openAvatar()}})}}
  const avatar=avatarUrl?'<img class="profileAvatar" src="'+esc(avatarUrl)+'" alt="Profil fotoğrafı">':'<div class="profileAvatar profileAvatarFallback">'+esc(username.charAt(0).toUpperCase())+'</div>';
  $("myProfile").innerHTML='<div class="instagramProfile"><div class="profileSummary"><div class="profileAvatarWrap">'+avatar+'</div><div class="profileStats"><button id="profilePostsStat" class="profileStatButton"><b>'+visibleOwnRows.length+'</b><span>gönderi</span></button><button id="profileFollowersStat" class="profileStatButton"><b>'+0+'</b><span>takipçi</span></button><button id="profileFollowingStat" class="profileStatButton"><b>'+0+'</b><span>takip</span></button></div></div><div class="profileBio"><b>'+esc(data.display_name||username)+'</b>'+verifiedBadge(data.is_verified)+founderBadge(user.id)+(data.bio?'<p>'+esc(data.bio).replace(/\n/g,"<br>")+'</p>':"")+'</div><div class="profileHandlePills"><span>@ '+esc(username)+'</span></div><div class="profileActionButtons"><button id="editProfile">Profili düzenle</button><button id="shareProfile">Profili paylaş</button><button id="suggestPeople">♙+</button></div><button id="profileInsights" class="profileInsightsButton" type="button">▥ İstatistikler</button><div class="profileTabs"><button data-profile-tab="grid">▦</button><button data-profile-tab="reels">▷</button><button data-profile-tab="reposts">↻</button><button data-profile-tab="tagged">♙</button></div></div>';
  const profileGrid=document.createElement("div");
