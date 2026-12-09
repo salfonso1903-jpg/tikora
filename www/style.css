@@ -2823,3 +2823,18 @@ dialog.storyComposerDialog.instagramStoryPicker .tikoraMediaEditor.isStoryEffect
  pointer-events:auto!important;position:relative!important;z-index:1!important;
  touch-action:manipulation!important;cursor:pointer!important;
 }
+
+
+/* TIKORA story effects tray: detached from the clipped preview canvas for reliable Android touch scrolling. */
+dialog.storyComposerDialog.instagramStoryPicker > .tikoraStoryEffectsHost{position:absolute!important;left:10px!important;right:68px!important;bottom:calc(150px + env(safe-area-inset-bottom))!important;z-index:2147483646!important;display:block!important;max-width:none!important;max-height:25dvh!important;margin:0!important;padding:10px!important;overflow:hidden!important;border:1px solid #ffffff24!important;border-radius:18px!important;background:#17191ff5!important;box-shadow:0 8px 28px #000b!important;pointer-events:auto!important}
+dialog.storyComposerDialog.instagramStoryPicker > .tikoraStoryEffectsHost[hidden]{display:none!important}
+dialog.storyComposerDialog.instagramStoryPicker > .tikoraStoryEffectsHost .tikoraMediaEditor{display:block!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;overflow:visible!important}
+dialog.storyComposerDialog.instagramStoryPicker > .tikoraStoryEffectsHost .tikoraEditorHeading,
+dialog.storyComposerDialog.instagramStoryPicker > .tikoraStoryEffectsHost .tikoraAdjustGrid,
+dialog.storyComposerDialog.instagramStoryPicker > .tikoraStoryEffectsHost .tikoraMediaEditor small{display:none!important}
+dialog.storyComposerDialog.instagramStoryPicker > .tikoraStoryEffectsHost .tikoraFilterRow{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;gap:10px!important;width:100%!important;max-width:100%!important;overflow-x:auto!important;overflow-y:hidden!important;overscroll-behavior-x:contain!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-x!important;scrollbar-width:none!important;padding:2px 2px 8px!important;pointer-events:auto!important}
+dialog.storyComposerDialog.instagramStoryPicker > .tikoraStoryEffectsHost .tikoraFilterRow::-webkit-scrollbar{display:none!important}
+dialog.storyComposerDialog.instagramStoryPicker > .tikoraStoryEffectsHost .tikoraFilterRow button{flex:0 0 68px!important;width:68px!important;min-width:68px!important;min-height:76px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:5px!important;padding:5px!important;border:1px solid #ffffff35!important;border-radius:13px!important;background:#292d35!important;color:#fff!important;touch-action:pan-x!important;pointer-events:auto!important}
+dialog.storyComposerDialog.instagramStoryPicker > .tikoraStoryEffectsHost .tikoraFilterRow button.active{border:2px solid #fff!important;background:#4657dc!important}
+.tikoraFilterThumb{display:block!important;width:48px!important;height:42px!important;flex:0 0 42px!important;border-radius:8px!important;background:linear-gradient(135deg,#8b5cf6,#f472b6 48%,#fbbf24)!important;background-size:cover!important;background-position:center!important;box-shadow:inset 0 0 0 1px #ffffff33!important}
+.tikoraFilterLabel{display:block!important;font-size:10px!important;line-height:1.2!important;white-space:nowrap!important}
