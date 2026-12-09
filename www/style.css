@@ -2191,3 +2191,75 @@ body.screen-profile header #profileTopIdentity svg{stroke:#f5f5f7!important}
 body.tikora-avatar-viewer-open{overflow:hidden!important;touch-action:none!important}
 
 /* Build trigger: include the final avatar event binding fix in this release. */
+
+
+/* Instagram-like story canvas: portrait media and draggable text placement. */
+.storyPreview{
+ width:min(100%,390px)!important;
+ aspect-ratio:9/16!important;
+ min-height:0!important;
+ height:min(62dvh,690px)!important;
+ max-height:62dvh!important;
+ margin:10px auto 14px!important;
+ touch-action:pan-y;
+ background:#050505!important;
+}
+.storyPreview>img,.storyPreview>video{
+ width:100%!important;height:100%!important;max-height:none!important;
+ object-fit:cover!important;
+}
+.storyPreviewOverlay{
+ position:absolute!important;
+ left:50%;top:50%;
+ right:auto!important;
+ max-width:88%;
+ width:max-content;
+ padding:5px 9px;
+ transform:translate(-50%,-50%);
+ text-align:center;
+ white-space:pre-wrap;
+ overflow-wrap:anywhere;
+ touch-action:none;
+ user-select:none;
+ -webkit-user-select:none;
+ cursor:move;
+ z-index:2;
+}
+.storyViewerDialog{
+ width:100vw!important;max-width:none!important;
+ height:100dvh!important;max-height:100dvh!important;
+ margin:0!important;padding:0!important;
+ border:0!important;border-radius:0!important;
+ background:#050505!important;color:#fff!important;
+ overflow-y:auto!important;
+}
+.storyViewerHead{
+ position:absolute!important;top:env(safe-area-inset-top,0px);left:0;right:0;
+ z-index:5;background:linear-gradient(#0009,transparent)!important;
+ border:0!important;padding:14px 16px!important;
+}
+.storyViewerStage{
+ width:100%!important;
+ height: min(78dvh,850px)!important;
+ min-height:0!important;max-height:none!important;
+ aspect-ratio:9/16!important;
+ margin:0 auto!important;
+ background:#050505!important;
+}
+.storyViewerStage>img,.storyViewerStage>video{
+ width:100%!important;height:100%!important;max-height:none!important;
+ object-fit:contain!important;
+}
+.storyViewerOverlay{
+ position:absolute!important;
+ right:auto!important;
+ transform:translate(-50%,-50%)!important;
+ max-width:88%;width:max-content;
+ white-space:pre-wrap;overflow-wrap:anywhere;
+ text-align:center;pointer-events:none;z-index:3;
+}
+.storyViewerAudio{display:none!important}
+.storyViewerMusic{display:none!important}
+@media(min-width:600px){
+ .storyViewerDialog{width:min(100vw,480px)!important;height:min(100dvh,900px)!important;margin:auto!important;border-radius:18px!important}
+}
