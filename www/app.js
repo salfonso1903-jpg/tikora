@@ -1110,6 +1110,11 @@ function handleTikoraStoryLiveTap(event){
 
 
 async function addStory(){
+ // Keep the story composer singleton: rapid taps must never stack duplicate dialogs,
+ // which would duplicate the caption field and the right-side editing toolbar.
+ const activeStoryComposer=document.querySelector("dialog.storyComposerDialog[open]");
+ if(activeStoryComposer){activeStoryComposer.focus();return}
+ document.querySelectorAll("dialog.storyComposerDialog:not([open])").forEach(stale=>stale.remove());
  // Warm up the live video SDK while the user is still choosing a story action.
  preloadTikoraJitsi().catch(error=>console.warn("Canlı yayın servisi arka planda hazırlanamadı:",error));
  const d=document.createElement("dialog");d.className="storyComposerDialog instagramStoryPicker";
