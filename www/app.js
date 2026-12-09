@@ -512,22 +512,46 @@ async function loadSettings(force=false){
 }
 
 function openProfileAvatarViewer(url,username){
- if(!url)return;
- const dialog=document.createElement("dialog");dialog.className="profileAvatarViewer";
- const close=document.createElement("button");close.type="button";close.className="profileAvatarViewerClose";close.setAttribute("aria-label","Kapat");close.textContent="×";
- const image=document.createElement("img");image.src=url;image.alt=(username||"Kullanıcı")+" profil fotoğrafı";
- dialog.append(close,image);document.body.appendChild(dialog);
- const dismiss=event=>{event?.preventDefault?.();event?.stopPropagation?.();if(dialog.open)dialog.close();else dialog.remove()};
+ if(!url||document.querySelector(".profileAvatarViewer"))return;
+ const overlay=document.createElement("div");
+ overlay.className="profileAvatarViewer";
+ overlay.setAttribute("role","dialog");
+ overlay.setAttribute("aria-modal","true");
+ overlay.setAttribute("aria-label",(username||"Kullanıcı")+" profil fotoğrafı");
+ const close=document.createElement("button");
+ close.type="button";close.className="profileAvatarViewerClose";
+ close.setAttribute("aria-label","Kapat");close.textContent="×";
+ const image=document.createElement("img");
+ image.src=url;image.alt=(username||"Kullanıcı")+" profil fotoğrafı";
+ overlay.append(close,image);
+ const stop=event=>{
+  event.preventDefault();
+  event.stopPropagation();
+  if(event.stopImmediatePropagation)event.stopImmediatePropagation();
+ };
+ const dismiss=event=>{
+  if(event)stop(event);
+  if(!overlay.isConnected)return;
+  overlay.remove();
+  document.body.classList.remove("tikora-avatar-viewer-open");
+  document.querySelector("#myProfile .profileAvatar")?.focus?.();
+ };
+ // Capture all interaction inside the overlay so app-level navigation never receives it.
+ ["pointerdown","pointerup","touchstart","touchend","click"].forEach(type=>{
+  overlay.addEventListener(type,event=>{
+   if(type==="click"&&event.target===overlay){dismiss(event);return}
+   stop(event);
+  },true);
+ });
  close.addEventListener("click",dismiss);
- image.addEventListener("click",event=>{event.preventDefault();event.stopPropagation()});
- // Backdrop taps must close only the viewer, never reach app navigation handlers.
- dialog.addEventListener("click",event=>{
-  event.preventDefault();event.stopPropagation();
-  if(event.target===dialog)dismiss(event);
+ image.addEventListener("click",stop);
+ overlay.addEventListener("keydown",event=>{
+  if(event.key==="Escape"){dismiss(event);return}
+  if(event.key==="Tab"){event.preventDefault();close.focus()}
  },true);
- dialog.addEventListener("cancel",event=>{event.preventDefault();dismiss(event)});
- dialog.addEventListener("close",()=>{dialog.remove();document.querySelector("#myProfile .profileAvatar")?.focus?.()},{once:true});
- if(typeof dialog.showModal==="function")dialog.showModal();else{dialog.setAttribute("open","");dialog.style.display="flex"}
+ document.body.appendChild(overlay);
+ document.body.classList.add("tikora-avatar-viewer-open");
+ close.focus({preventScroll:true});
 }
 async function loadProfile(){
  if(!user?.id){toast("Profil için oturum bilgisi bulunamadı.");return}
