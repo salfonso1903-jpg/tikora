@@ -2803,3 +2803,23 @@ dialog.storyComposerDialog.instagramStoryPicker .tikoraMediaEditor.isStoryEffect
  border-radius:14px!important;background:#30343d!important;color:#fff!important;
  border:1px solid #ffffff44!important;pointer-events:auto!important;
 }
+
+
+/* Make the Instagram-style story filter tray independently tappable. */
+dialog.storyComposerDialog.instagramStoryPicker .igStoryCanvasWrap{pointer-events:none!important}
+dialog.storyComposerDialog.instagramStoryPicker .igStoryCanvasWrap>div:not(#storyPreview){pointer-events:auto!important}
+dialog.storyComposerDialog.instagramStoryPicker .tikoraMediaEditor.isStoryEffectsOpen{
+ display:block!important;visibility:visible!important;pointer-events:auto!important;
+ position:fixed!important;left:12px!important;right:70px!important;
+ bottom:calc(142px + env(safe-area-inset-bottom))!important;top:auto!important;
+ z-index:2147483647!important;max-height:34dvh!important;overflow:visible!important;
+}
+dialog.storyComposerDialog.instagramStoryPicker .tikoraMediaEditor.isStoryEffectsOpen .tikoraFilterRow{
+ display:flex!important;visibility:visible!important;pointer-events:auto!important;
+ overflow-x:auto!important;overflow-y:hidden!important;touch-action:pan-x!important;
+ -webkit-overflow-scrolling:touch!important;overscroll-behavior-x:contain!important;
+}
+dialog.storyComposerDialog.instagramStoryPicker .tikoraMediaEditor.isStoryEffectsOpen [data-filter]{
+ pointer-events:auto!important;position:relative!important;z-index:1!important;
+ touch-action:manipulation!important;cursor:pointer!important;
+}
