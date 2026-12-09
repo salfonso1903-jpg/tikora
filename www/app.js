@@ -1018,7 +1018,7 @@ async function openChat(id){
   // Fetch peer, message history and visibility metadata concurrently.
   const [profileResult,messagesResult,hiddenResult,clearResult,scheduledResult]=await Promise.all([
    client.from("profiles").select("username,avatar_url,is_verified").eq("id",id).maybeSingle(),
-   client.from("messages").select("id,sender_id,receiver_id,body,created_at,reply_to,reply:messages!messages_reply_to_fkey(id,body,sender_id)").or(`and(sender_id.eq.${requestUserId},receiver_id.eq.${id}),and(sender_id.eq.${id},receiver_id.eq.${requestUserId})`).order("created_at",{ascending:true}).limit(100),
+   client.from("messages").select("id,sender_id,receiver_id,body,created_at,reply_to").or(`and(sender_id.eq.${requestUserId},receiver_id.eq.${id}),and(sender_id.eq.${id},receiver_id.eq.${requestUserId})`).order("created_at",{ascending:true}).limit(100),
    client.from("message_hidden_for_user").select("message_id").eq("user_id",requestUserId),
    client.from("conversation_clears").select("cleared_at").eq("user_id",requestUserId).eq("peer_id",id).maybeSingle(),
    client.from("scheduled_messages").select("id,body,send_at").eq("sender_id",requestUserId).eq("receiver_id",id).eq("status","scheduled").order("send_at",{ascending:true})
@@ -1027,8 +1027,19 @@ async function openChat(id){
   if(profileResult.error){box.innerHTML=`<p class='empty'>Kullanıcı bilgisi alınamadı: ${esc(profileResult.error.message)}</p>`;return}
   if(messagesResult.error){box.innerHTML=`<p class='empty'>Sohbet açılamadı: ${esc(messagesResult.error.message)}</p>`;return}
   if(hiddenResult.error||clearResult.error||scheduledResult.error){box.innerHTML="<p class='empty'>Sohbet bilgileri alınamadı.</p>";return}
-  const p=profileResult.data,rawMessages=messagesResult.data,hiddenIds=new Set((hiddenResult.data||[]).map(x=>x.message_id)),clearedAt=clearResult.data?.cleared_at;
-  const data=(rawMessages||[]).filter(m=>!hiddenIds.has(m.id)&&(!clearedAt||new Date(m.created_at)>new Date(clearedAt)));
+  const rawMessages=messagesResult.data||[];
+  // Avoid a PostgREST self-relationship embed (messages -> messages), which
+  // can fail when the schema cache has not resolved the self-FK relationship.
+  // Fetch quoted messages separately and attach them locally instead.
+  const replyIds=[...new Set(rawMessages.map(m=>m.reply_to).filter(Boolean))];
+  let replyMap=new Map();
+  if(replyIds.length){
+   const repliesResult=await client.from("messages").select("id,body,sender_id").in("id",replyIds);
+   if(repliesResult.error)console.warn("Yanıtlanan mesaj önizlemeleri alınamadı:",repliesResult.error.message);
+   else replyMap=new Map((repliesResult.data||[]).map(m=>[String(m.id),m]));
+  }
+  const p=profileResult.data,hiddenIds=new Set((hiddenResult.data||[]).map(x=>x.message_id)),clearedAt=clearResult.data?.cleared_at;
+  const data=rawMessages.map(m=>({...m,reply:replyMap.get(String(m.reply_to))||null})).filter(m=>!hiddenIds.has(m.id)&&(!clearedAt||new Date(m.created_at)>new Date(clearedAt)));
   const av=p?.avatar_url?`<img class="dmAvatar" loading="lazy" decoding="async" src="${esc(p.avatar_url)}">`:`<span class="dmAvatar dmInitial">${esc((p?.username||"?")[0].toUpperCase())}</span>`;
   const history=[...data.map(renderChatMessage),...(scheduledResult.data||[]).map(renderScheduledChatMessage)].join("");activeReply=null;
   box.innerHTML=`<div class="chatHead dmChatHead"><button id="backInbox" type="button">‹</button>${av}<div><b>@${esc(p?.username||"kullanici")} ${verifiedBadge(p?.is_verified)}${founderBadge(id)}</b><small>TIKORA mesajları</small><button id="clearChatForMe" type="button" class="dmClearChat">Sohbeti temizle</button></div></div><div id="chatHistory" class="dmChatHistory">${history||"<p class='empty'>Henüz mesaj yok. Merhaba de!</p>"}</div><div id="chatReplyPreview" class="dmReplyPreview" hidden></div><div id="scheduleChatPanel" class="dmSchedulePanel" hidden><b>Zaman ayarlı mesaj</b><input id="scheduleChatAt" type="datetime-local"><div><button id="cancelScheduleChat" type="button">Vazgeç</button><button id="confirmScheduleChat" type="button">Planla</button></div></div><div class="chatComposer dmComposer"><button id="scheduleChat" type="button" aria-label="Zaman ayarlı mesaj">◷</button><button id="attachChat" type="button" aria-label="Fotoğraf veya video ekle">＋</button><input id="chatFile" type="file" accept="image/*,video/*" hidden><button id="recordVoice" type="button" aria-label="Sesli mesaj kaydet">🎙</button><textarea id="chatText" placeholder="Mesaj..." rows="1"></textarea><button id="sendChat" type="button" aria-label="Gönder">➤</button></div>`;
