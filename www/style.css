@@ -2936,3 +2936,37 @@ dialog.storyComposerDialog.instagramStoryPicker.isEditingStory .storyPreview{
 .dmScheduledRow{opacity:.9;border:1px dashed #38bdf888}
 #scheduleChat{font-size:22px;min-width:38px;color:#7dd3fc}
 .dmMessageActions [data-reply-message]{color:#7dd3fc}
+
+
+/* Mobile-safe Explore search result cards: prevent usernames and action
+   buttons from being clipped horizontally on narrow screens. */
+.userResult{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:10px;
+ width:calc(100% - 32px);
+ max-width:100%;
+ min-width:0;
+ margin:10px 16px;
+ padding:14px;
+ align-items:stretch;
+}
+.userResult b,.userResult span{
+ grid-column:1 / -1;
+ min-width:0;
+ max-width:100%;
+ overflow-wrap:anywhere;
+ word-break:break-word;
+}
+.userResult button{
+ width:100%;
+ min-width:0;
+ max-width:100%;
+ padding:10px 8px;
+ white-space:normal;
+ overflow-wrap:anywhere;
+ word-break:break-word;
+ line-height:1.25;
+ font-size:14px;
+}
+#searchResults{min-width:0;max-width:100%;overflow-x:hidden}
