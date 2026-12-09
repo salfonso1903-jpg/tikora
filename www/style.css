@@ -2768,3 +2768,38 @@ dialog.storyComposerDialog.instagramStoryPicker.isEditingStory .igStoryExtras[hi
 .storyComposerDialog .tikoraMediaEditor.isStoryEffectsOpen .tikoraFilterRow button.active{
  border:2px solid #fff!important;background:#4657dc!important;
 }
+
+
+/* Android WebView story picker panels: render inside the open story dialog. */
+dialog.storyComposerDialog.instagramStoryPicker .igMusicSheet,
+dialog.storyComposerDialog.instagramStoryPicker .igEmojiSheet{
+ position:absolute!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;
+ display:block!important;z-index:2147483646!important;
+ max-height:72dvh!important;overflow-y:auto!important;overscroll-behavior:contain!important;
+ padding:18px 14px calc(18px + env(safe-area-inset-bottom))!important;
+ border-radius:22px 22px 0 0!important;background:#17191ff7!important;color:#fff!important;
+ box-shadow:0 -12px 36px #000b!important;pointer-events:auto!important;
+}
+dialog.storyComposerDialog.instagramStoryPicker .igMusicSheet[hidden],
+dialog.storyComposerDialog.instagramStoryPicker .igEmojiSheet[hidden]{display:none!important}
+dialog.storyComposerDialog.instagramStoryPicker .igMusicSheet input,
+dialog.storyComposerDialog.instagramStoryPicker .igMusicSheet button,
+dialog.storyComposerDialog.instagramStoryPicker .igEmojiSheet button{pointer-events:auto!important;touch-action:manipulation!important}
+dialog.storyComposerDialog.instagramStoryPicker .tikoraMediaEditor.isStoryEffectsOpen{
+ display:block!important;position:absolute!important;left:10px!important;right:68px!important;
+ bottom:calc(150px + env(safe-area-inset-bottom))!important;top:auto!important;
+ z-index:2147483645!important;max-height:38dvh!important;overflow-y:auto!important;
+ padding:12px!important;border-radius:18px!important;background:#17191ff5!important;
+ box-shadow:0 8px 28px #000b!important;pointer-events:auto!important;
+}
+dialog.storyComposerDialog.instagramStoryPicker .tikoraMediaEditor.isStoryEffectsOpen .tikoraFilterRow{
+ display:flex!important;flex-direction:row!important;gap:10px!important;
+ overflow-x:auto!important;overflow-y:hidden!important;white-space:nowrap!important;
+ padding:6px 2px 12px!important;scrollbar-width:none!important;pointer-events:auto!important;
+}
+dialog.storyComposerDialog.instagramStoryPicker .tikoraMediaEditor.isStoryEffectsOpen .tikoraFilterRow button{
+ flex:0 0 72px!important;min-width:72px!important;min-height:76px!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ border-radius:14px!important;background:#30343d!important;color:#fff!important;
+ border:1px solid #ffffff44!important;pointer-events:auto!important;
+}
