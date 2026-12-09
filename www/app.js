@@ -1897,6 +1897,11 @@ async function openSettingsItem(id){
 }
 async function loadNotifications(){
  const box=$("notificationList"); if(!box)return;
+ // Opening the notification tab acknowledges all current notifications at once.
+ // Keep this scoped to the signed-in user; never change friend-request decisions.
+ const markRead=await client.from("notifications").update({is_read:true}).eq("user_id",user.id).eq("is_read",false);
+ if(markRead.error)console.warn("Bildirimler otomatik okundu yapılamadı:",markRead.error);
+ await refreshNotificationCount();
  const {data,error}=await client.from("notifications").select("id,type,actor_id,reference_id,is_read,created_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(60);
  if(error){box.innerHTML=`<p>${esc(error.message)}</p>`;return}
  const rows=data||[]; const ids=[...new Set(rows.map(x=>x.actor_id).filter(Boolean))];
@@ -1934,8 +1939,8 @@ async function loadNotifications(){
  }));
 }
 async function refreshNotificationCount(){
- const [noticeR,requestR]=await Promise.all([client.from("notifications").select("id",{count:"exact",head:true}).eq("user_id",user.id).eq("is_read",false),client.from("friend_requests").select("id",{count:"exact",head:true}).eq("receiver_id",user.id).eq("status","pending")]);
- const count=(noticeR.count||0)+(requestR.count||0);
+ const noticeR=await client.from("notifications").select("id",{count:"exact",head:true}).eq("user_id",user.id).eq("is_read",false);
+ const count=noticeR.count||0;
  if($("notificationCount"))$("notificationCount").textContent=userPrefs.notifications_enabled===false?"":(count?String(count):"");
 }
 function startNotificationRealtime(){
