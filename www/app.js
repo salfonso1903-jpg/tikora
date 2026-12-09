@@ -1779,8 +1779,9 @@ async function loadNotifications(){
  });
  box.querySelectorAll("[data-delete-notice]").forEach(button=>button.addEventListener("click",async event=>{
   event.preventDefault();event.stopPropagation();button.disabled=true;button.textContent="…";
-  const {error}=await client.from("notifications").delete().eq("id",button.dataset.deleteNotice).eq("user_id",user.id);
+  const {data,error}=await client.from("notifications").delete().eq("id",button.dataset.deleteNotice).eq("user_id",user.id).select("id");
   if(error){button.disabled=false;button.textContent="🗑";safeErr(error);return}
+  if(!data||data.length===0){button.disabled=false;button.textContent="🗑";toast("Bildirim veritabanından silinemedi. Tekrar dene.");return}
   const row=button.closest(".notificationRow");if(row)row.remove();
   if(!box.querySelector("[data-notice]"))box.innerHTML='<p class="empty">Henüz bildirimin yok.</p>';
   refreshNotificationCount();
