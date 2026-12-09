@@ -2190,3 +2190,5 @@ body.screen-profile header #profileTopIdentity svg{stroke:#f5f5f7!important}
 .profileAvatarViewer::backdrop{background:#000e!important}
 .profileAvatarViewer img{display:block!important;max-width:min(92vw,600px)!important;max-height:82dvh!important;width:auto!important;height:auto!important;object-fit:contain!important;border-radius:8px!important}
 .profileAvatarViewerClose{position:absolute!important;top:max(18px,env(safe-area-inset-top))!important;right:18px!important;width:44px!important;height:44px!important;border:0!important;border-radius:50%!important;background:#ffffff22!important;color:#fff!important;font-size:32px!important;line-height:1!important}
+
+/* Build trigger: include the final avatar event binding fix in this release. */
