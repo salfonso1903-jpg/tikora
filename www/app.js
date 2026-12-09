@@ -517,8 +517,16 @@ function openProfileAvatarViewer(url,username){
  const close=document.createElement("button");close.type="button";close.className="profileAvatarViewerClose";close.setAttribute("aria-label","Kapat");close.textContent="×";
  const image=document.createElement("img");image.src=url;image.alt=(username||"Kullanıcı")+" profil fotoğrafı";
  dialog.append(close,image);document.body.appendChild(dialog);
- close.onclick=()=>dialog.close();dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close()});
- dialog.addEventListener("close",()=>dialog.remove(),{once:true});
+ const dismiss=event=>{event?.preventDefault?.();event?.stopPropagation?.();if(dialog.open)dialog.close();else dialog.remove()};
+ close.addEventListener("click",dismiss);
+ image.addEventListener("click",event=>{event.preventDefault();event.stopPropagation()});
+ // Backdrop taps must close only the viewer, never reach app navigation handlers.
+ dialog.addEventListener("click",event=>{
+  event.preventDefault();event.stopPropagation();
+  if(event.target===dialog)dismiss(event);
+ },true);
+ dialog.addEventListener("cancel",event=>{event.preventDefault();dismiss(event)});
+ dialog.addEventListener("close",()=>{dialog.remove();document.querySelector("#myProfile .profileAvatar")?.focus?.()},{once:true});
  if(typeof dialog.showModal==="function")dialog.showModal();else{dialog.setAttribute("open","");dialog.style.display="flex"}
 }
 async function loadProfile(){
