@@ -2574,3 +2574,54 @@ body.tikora-dark-mode.screen-home .story.addStory>span:last-child{color:#f3f4f6!
 .storyComposerDialog.instagramStoryPicker.isEditingStory .igStoryEditorBottom{
  position:absolute!important;left:0!important;right:0!important;bottom:0!important;
 }
+
+
+/* Story editor control collision fix for compact Android screens. */
+.storyComposerDialog.instagramStoryPicker.isEditingStory .igStoryEditorTop{
+ position:absolute!important;top:calc(env(safe-area-inset-top,0px) + 8px)!important;
+ height:48px!important;z-index:30!important;
+}
+.storyComposerDialog.instagramStoryPicker.isEditingStory .igStoryEditRail{
+ top:calc(env(safe-area-inset-top,0px) + 78px)!important;
+ right:12px!important;gap:9px!important;z-index:20!important;
+ max-height:calc(100dvh - 330px)!important;overflow-y:auto!important;
+ padding:4px!important;scrollbar-width:none!important;
+}
+.storyComposerDialog.instagramStoryPicker.isEditingStory .igStoryEditRail button{
+ width:46px!important;height:46px!important;min-width:46px!important;flex:0 0 46px!important;
+}
+.storyComposerDialog.instagramStoryPicker.isEditingStory .igStoryEditorBottom{
+ z-index:40!important;bottom:0!important;left:0!important;right:0!important;
+ padding:8px 14px calc(8px + env(safe-area-inset-bottom))!important;
+ background:linear-gradient(transparent,#000d 16%,#000f 100%)!important;
+}
+.storyComposerDialog.instagramStoryPicker.isEditingStory .igStoryEditorBottom>textarea{
+ min-height:42px!important;height:44px!important;max-height:64px!important;
+ margin:0 0 7px!important;padding:9px 12px!important;font-size:14px!important;
+}
+.storyComposerDialog.instagramStoryPicker.isEditingStory .igStoryEditorBottom .storyEditorTools{
+ min-height:28px!important;margin:0 0 7px!important;gap:8px!important;
+}
+.storyComposerDialog.instagramStoryPicker.isEditingStory .igStoryShareRow{
+ grid-template-columns:minmax(0,1fr) minmax(0,1fr) 52px!important;gap:7px!important;
+}
+.storyComposerDialog.instagramStoryPicker.isEditingStory .igStoryAudience{
+ height:48px!important;min-height:48px!important;padding:0 8px!important;font-size:12px!important;
+}
+.storyComposerDialog.instagramStoryPicker.isEditingStory .igStoryShareRow .storyPublishButton{
+ width:52px!important;height:52px!important;min-height:52px!important;
+}
+.storyComposerDialog.instagramStoryPicker.isEditingStory .tikoraMediaEditor{
+ position:absolute!important;z-index:50!important;left:12px!important;right:72px!important;
+ bottom:calc(124px + env(safe-area-inset-bottom))!important;max-height:42dvh!important;
+ overflow:auto!important;margin:0!important;box-shadow:0 8px 28px #0009!important;
+}
+.storyComposerDialog.instagramStoryPicker.isEditingStory .tikoraMediaEditor[hidden]{display:none!important}
+.storyComposerDialog.instagramStoryPicker.isEditingStory .igStoryCanvasWrap{z-index:1!important}
+.storyComposerDialog.instagramStoryPicker.isEditingStory .storyPreviewOverlay{z-index:8!important}
+@media(max-height:740px){
+ .storyComposerDialog.instagramStoryPicker.isEditingStory .igStoryEditRail{top:calc(env(safe-area-inset-top,0px) + 68px)!important;gap:6px!important}
+ .storyComposerDialog.instagramStoryPicker.isEditingStory .igStoryEditRail button{width:40px!important;height:40px!important;min-width:40px!important;flex-basis:40px!important}
+ .storyComposerDialog.instagramStoryPicker.isEditingStory .igStoryEditorBottom>textarea{height:38px!important;min-height:38px!important}
+ .storyComposerDialog.instagramStoryPicker.isEditingStory .igStoryAudience{height:44px!important;min-height:44px!important}
+}
