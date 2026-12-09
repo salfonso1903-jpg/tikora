@@ -1756,8 +1756,35 @@ async function loadNotifications(){
  const rows=data||[]; const ids=[...new Set(rows.map(x=>x.actor_id).filter(Boolean))];
  let people=[]; if(ids.length){const r=await client.from("profiles").select("id,username,is_verified").in("id",ids);people=r.data||[]}
  const names=Object.fromEntries(people.map(p=>[p.id,p]));
- box.innerHTML=rows.map(n=>{const actor=names[n.actor_id];const label=n.type==="message"?"sana mesaj gönderdi":n.type==="like"?"gönderini beğendi":n.type==="comment"?"gönderine yorum yaptı":n.type==="follow"?"seni takip etmeye başladı":n.type==="friend_request"?"sana arkadaşlık isteği gönderdi":n.type==="live"?"canlı yayın başlattı":esc(n.type);return `<button class="card notificationItem" data-notice="${n.id}" data-actor="${n.actor_id}" data-type="${n.type}" data-reference="${esc(n.reference_id||"")}"><b>@${esc(actor?.username||"TIKORA")} ${verifiedBadge(actor?.is_verified)}${founderBadge(n.actor_id)}</b> ${label} <small>${new Date(n.created_at).toLocaleString("tr-TR")}</small> ${n.is_read?"":"• Yeni"}</button>`}).join("")||'<p class="empty">Henüz bildirimin yok.</p>';
- box.querySelectorAll("[data-notice]").forEach(b=>b.onclick=async()=>{const {error}=await client.from("notifications").update({is_read:true}).eq("id",b.dataset.notice).eq("user_id",user.id);if(error)safeErr(error);else{refreshNotificationCount();if(b.dataset.type==="message"&&b.dataset.actor)openChat(b.dataset.actor);else if(b.dataset.type==="live"&&b.dataset.reference){openLiveScreen();joinTikoraLive(b.dataset.reference);}else b.classList.add("read")}});
+ box.innerHTML=rows.map(n=>{const actor=names[n.actor_id];const label=n.type==="message"?"sana mesaj gönderdi":n.type==="like"?"gönderini beğendi":n.type==="comment"?"gönderine yorum yaptı":n.type==="follow"?"seni takip etmeye başladı":n.type==="friend_request"?"sana arkadaşlık isteği gönderdi":n.type==="live"?"canlı yayın başlattı":esc(n.type);return `<div class="notificationRow" style="display:flex;align-items:stretch;gap:8px"><button class="card notificationItem" data-notice="${n.id}" data-actor="${n.actor_id}" data-type="${n.type}" data-reference="${esc(n.reference_id||"")}" style="flex:1;min-width:0"><b>@${esc(actor?.username||"TIKORA")} ${verifiedBadge(actor?.is_verified)}${founderBadge(n.actor_id)}</b> ${label} <small>${new Date(n.created_at).toLocaleString("tr-TR")}</small> ${n.is_read?"":"• Yeni"}</button><button type="button" class="notificationDelete" data-delete-notice="${n.id}" aria-label="Bildirimi sil" title="Bildirimi sil" hidden style="align-self:center;flex:0 0 44px;width:44px;height:44px;border:0;border-radius:10px;background:#d92d3a;color:#fff;font-size:20px">🗑</button></div>`}).join("")||'<p class="empty">Henüz bildirimin yok.</p>';
+ box.querySelectorAll("[data-notice]").forEach(b=>{
+  let holdTimer=null;
+  const cancelHold=()=>{if(holdTimer!==null){clearTimeout(holdTimer);holdTimer=null}};
+  b.addEventListener("pointerdown",event=>{
+   if(event.button!==undefined&&event.button!==0)return;
+   cancelHold();
+   holdTimer=setTimeout(()=>{
+    const removeButton=b.parentElement?.querySelector("[data-delete-notice]");
+    if(removeButton){removeButton.hidden=false;b.dataset.longPressed="1";if(navigator.vibrate)navigator.vibrate(25)}
+    holdTimer=null;
+   },550);
+  });
+  ["pointerup","pointerleave","pointercancel"].forEach(type=>b.addEventListener(type,cancelHold));
+  b.addEventListener("contextmenu",event=>event.preventDefault());
+  b.onclick=async event=>{
+   if(b.dataset.longPressed==="1"){event.preventDefault();event.stopPropagation();delete b.dataset.longPressed;return}
+   const {error}=await client.from("notifications").update({is_read:true}).eq("id",b.dataset.notice).eq("user_id",user.id);
+   if(error)safeErr(error);else{refreshNotificationCount();if(b.dataset.type==="message"&&b.dataset.actor)openChat(b.dataset.actor);else if(b.dataset.type==="live"&&b.dataset.reference){openLiveScreen();joinTikoraLive(b.dataset.reference);}else b.classList.add("read")}
+  };
+ });
+ box.querySelectorAll("[data-delete-notice]").forEach(button=>button.addEventListener("click",async event=>{
+  event.preventDefault();event.stopPropagation();button.disabled=true;button.textContent="…";
+  const {error}=await client.from("notifications").delete().eq("id",button.dataset.deleteNotice).eq("user_id",user.id);
+  if(error){button.disabled=false;button.textContent="🗑";safeErr(error);return}
+  const row=button.closest(".notificationRow");if(row)row.remove();
+  if(!box.querySelector("[data-notice]"))box.innerHTML='<p class="empty">Henüz bildirimin yok.</p>';
+  refreshNotificationCount();
+ }));
 }
 async function refreshNotificationCount(){
  const [noticeR,requestR]=await Promise.all([client.from("notifications").select("id",{count:"exact",head:true}).eq("user_id",user.id).eq("is_read",false),client.from("friend_requests").select("id",{count:"exact",head:true}).eq("receiver_id",user.id).eq("status","pending")]);
