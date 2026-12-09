@@ -524,27 +524,23 @@ function openProfileAvatarViewer(url,username){
  const image=document.createElement("img");
  image.src=url;image.alt=(username||"Kullanıcı")+" profil fotoğrafı";
  overlay.append(close,image);
- const stop=event=>{
-  event.preventDefault();
-  event.stopPropagation();
-  if(event.stopImmediatePropagation)event.stopImmediatePropagation();
- };
  const dismiss=event=>{
-  if(event)stop(event);
+  if(event){event.preventDefault();event.stopPropagation();}
   if(!overlay.isConnected)return;
   overlay.remove();
   document.body.classList.remove("tikora-avatar-viewer-open");
   document.querySelector("#myProfile .profileAvatar")?.focus?.();
  };
- // Capture all interaction inside the overlay so app-level navigation never receives it.
- ["pointerdown","pointerup","touchstart","touchend","click"].forEach(type=>{
-  overlay.addEventListener(type,event=>{
-   if(type==="click"&&event.target===overlay){dismiss(event);return}
-   stop(event);
-  },true);
+ // Handle close/backdrop clicks here during capture, before app navigation can see them.
+ overlay.addEventListener("click",event=>{
+  if(event.target===close||event.target===overlay){dismiss(event);return}
+  event.preventDefault();
+  event.stopPropagation();
+ },true);
+ // Keep pointer/touch gestures from bubbling to the underlying screen without blocking click handlers.
+ ["pointerdown","pointerup","touchstart","touchend"].forEach(type=>{
+  overlay.addEventListener(type,event=>event.stopPropagation(),{capture:true,passive:true});
  });
- close.addEventListener("click",dismiss);
- image.addEventListener("click",stop);
  overlay.addEventListener("keydown",event=>{
   if(event.key==="Escape"){dismiss(event);return}
   if(event.key==="Tab"){event.preventDefault();close.focus()}
