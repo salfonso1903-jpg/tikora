@@ -2347,6 +2347,13 @@ document.addEventListener("click",event=>{const ma=event.target.closest("[data-m
  if(liveJoin){event.preventDefault();joinTikoraLive(liveJoin.dataset.joinLive);return;}
 });
 $("publish").onclick=publish;
+const reelsShareButton=$("reelsShareButton");
+if(reelsShareButton)reelsShareButton.addEventListener("click",()=>{
+ const dialog=$("postDialog");
+ if(!dialog){toast("Paylaşım ekranı açılamadı");return}
+ if(typeof dialog.showModal==="function"){if(!dialog.open)dialog.showModal()}
+ else{dialog.setAttribute("open","");dialog.style.display="block"}
+});
 const postEditorHost=$("postMediaEditor");if(postEditorHost){postEditorHost.innerHTML=tikoraEditorMarkup("post");postEditorHost.hidden=true;window.__tikoraPostEditorState=tikoraBindMediaEditor(postEditorHost,"post",v=>{window.__tikoraPostEditorState=v});$("media").addEventListener("change",()=>{const f=$("media").files?.[0];postEditorHost.hidden=!(f&&f.type.startsWith("image/"))})}$("storyAdd").onclick=addStory;
 // Login button was missing its click binding: connect the visible button to the real login flow.
 // The button already has its onclick handler above; do not attach a second login request.
