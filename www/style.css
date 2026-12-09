@@ -2348,3 +2348,34 @@ body.tikora-avatar-viewer-open{overflow:hidden!important;touch-action:none!impor
  .instagramStoryPicker .igStoryShutter span{width:44px;height:44px}
  .instagramStoryPicker .igStoryModeRail{flex-basis:32px}
 }
+
+
+/* Instagram-like story viewer controls, isolated to the story dialog. */
+.storyViewerDialog{position:fixed!important;inset:0!important;display:block!important;box-sizing:border-box!important;overscroll-behavior:contain!important}
+.storyViewerProgress{position:absolute!important;z-index:8;top:calc(env(safe-area-inset-top,0px) + 7px);left:10px;right:10px;height:3px;border-radius:8px;background:#ffffff66;overflow:hidden}
+.storyViewerProgress i{display:block;width:0;height:100%;background:#fff;border-radius:8px}
+.storyViewerHead{display:flex!important;align-items:center!important;gap:8px!important;padding:22px 14px 14px!important;min-height:64px;box-sizing:border-box}
+.storyViewerAvatar{width:34px;height:34px;flex:0 0 34px;border-radius:50%;object-fit:cover;border:1.5px solid #fff}
+.storyViewerAvatarFallback{display:grid;place-items:center;background:#5d3a83;color:#fff;font-weight:800}
+.storyViewerHead b{font-size:14px!important;color:#fff!important}
+.storyViewerHead small{font-size:11px;color:#ddd;margin-left:2px}
+.storyViewerHead #closeStoryViewer{margin-left:auto;width:36px;height:36px;background:transparent!important;color:#fff!important;font-size:30px!important;padding:0!important}
+.storyViewerNav{position:absolute!important;z-index:4;top:70px;bottom:140px;width:34%;border:0!important;background:transparent!important;padding:0!important}
+.storyViewerPrev{left:0}.storyViewerNext{right:0}
+.storyViewerStage{position:relative!important;overflow:hidden!important}
+.storyViewerStage>img,.storyViewerStage>video{pointer-events:none}
+.storyViewerBottom{position:absolute!important;z-index:7;left:0;right:0;bottom:0;padding:12px 14px calc(14px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,#000b 28%,#000e)!important;color:#fff;display:flex;flex-direction:column;gap:9px}
+.storyViewerBottom #storyLikeCount{font-size:11px;color:#eee}
+.storyViewerActions{display:flex;align-items:center;gap:10px;min-height:44px}
+.storyViewerActions #storyLikeButton{width:42px;height:42px;border-radius:50%;background:#ffffff20!important;color:#fff!important;font-size:27px!important;padding:0!important}
+.storyViewerActions #storyLikeButton[aria-pressed="true"]{color:#ff426d!important}
+.storyViewerActions .storyReplyComposer{display:flex;flex:1;gap:7px;margin:0!important}
+.storyViewerActions .storyReplyComposer input{min-width:0;flex:1;height:42px;border:1px solid #ffffffaa;border-radius:24px;background:#1118;color:#fff;padding:0 14px}
+.storyViewerActions .storyReplyComposer input::placeholder{color:#eee}
+.storyViewerActions .storyReplyComposer button{height:42px;border-radius:22px;background:#fff!important;color:#111!important;padding:0 14px!important}
+.storyViewerDelete{align-self:flex-start;background:transparent!important;color:#ffb4bd!important;font-size:12px!important;padding:3px!important}
+.storyViewerComments{margin:0!important;padding:12px 14px 24px!important;background:#090909!important}
+.storyViewerComments .storyCommentComposer{display:flex;gap:6px}
+.storyViewerComments .storyCommentComposer input{min-width:0;flex:1;background:#222;color:#fff;border:1px solid #555;border-radius:20px;padding:10px}
+.storyViewerComments .storyCommentComposer button{background:#333;color:#fff;border-radius:18px;padding:8px 12px}
+@media(min-width:600px){.storyViewerDialog{width:min(100vw,480px)!important;height:min(100dvh,900px)!important;inset:0!important;margin:auto!important}.storyViewerNav{bottom:140px}}
