@@ -430,41 +430,6 @@ async function showComments(id){
  const d=document.createElement("dialog");d.className="commentsDialog";
  d.innerHTML=`<div class="commentSheet"><div class="sheetHandle"></div><h2>Yorumlar</h2><div class="commentList">${(data||[]).filter(c=>{const words=(userPrefs.hidden_words||"").split(",").map(w=>w.trim().toLocaleLowerCase("tr")).filter(Boolean);return !userPrefs.comment_filter||!words.some(w=>String(c.body||"").toLocaleLowerCase("tr").includes(w))}).map(c=>`<div class="commentRow"><div class="commentAvatar">${esc((c.profiles?.username||"?")[0].toUpperCase())}</div><div><b>@${esc(c.profiles?.username||"kullanici")}</b><p>${esc(c.body)}</p></div></div>`).join("")||"<p class='empty'>Henüz yorum yok.</p>"}</div><div class="commentComposer"><textarea id="newComment" rows="1" placeholder="Yorum ekle..."></textarea><button type="button" id="sendComment">Paylaş</button></div></div>`;
  
- // Make all four camera mode tabs real, accessible controls.
- d.querySelectorAll("[data-story-mode]").forEach(modeButton=>{
-  modeButton.addEventListener("click",()=>{
-   const mode=modeButton.dataset.storyMode;
-   if(mode==="story"){
-    d.querySelectorAll("[data-story-mode]").forEach(button=>{button.classList.toggle("active",button===modeButton);button.removeAttribute("aria-current")});
-    modeButton.setAttribute("aria-current","true");
-    return;
-   }
-   if(mode==="live"){
-    const liveButton=d.querySelector("#storyLive");
-    if(liveButton)liveButton.click();
-    else toast("Canlı yayın ekranı açılamadı");
-    return;
-   }
-   const openComposer=()=>{
-    if(mode==="post"){
-     const media=$("media");if(media)media.accept="image/*,video/*";
-     const title=$("postForm")?.querySelector("h2");if(title)title.textContent="Yeni gönderi";
-     const dialog=$("postDialog");
-     if(dialog){if(typeof dialog.showModal==="function"){if(!dialog.open)dialog.showModal()}else{dialog.setAttribute("open","");dialog.style.display="block"}}
-     else toast("Gönderi ekranı açılamadı");
-    }else if(mode==="reels"){
-     showScreen("reels");
-     const media=$("media");if(media)media.accept="video/*";
-     const title=$("postForm")?.querySelector("h2");if(title)title.textContent="Yeni Reels";
-     const dialog=$("postDialog");
-     if(dialog){if(typeof dialog.showModal==="function"){if(!dialog.open)dialog.showModal()}else{dialog.setAttribute("open","");dialog.style.display="block"}}
-     else toast("Reels paylaşım ekranı açılamadı");
-    }
-   };
-   d.close();
-   requestAnimationFrame(openComposer);
-  });
- });
  document.body.appendChild(d);d.showModal();
  d.addEventListener("click",event=>{if(event.target===d)d.close()});
  d.addEventListener("cancel",()=>d.close());
@@ -1166,6 +1131,38 @@ async function addStory(){
  storyLiveButton.addEventListener("pointerup",handleTikoraStoryLiveTap,{capture:true});
  storyLiveButton.addEventListener("touchend",handleTikoraStoryLiveTap,{capture:true,passive:false});
  storyLiveButton.addEventListener("click",handleTikoraStoryLiveTap,{capture:true});
+ // Bind the four visible mode controls inside the story picker itself.
+ d.querySelectorAll("[data-story-mode]").forEach(modeButton=>{
+  modeButton.addEventListener("click",event=>{
+   event.preventDefault();
+   event.stopPropagation();
+   const mode=modeButton.dataset.storyMode;
+   if(mode==="story"){
+    d.querySelectorAll("[data-story-mode]").forEach(button=>{button.classList.toggle("active",button===modeButton);button.removeAttribute("aria-current")});
+    modeButton.setAttribute("aria-current","true");
+    return;
+   }
+   if(mode==="live"){
+    handleTikoraStoryLiveTap({target:storyLiveButton,preventDefault(){},stopPropagation(){}});
+    return;
+   }
+   const closePickerAndOpen=()=>{
+    if(mode==="post"){
+     const input=$("media");if(input)input.accept="image/*,video/*";
+     const heading=$("postForm")?.querySelector("h2");if(heading)heading.textContent="Yeni gönderi";
+    }else if(mode==="reels"){
+     const input=$("media");if(input)input.accept="video/*";
+     const heading=$("postForm")?.querySelector("h2");if(heading)heading.textContent="Yeni Reels";
+    }
+    const composer=$("postDialog");
+    if(!composer){toast("Paylaşım ekranı bulunamadı");return}
+    if(typeof composer.showModal==="function"){if(!composer.open)composer.showModal()}
+    else{composer.setAttribute("open","");composer.style.display="block"}
+   };
+   d.close();
+   setTimeout(closePickerAndOpen,80);
+  },{capture:true});
+ });
  document.body.appendChild(d);d.showModal();
  const mediaInput=d.querySelector("#storyMediaInput"),cameraInput=d.querySelector("#storyCameraInput"),musicInput=d.querySelector("#storyMusicInput"),textInput=d.querySelector("#storyTextInput"),colorInput=d.querySelector("#storyTextColor"),preview=d.querySelector("#storyPreview"),musicPreview=d.querySelector("#storyMusicPreview"),publish=d.querySelector("#publishStory"),musicSearch=d.querySelector("#storyMusicSearch"),musicResults=d.querySelector("#storyMusicResults"),musicSheet=d.querySelector("#igMusicSheet"),editor=d.querySelector("#igStoryEditor"),gallery=d.querySelector("#igGalleryGrid");
  let mediaPreviewUrl=null,musicPreviewUrl=null,selectedCatalogTrack=null,currentMusicTab="turkish",selectedTemplateStyle="sunset",storyTextX=50,storyTextY=50,storyEffectsOpen=false;let storyEditorHost=null,storyEditorState={};try{storyEditorHost=document.createElement("div");storyEditorHost.innerHTML=tikoraEditorMarkup("story");const storyPreviewTarget=editor.querySelector("#storyPreview");if(storyPreviewTarget){storyEditorHost.className="tikoraStoryEffectsHost";const storyDialog=editor.closest("dialog");if(storyDialog)storyDialog.appendChild(storyEditorHost);else editor.appendChild(storyEditorHost);storyEditorHost.hidden=true;storyEditorState=tikoraBindMediaEditor(storyEditorHost,"story",v=>{storyEditorState=v;const target=preview.querySelector("img,video");if(target)target.style.filter=tikoraImageFilterCss(v);storyEditorHost.querySelectorAll("[data-preview-filter]").forEach(thumb=>{thumb.style.backgroundImage=mediaPreviewUrl?`url("${mediaPreviewUrl}")`:"none";thumb.style.filter=tikoraImageFilterCss({preset:thumb.dataset.previewFilter,brightness:100,contrast:100,saturation:100,blur:0})})})}}catch(storyEditorError){console.warn("Hikâye düzenleyici başlatılamadı; galeri ve kamera işlevleri korunuyor:",storyEditorError)}
