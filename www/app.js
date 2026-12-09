@@ -96,6 +96,38 @@ async function shareTikoraLiveInvite(){
 }
 function authView(on){document.body.classList.toggle("signed-out",!on);$("auth").hidden=on;$("app").hidden=!on;$("nav").hidden=!on;if(on)initTikoraBackNavigation()}
 function runWhenIdle(task,timeout=1200){if("requestIdleCallback"in window)window.requestIdleCallback(()=>{try{task()}catch(e){console.warn("Arka plan görevi tamamlanamadı",e)}},{timeout});else setTimeout(()=>{try{task()}catch(e){console.warn("Arka plan görevi tamamlanamadı",e)}},Math.min(timeout,700))}
+// Pull-to-refresh on the home feed only. Ignore horizontal gestures and scrolled content.
+(function bindHomePullToRefresh(){
+ let startX=0,startY=0,tracking=false,refreshing=false;
+ const home=()=>document.getElementById("home");
+ const isAtTop=()=>{
+  const h=home();if(!h)return false;
+  const feed=document.getElementById("feed");
+  return Math.max(h.scrollTop||0,feed?.scrollTop||0,window.scrollY||0,document.documentElement.scrollTop||0)<=2;
+ };
+ document.addEventListener("touchstart",event=>{
+  if(window.tikoraCurrentScreen!=="home"||!event.touches||event.touches.length!==1||!isAtTop()){tracking=false;return}
+  startX=event.touches[0].clientX;startY=event.touches[0].clientY;tracking=true;
+ },{passive:true});
+ document.addEventListener("touchmove",event=>{
+  if(!tracking||!event.touches||event.touches.length!==1)return;
+  const dx=event.touches[0].clientX-startX,dy=event.touches[0].clientY-startY;
+  if(Math.abs(dx)>Math.abs(dy)||dy<0)tracking=false;
+ },{passive:true});
+ document.addEventListener("touchend",async event=>{
+  if(!tracking){tracking=false;return}
+  tracking=false;
+  if(window.tikoraCurrentScreen!=="home"||!isAtTop()||!event.changedTouches?.length)return;
+  const touch=event.changedTouches[0],dy=touch.clientY-startY,dx=touch.clientX-startX;
+  if(dy<85||Math.abs(dx)>Math.max(45,dy*.6)||refreshing)return;
+  refreshing=true;
+  const feed=document.getElementById("feed");
+  if(feed)feed.dataset.loaded="0";
+  try{await Promise.all([loadFeed(true),loadStories(true)]);}
+  catch(error){console.warn("Ana sayfa yenileme tamamlanamadı:",error)}
+  finally{refreshing=false}
+ },{passive:true});
+})();
 function showScreen(name,opts={}){
  // While moving from the story picker into Live, ignore stale dialog/history navigation.
  if(window.tikoraStoryLiveTransition&&name!=="live")return;
