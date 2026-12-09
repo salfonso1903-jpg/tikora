@@ -187,14 +187,23 @@ function initTikoraBackNavigation(){
  const nativeClose=HTMLDialogElement.prototype.close;
  const isTransientInboxDialog=dialog=>dialog?.classList?.contains("dmRequestsDialog")||dialog?.classList?.contains("dmGroupDialog");
  HTMLDialogElement.prototype.showModal=function(){
-  // Inbox sheets stay inside Messages; they must not add a route history entry.
-  if(!this.open&&!this.classList.contains("storyComposerDialog")&&!isTransientInboxDialog(this)){history.pushState({tikoraDialog:true,tikoraScreen:window.tikoraCurrentScreen||"home"},"",location.pathname+location.search)}
+  // Give each dialog its own history marker. A delayed close event from an older
+  // dialog must never pop the history entry of a dialog opened immediately after it.
+  if(!this.open&&!this.classList.contains("storyComposerDialog")&&!isTransientInboxDialog(this)){
+   const dialogId="tikora-dialog-"+Date.now()+"-"+(++window.tikoraDialogHistorySeq|| (window.tikoraDialogHistorySeq=1));
+   this.__tikoraHistoryId=dialogId;
+   history.pushState({tikoraDialog:true,tikoraDialogId:dialogId,tikoraScreen:window.tikoraCurrentScreen||"home"},"",location.pathname+location.search);
+  }
   return nativeShow.call(this);
  };
  document.addEventListener("close",function(event){
   const dialog=event.target;
   if(!(dialog instanceof HTMLDialogElement)||dialog.__tikoraClosingFromPop||isTransientInboxDialog(dialog))return;
-  if(history.state&&history.state.tikoraDialog)history.back();
+  // Only consume the history entry created by this exact dialog instance.
+  if(dialog.__tikoraHistoryId&&history.state&&history.state.tikoraDialogId===dialog.__tikoraHistoryId){
+   dialog.__tikoraHistoryId=null;
+   history.back();
+  }
  },true);
  // Android hardware/system back button: close the top dialog or return to the previous in-app screen.
  try{
