@@ -2905,3 +2905,7 @@ dialog.storyComposerDialog.instagramStoryPicker.isEditingStory .storyPreview{
  dialog.storyComposerDialog.instagramStoryPicker.isEditingStory .igStoryEditRail button{width:44px!important;height:44px!important;min-width:44px!important;flex-basis:44px!important}
  dialog.storyComposerDialog.instagramStoryPicker.isEditingStory>.tikoraStoryEffectsHost{right:60px!important;left:8px!important}
 }
+
+/* Reels upload action: visible only while the Reels screen is active. */
+#reels .reelsUploadButton{position:fixed!important;right:20px!important;bottom:calc(78px + env(safe-area-inset-bottom))!important;z-index:30!important;width:58px!important;height:58px!important;padding:0!important;border:0!important;border-radius:50%!important;background:#38bdf8!important;color:#07131f!important;font-size:38px!important;line-height:1!important;display:grid!important;place-items:center!important;box-shadow:0 4px 18px #0005!important;cursor:pointer!important}
+#reels .reelsUploadButton:focus-visible{outline:3px solid #fff!important;outline-offset:3px!important}
