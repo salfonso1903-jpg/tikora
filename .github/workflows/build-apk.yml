@@ -82,13 +82,13 @@ jobs:
           if not p.is_file():
               raise SystemExit("Capacitor variables.gradle not found; refusing to guess SDK configuration")
           s = p.read_text()
-          for key in ("compileSdkVersion", "targetSdkVersion"):
+          for key, value in (("compileSdkVersion", "36"), ("targetSdkVersion", "36"), ("minSdkVersion", "24")):
               pattern = rf"({key}\s*=\s*)\d+"
-              s, count = re.subn(pattern, lambda match: match.group(1) + "36", s)
+              s, count = re.subn(pattern, lambda match: match.group(1) + value, s)
               if count != 1:
                   raise SystemExit(f"Expected exactly one {key} declaration; found {count}")
           p.write_text(s)
-          print("compileSdkVersion and targetSdkVersion set to 36")
+          print("compileSdkVersion=36, targetSdkVersion=36, minSdkVersion=24")
           PY
 
           # Restore the approved TIKORA neon logo for Android launcher icons.
