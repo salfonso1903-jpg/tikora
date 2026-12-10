@@ -28,7 +28,7 @@ export async function initializeTikoraAds() {
       await AdMob.initialize();
       initialized = true;
       await prepareInterstitial();
-      await updateTikoraAdsForScreen(document.querySelector(".screen:not([hidden])")?.id || "home");
+      // Screen navigation owns banner display after the visible screen is established.
       return true;
     } catch (error) {
       console.warn("TIKORA AdMob başlatılamadı:", error);
