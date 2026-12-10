@@ -41,16 +41,16 @@ jobs:
           from pathlib import Path
           import base64
           values = {}
-          raw = Path("release-artifacts/UPLOAD-KEY-CREDENTIALS.txt").read_text().replace("\\n", "\n")
+          raw = Path("release-artifacts/UPLOAD-KEY-CREDENTIALS.txt").read_text().replace("\n", "\n")
           for line in raw.splitlines():
               key, value = line.split("=", 1)
               values[key] = value
           encoded = base64.b64encode(Path("release-artifacts/tikora-upload-key.jks").read_bytes()).decode()
           with open("/tmp/tikora-key-env", "w") as f:
-              f.write(f"TIKORA_UPLOAD_KEYSTORE_BASE64={encoded}\\n")
-              f.write(f"TIKORA_UPLOAD_STORE_PASSWORD={values['STORE_PASSWORD']}\\n")
-              f.write(f"TIKORA_UPLOAD_KEY_ALIAS={values['KEY_ALIAS']}\\n")
-              f.write(f"TIKORA_UPLOAD_KEY_PASSWORD={values['KEY_PASSWORD']}\\n")
+              f.write(f"TIKORA_UPLOAD_KEYSTORE_BASE64={encoded}\n")
+              f.write(f"TIKORA_UPLOAD_STORE_PASSWORD={values['STORE_PASSWORD']}\n")
+              f.write(f"TIKORA_UPLOAD_KEY_ALIAS={values['KEY_ALIAS']}\n")
+              f.write(f"TIKORA_UPLOAD_KEY_PASSWORD={values['KEY_PASSWORD']}\n")
           PY
           cat /tmp/tikora-key-env >> "$GITHUB_ENV"
           rm -f /tmp/tikora-key-env
@@ -228,7 +228,7 @@ jobs:
             jarsigner -storetype JKS -keystore ../release-artifacts/tikora-upload-key.jks -storepass "$STORE_PASS" -keypass "$KEY_PASS" -signedjar ../release-artifacts/TIKORA-release.aab "$AAB" "$KEY_ALIAS"
             jarsigner -verify -verbose -certs ../release-artifacts/TIKORA-release.aab | grep -q "jar verified"
             cd ..
-            printf 'STORE_PASSWORD=%s\\nKEY_ALIAS=%s\\nKEY_PASSWORD=%s\\n' "$STORE_PASS" "$KEY_ALIAS" "$KEY_PASS" > release-artifacts/UPLOAD-KEY-CREDENTIALS.txt
+            printf 'STORE_PASSWORD=%s\nKEY_ALIAS=%s\nKEY_PASSWORD=%s\n' "$STORE_PASS" "$KEY_ALIAS" "$KEY_PASS" > release-artifacts/UPLOAD-KEY-CREDENTIALS.txt
             (cd release-artifacts && zip -q TIKORA-PLAY-UPLOAD-KEY-BACKUP.zip tikora-upload-key.jks UPLOAD-KEY-CREDENTIALS.txt)
             exit 0
           fi
