@@ -123,15 +123,7 @@ jobs:
               if count != 1:
                   raise SystemExit(f"Expected exactly one {key} declaration; found {count}")
           p.write_text(s)
-          app_gradle = Path("android/app/build.gradle")
-          if not app_gradle.is_file():
-              raise SystemExit("Generated Android app/build.gradle not found")
-          app_text = app_gradle.read_text()
-          app_text, count = re.subn(r"(^\\s*minSdkVersion\\s+).*?$", r"\\g<1>24", app_text, flags=re.M)
-          if count != 1:
-              raise SystemExit(f"Expected exactly one app minSdkVersion declaration; found {count}")
-          app_gradle.write_text(app_text)
-          print("compileSdkVersion=36, targetSdkVersion=36, app minSdkVersion=24")
+          print("compileSdkVersion=36, targetSdkVersion=36, minSdkVersion=24 in Capacitor variables.gradle")
           PY
 
           # Restore the approved TIKORA neon logo for Android launcher icons.
