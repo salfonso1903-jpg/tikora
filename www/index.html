@@ -24,7 +24,7 @@
 <section id="auth" class="auth card" hidden>
 <h1>TIKORA'ya hoş geldin</h1>
 <p>Topluluğa katıl, anlarını paylaş.</p>
-<div class="launchSignupPromo"><b>İlk 100 kullanıcıya özel!</b><span>Kalıcı mavi tik ve 2 ay ücretsiz TIKORA Premium. Kampanya ilk 100 kayıtlı hesapla sınırlıdır.</span></div>
+<div class="launchSignupPromo"><b>İlk 100 kullanıcıya özel!</b><span>2 ay ücretsiz TIKORA Premium. Kampanya ilk 100 kayıtlı hesapla sınırlıdır.</span></div>
 <div class="authModeSwitch">
 <button id="showLogin" type="button" class="authModeActive">Giriş yap</button>
 <button id="showRegister" type="button" class="secondary">Hesap oluştur</button>
@@ -114,14 +114,20 @@
 <section id="subscriptions" class="screen billingScreen" hidden>
 <div class="billingHeader"><button type="button" data-billing-back aria-label="Geri">‹</button><h2>Abonelikler</h2></div>
 <div class="billingContent">
-<div id="launchCampaignBanner" class="launchCampaignBanner"><b>İlk 100 kullanıcıya özel kampanya</b><p>İlk 100 üyeye kalıcı mavi tik ve 2 ay ücretsiz TIKORA Premium!</p><small id="launchCampaignProgress">Kampanya kontenjanı kontrol ediliyor…</small></div>
+<div id="launchCampaignBanner" class="launchCampaignBanner"><b>İlk 100 kullanıcıya özel kampanya</b><p>İlk 100 üyeye 2 ay ücretsiz TIKORA Premium!</p><small id="launchCampaignProgress">Kampanya kontenjanı kontrol ediliyor…</small></div>
 <div class="billingPackage billingBlueTickPackage">
-<div class="billingPackageTop"><div><b>Kalıcı Mavi Tik</b><small>Tek seferlik ödeme · Hesabına kalıcı tanımlanır</small></div><strong id="blueTickPrice">Google Play fiyatı yükleniyor…</strong></div>
-<p>Google Play ödeme ekranında gösterilen yerel fiyatı öde. Ödeme Google tarafından doğrulanmadan mavi tik hesabına eklenmez.</p>
-<button type="button" class="billingBuyButton" id="buyBlueTickBtn">Mavi tiki satın al</button>
-<button type="button" class="billingBuyButton secondary" id="restoreBlueTickBtn">Önceki satın almayı doğrula</button>
-<p id="blueTickPurchaseStatus" class="billingFinePrint" role="status">Ürün Google Play Console'da etkinleştirildiğinde satın alma açılır.</p>
+<div class="billingPackageTop"><div><b>Aylık Mavi Tik</b><small>Otomatik yenilenen abonelik · Her ay</small></div><strong id="blueTickMonthlyPrice">79,99 TL/ay</strong></div>
+<p>Aboneliğin her ay Google Play üzerinden yenilenir. İstediğin zaman Google Play'den iptal edebilirsin; mevcut dönem sonuna kadar mavi tikin kalır.</p>
+<button type="button" class="billingBuyButton" id="buyBlueTickMonthlyBtn">Aylık mavi tik al</button>
 </div>
+<div class="billingPackage billingPackageFeatured">
+<div class="billingPackageTop"><div><b>Yıllık Mavi Tik</b><small>Otomatik yenilenen abonelik · Her yıl</small></div><strong id="blueTickYearlyPrice">799,99 TL/yıl</strong></div>
+<p>Aboneliğin her yıl Google Play üzerinden yenilenir. İstediğin zaman iptal edebilirsin; mevcut yıllık dönem sonuna kadar mavi tikin kalır.</p>
+<button type="button" class="billingBuyButton" id="buyBlueTickYearlyBtn">Yıllık mavi tik al</button>
+</div>
+<button type="button" class="billingBuyButton secondary" id="restoreBlueTickBtn">Satın alımlarımı geri yükle</button>
+<button type="button" class="billingBuyButton secondary" id="manageBlueTickSubscriptionBtn">Aboneliğimi yönet / iptal et</button>
+<p id="blueTickPurchaseStatus" class="billingFinePrint" role="status">Abonelik ürünleri Google Play Console'da etkinleştirildiğinde satın alma açılır.</p>
 <div class="billingCurrentPlan"><span class="billingEyebrow">MEVCUT PLANIN</span><h3>Ücretsiz TIKORA</h3><p>Temel TIKORA özelliklerini ücretsiz kullanmaya devam edebilirsin.</p></div>
 <div class="billingPremiumIntro"><span class="billingEyebrow">TIKORA PREMIUM</span><h3>Daha fazlasını keşfet</h3><p>Premium üyelik için planlanan ayrıcalıklar:</p><ul><li>Özel profil temaları ve çerçeveleri</li><li>Premium profil rozeti</li><li>Gelişmiş profil istatistikleri</li></ul></div>
 <div class="billingPackage">
