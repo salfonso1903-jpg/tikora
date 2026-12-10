@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { App } from "@capacitor/app";
 import { Share } from "@capacitor/share";
 import { Clipboard } from "@capacitor/clipboard";
+import { NativePurchases, PURCHASE_TYPE } from "@capgo/native-purchases";
 import { initializeTikoraAds, updateTikoraAdsForScreen, onTikoraReelCompleted } from "./ads.js";
 import { initTikoraGiftSystem } from "./gifts.js";
 import { initTikoraMarket } from "./marketplace.js";
@@ -1387,7 +1388,70 @@ if($("dmRequests"))$("dmRequests").onclick=showMessageRequests;
 if($("dmSearchFocus"))$("dmSearchFocus").onclick=()=>{$("dmSearch")?.focus();$("dmSearch")?.scrollIntoView({behavior:"smooth",block:"nearest"})};
 if($("dmSearch"))$("dmSearch").addEventListener("input",filterInboxThreads);
 $("profileMenuBtn").onclick=()=>{const d=document.createElement("dialog");d.className="profileMenuDialog";d.innerHTML='<div class="profileMenuHead"><b>Menü</b><button type="button" id="closeProfileMenu">×</button></div><button data-menu-action="saved">▣　Kaydedilenler <span>›</span></button><button data-menu-action="archive">◷　Arşiv <span>›</span></button><button data-menu-action="settings">☷　Ayarlar ve hareketler <span>›</span></button><button data-menu-action="blocked">⊘　Engellenenler <span>›</span></button><button data-menu-action="logout">↪　Çıkış yap <span>›</span></button>';document.body.appendChild(d);d.showModal();d.querySelector("#closeProfileMenu").onclick=()=>d.close();d.addEventListener("click",e=>{if(e.target===d)d.close()});d.querySelectorAll("[data-menu-action]").forEach(b=>b.onclick=()=>{const x=b.dataset.menuAction;d.__tikoraClosingFromPop=true;d.close();if(x==="saved")showSavedPosts();else if(x==="archive")showArchivedPosts();else if(x==="settings")showScreen("settings");else if(x==="blocked")$("blockedBtn").click();else $("logout")&&$("logout").click()});d.addEventListener("close",()=>d.remove())};
-$("savedBtn").onclick=showSavedPosts;$("friendRequestsBtn").onclick=showFriendRequests;$("settingsBtn").onclick=()=>showScreen("settings");$("ordersPaymentsBtn").onclick=()=>showScreen("ordersPayments");$("subscriptionsBtn").onclick=()=>showScreen("subscriptions");document.querySelectorAll("[data-billing-back]").forEach(b=>b.onclick=()=>showScreen("profile"));
+$("savedBtn").onclick=showSavedPosts;$("friendRequestsBtn").onclick=showFriendRequests;$("settingsBtn").onclick=()=>showScreen("settings");$("ordersPaymentsBtn").onclick=()=>showScreen("ordersPayments");$("subscriptionsBtn").onclick=()=>{showScreen("subscriptions");loadBlueTickProduct().catch(error=>{const status=$("blueTickPurchaseStatus");if(status)status.textContent=error.message||"Google Play ürünü şu anda yüklenemedi.";});};document.querySelectorAll("[data-billing-back]").forEach(b=>b.onclick=()=>showScreen("profile"));
+const TIKORA_BLUE_TICK_PRODUCT_ID = "tikora_blue_tick_lifetime";
+let tikoraBlueTickProduct = null;
+
+async function loadBlueTickProduct(){
+ const price=$("blueTickPrice"),status=$("blueTickPurchaseStatus");
+ if(!price)return null;
+ const support=await NativePurchases.isBillingSupported();
+ if(!support.isBillingSupported){
+  price.textContent="Android Google Play gerekli";
+  if(status)status.textContent="Satın alma yalnızca Google Play üzerinden yüklenmiş Android uygulamasında kullanılabilir.";
+  return null;
+ }
+ const result=await NativePurchases.getProduct({
+  productIdentifier:TIKORA_BLUE_TICK_PRODUCT_ID,
+  productType:PURCHASE_TYPE.INAPP
+ });
+ tikoraBlueTickProduct=result.product||null;
+ if(!tikoraBlueTickProduct)throw new Error("Mavi tik ürünü Google Play Console'da bulunamadı. Ürün kimliği tikora_blue_tick_lifetime olmalı ve etkinleştirilmelidir.");
+ price.textContent=tikoraBlueTickProduct.priceString||"Google Play fiyatı";
+ if(status)status.textContent="Google Play ürünü hazır. Satın alma, sunucuda doğrulandıktan sonra hesabına tanımlanır.";
+ return tikoraBlueTickProduct;
+}
+
+async function purchaseTikoraBlueTick(){
+ const button=$("buyBlueTickBtn"),status=$("blueTickPurchaseStatus");
+ if(!user){if(status)status.textContent="Önce TIKORA hesabına giriş yap.";return;}
+ if(button)button.disabled=true;
+ try{
+  if(status)status.textContent="Google Play ürünü kontrol ediliyor…";
+  const product= tikoraBlueTickProduct || await loadBlueTickProduct();
+  if(!product)throw new Error("Bu cihazda Google Play satın alma kullanılamıyor.");
+  const confirmed=window.confirm("Kalıcı Mavi Tik satın alımını Google Play üzerinden tamamlamak istiyor musun? Fiyat: "+(product.priceString||"Google Play fiyatı"));
+  if(!confirmed){if(status)status.textContent="Satın alma iptal edildi.";return;}
+  if(status)status.textContent="Google Play ödeme ekranı açılıyor…";
+  const transaction=await NativePurchases.purchaseProduct({
+   productIdentifier:TIKORA_BLUE_TICK_PRODUCT_ID,
+   productType:PURCHASE_TYPE.INAPP,
+   quantity:1,
+   autoAcknowledgePurchases:false
+  });
+  if(!transaction?.purchaseToken)throw new Error("Google Play satın alma belirteci alınamadı. Satın alma henüz hesabına tanımlanmadı.");
+  if(status)status.textContent="Ödeme Google Play sunucularında doğrulanıyor…";
+  const {data,error}=await client.functions.invoke("blue-tick-verify",{
+   body:{product_id:TIKORA_BLUE_TICK_PRODUCT_ID,purchase_token:transaction.purchaseToken}
+  });
+  if(error||!data?.success||!data?.verified){
+   throw new Error(data?.message||data?.error||error?.message||"Google Play doğrulaması başarısız. Mavi tik hesabına eklenmedi.");
+  }
+  if(profile)profile.is_verified=true;
+  const refreshed=await client.from("profiles").select("is_verified").eq("id",user.id).maybeSingle();
+  if(!refreshed.error&&profile)profile.is_verified=refreshed.data?.is_verified===true;
+  if(status)status.textContent=data.acknowledged?"Ödeme doğrulandı. Kalıcı mavi tik hesabına tanımlandı.":"Ödeme doğrulandı ve mavi tik tanımlandı. Google Play ödeme onayı yeniden denenecek.";
+  toast("Kalıcı mavi tik hesabına tanımlandı!");
+ }catch(error){
+  console.error("TIKORA mavi tik satın alma hatası:",error);
+  if(status)status.textContent=error?.message||"Satın alma tamamlanamadı. Tekrar deneyebilirsin.";
+  toast(error?.message||"Mavi tik satın alınamadı.");
+ }finally{
+  if(button)button.disabled=false;
+ }
+}
+$("buyBlueTickBtn")?.addEventListener("click",purchaseTikoraBlueTick);
+
 document.querySelectorAll("[data-premium-plan]").forEach(b=>b.addEventListener("click",()=>{
  const plan=b.dataset.premiumPlan==="yearly"?"Yıllık Premium — 799,99 TL":"Aylık Premium — 79,99 TL";
  const status=$("premiumPurchaseStatus");
