@@ -70,7 +70,7 @@ export async function updateTikoraAdsForScreen(screen) {
       adId: ADMOB.bannerId,
       adSize: BannerAdSize.ADAPTIVE_BANNER,
       position: BannerAdPosition.BOTTOM_CENTER,
-      margin: 0,
+      margin: 72,
       isTesting: false
     });
     bannerVisible = true;
