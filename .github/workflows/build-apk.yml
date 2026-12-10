@@ -26,10 +26,12 @@ jobs:
           cp www/ads.js /tmp/tikora-ads.js
           cp www/app.js /tmp/tikora-app.js
           cp www/style.css /tmp/tikora-style.css
+          cp www/index.html /tmp/tikora-index.html
           base64 -d .github/tikora-multilang-overlay.b64 | tar -xz -C .
           cp /tmp/tikora-ads.js www/ads.js
           cp /tmp/tikora-app.js www/app.js
           cp /tmp/tikora-style.css www/style.css
+          cp /tmp/tikora-index.html www/index.html
           grep -q 'export async function initializeTikoraAds' www/ads.js
           grep -q 'export async function updateTikoraAdsForScreen' www/ads.js
           grep -q 'export async function onTikoraReelCompleted' www/ads.js

@@ -2905,3 +2905,68 @@ dialog.storyComposerDialog.instagramStoryPicker.isEditingStory .storyPreview{
  dialog.storyComposerDialog.instagramStoryPicker.isEditingStory .igStoryEditRail button{width:44px!important;height:44px!important;min-width:44px!important;flex-basis:44px!important}
  dialog.storyComposerDialog.instagramStoryPicker.isEditingStory>.tikoraStoryEffectsHost{right:60px!important;left:8px!important}
 }
+
+/* Reels upload action: visible only while the Reels screen is active. */
+#reels .reelsUploadButton{position:fixed!important;right:20px!important;bottom:calc(78px + env(safe-area-inset-bottom))!important;z-index:30!important;width:58px!important;height:58px!important;padding:0!important;border:0!important;border-radius:50%!important;background:#38bdf8!important;color:#07131f!important;font-size:38px!important;line-height:1!important;display:grid!important;place-items:center!important;box-shadow:0 4px 18px #0005!important;cursor:pointer!important}
+#reels .reelsUploadButton:focus-visible{outline:3px solid #fff!important;outline-offset:3px!important}
+
+/* Story camera mode rail: all four modes are real touch targets. */
+.igStoryModeRail{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;align-items:stretch!important;gap:4px!important;pointer-events:auto!important}
+.igStoryModeRail button{display:flex!important;align-items:center!important;justify-content:center!important;min-width:0!important;min-height:52px!important;padding:12px 4px!important;margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;color:inherit!important;font:inherit!important;font-size:13px!important;font-weight:600!important;white-space:nowrap!important;touch-action:manipulation!important;pointer-events:auto!important;cursor:pointer!important}
+.igStoryModeRail button.active,.igStoryModeRail button[aria-current="true"]{font-weight:800!important;border-bottom:3px solid currentColor!important}
+.igStoryModeRail button:focus-visible{outline:2px solid #38bdf8!important;outline-offset:-3px!important}
+
+/* TIKORA chat: scheduled send and swipe-to-reply controls */
+.dmSchedulePanel{display:flex;flex-direction:column;gap:10px;margin:8px 12px;padding:14px;border:1px solid #38bdf855;border-radius:16px;background:#101c2b;color:#f8fafc;box-shadow:0 8px 24px #0004}
+.dmSchedulePanel[hidden],.dmReplyPreview[hidden]{display:none!important}
+.dmSchedulePanel>b{font-size:14px;font-weight:800}
+.dmSchedulePanel input{width:100%;min-height:44px;padding:10px 12px;border:1px solid #ffffff2c;border-radius:11px;background:#17283a;color:#fff;color-scheme:dark;font:inherit}
+.dmSchedulePanel>div{display:flex;justify-content:flex-end;gap:8px}
+.dmSchedulePanel button{min-height:38px;padding:8px 14px;border:0;border-radius:10px;background:#26384b;color:#fff;font-weight:700}
+.dmSchedulePanel button:last-child{background:#38bdf8;color:#07131f}
+.dmSchedulePanel button:disabled{opacity:.55}
+.dmReplyPreview{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 12px 0;padding:9px 12px;border-left:3px solid #38bdf8;border-radius:10px;background:#17283a;color:#f8fafc}
+.dmReplyPreview span{display:flex;flex-direction:column;gap:3px;min-width:0}
+.dmReplyPreview b{font-size:12px;color:#7dd3fc}
+.dmReplyPreview small{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:70vw}
+.dmReplyPreview button{width:30px;height:30px;border:0;border-radius:50%;background:#ffffff18;color:#fff;font-size:20px}
+.dmQuotedMessage{margin:6px 0 4px;padding:7px 10px;border-left:3px solid #38bdf8;border-radius:8px;background:#0b1725;color:#e2e8f0;display:flex;flex-direction:column;gap:3px;max-width:100%}
+.dmQuotedMessage b{font-size:11px;color:#7dd3fc}
+.dmQuotedMessage span{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:65vw}
+.dmScheduledRow{opacity:.9;border:1px dashed #38bdf888}
+#scheduleChat{font-size:22px;min-width:38px;color:#7dd3fc}
+.dmMessageActions [data-reply-message]{color:#7dd3fc}
+
+
+/* Mobile-safe Explore search result cards: prevent usernames and action
+   buttons from being clipped horizontally on narrow screens. */
+.userResult{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:10px;
+ width:calc(100% - 32px);
+ max-width:100%;
+ min-width:0;
+ margin:10px 16px;
+ padding:14px;
+ align-items:stretch;
+}
+.userResult b,.userResult span{
+ grid-column:1 / -1;
+ min-width:0;
+ max-width:100%;
+ overflow-wrap:anywhere;
+ word-break:break-word;
+}
+.userResult button{
+ width:100%;
+ min-width:0;
+ max-width:100%;
+ padding:10px 8px;
+ white-space:normal;
+ overflow-wrap:anywhere;
+ word-break:break-word;
+ line-height:1.25;
+ font-size:14px;
+}
+#searchResults{min-width:0;max-width:100%;overflow-x:hidden}

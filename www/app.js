@@ -56,7 +56,7 @@ window.addEventListener("unhandledrejection",event=>{
  const authMessage=$("authMsg");
  if(authMessage && !$("auth")?.hidden) authMessage.textContent="Giriş ekranı hatası: "+(reason?.message||String(reason||"Bilinmeyen hata"));
 });
-let user=null,profile=null,activePeer=null,posts=[];
+let user=null,profile=null,activePeer=null,activeReply=null,posts=[];
 let userPrefs={archive_ids:[],favorite_ids:[],muted_ids:[],restricted_ids:[],close_friend_ids:[],hide_like_counts:false,notifications_enabled:true,live_notifications_enabled:true,reduce_motion:false,large_text:false,high_contrast:false,data_saver:false,auto_save_media:false,quiet_notifications:false,story_replies:true,allow_tags:'everyone',allow_mentions:'everyone',comment_filter:false,hidden_words:'',language:'tr',daily_limit_minutes:0};
 const loadState={feedPromise:null,videoPromise:null,inboxPromise:null,storiesPromise:null,feedLoadedAt:0,feedCacheKey:"",videoLoadedAt:0,inboxLoadedAt:0,storiesLoadedAt:0,profileLoadedAt:0,profileCacheUserId:"",settingsLoadedAt:0,settingsCacheUserId:""};
 window.tikoraFeedMode=window.tikoraFeedMode||"forYou";
@@ -187,14 +187,23 @@ function initTikoraBackNavigation(){
  const nativeClose=HTMLDialogElement.prototype.close;
  const isTransientInboxDialog=dialog=>dialog?.classList?.contains("dmRequestsDialog")||dialog?.classList?.contains("dmGroupDialog");
  HTMLDialogElement.prototype.showModal=function(){
-  // Inbox sheets stay inside Messages; they must not add a route history entry.
-  if(!this.open&&!this.classList.contains("storyComposerDialog")&&!isTransientInboxDialog(this)){history.pushState({tikoraDialog:true,tikoraScreen:window.tikoraCurrentScreen||"home"},"",location.pathname+location.search)}
+  // Give each dialog its own history marker. A delayed close event from an older
+  // dialog must never pop the history entry of a dialog opened immediately after it.
+  if(!this.open&&!this.classList.contains("storyComposerDialog")&&!isTransientInboxDialog(this)){
+   const dialogId="tikora-dialog-"+Date.now()+"-"+(++window.tikoraDialogHistorySeq|| (window.tikoraDialogHistorySeq=1));
+   this.__tikoraHistoryId=dialogId;
+   history.pushState({tikoraDialog:true,tikoraDialogId:dialogId,tikoraScreen:window.tikoraCurrentScreen||"home"},"",location.pathname+location.search);
+  }
   return nativeShow.call(this);
  };
  document.addEventListener("close",function(event){
   const dialog=event.target;
   if(!(dialog instanceof HTMLDialogElement)||dialog.__tikoraClosingFromPop||isTransientInboxDialog(dialog))return;
-  if(history.state&&history.state.tikoraDialog)history.back();
+  // Only consume the history entry created by this exact dialog instance.
+  if(dialog.__tikoraHistoryId&&history.state&&history.state.tikoraDialogId===dialog.__tikoraHistoryId){
+   dialog.__tikoraHistoryId=null;
+   history.back();
+  }
  },true);
  // Android hardware/system back button: close the top dialog or return to the previous in-app screen.
  try{
@@ -429,6 +438,7 @@ async function showComments(id){
  if(error){safeErr(error);return}
  const d=document.createElement("dialog");d.className="commentsDialog";
  d.innerHTML=`<div class="commentSheet"><div class="sheetHandle"></div><h2>Yorumlar</h2><div class="commentList">${(data||[]).filter(c=>{const words=(userPrefs.hidden_words||"").split(",").map(w=>w.trim().toLocaleLowerCase("tr")).filter(Boolean);return !userPrefs.comment_filter||!words.some(w=>String(c.body||"").toLocaleLowerCase("tr").includes(w))}).map(c=>`<div class="commentRow"><div class="commentAvatar">${esc((c.profiles?.username||"?")[0].toUpperCase())}</div><div><b>@${esc(c.profiles?.username||"kullanici")}</b><p>${esc(c.body)}</p></div></div>`).join("")||"<p class='empty'>Henüz yorum yok.</p>"}</div><div class="commentComposer"><textarea id="newComment" rows="1" placeholder="Yorum ekle..."></textarea><button type="button" id="sendComment">Paylaş</button></div></div>`;
+ 
  document.body.appendChild(d);d.showModal();
  d.addEventListener("click",event=>{if(event.target===d)d.close()});
  d.addEventListener("cancel",()=>d.close());
@@ -1006,36 +1016,132 @@ async function openChat(id){
  box.innerHTML="<p class='empty'>Sohbet yükleniyor…</p>";
  try{
   // Fetch peer, message history and visibility metadata concurrently.
-  const [profileResult,messagesResult,hiddenResult,clearResult]=await Promise.all([
+  const [profileResult,messagesResult,hiddenResult,clearResult,scheduledResult]=await Promise.all([
    client.from("profiles").select("username,avatar_url,is_verified").eq("id",id).maybeSingle(),
-   client.from("messages").select("id,sender_id,receiver_id,body,created_at").or(`and(sender_id.eq.${requestUserId},receiver_id.eq.${id}),and(sender_id.eq.${id},receiver_id.eq.${requestUserId})`).order("created_at",{ascending:true}).limit(100),
+   client.from("messages").select("id,sender_id,receiver_id,body,created_at,reply_to").or(`and(sender_id.eq.${requestUserId},receiver_id.eq.${id}),and(sender_id.eq.${id},receiver_id.eq.${requestUserId})`).order("created_at",{ascending:true}).limit(100),
    client.from("message_hidden_for_user").select("message_id").eq("user_id",requestUserId),
-   client.from("conversation_clears").select("cleared_at").eq("user_id",requestUserId).eq("peer_id",id).maybeSingle()
+   client.from("conversation_clears").select("cleared_at").eq("user_id",requestUserId).eq("peer_id",id).maybeSingle(),
+   client.from("scheduled_messages").select("id,body,send_at").eq("sender_id",requestUserId).eq("receiver_id",id).eq("status","scheduled").order("send_at",{ascending:true})
   ]);
   if(activePeer!==id||user?.id!==requestUserId)return;
   if(profileResult.error){box.innerHTML=`<p class='empty'>Kullanıcı bilgisi alınamadı: ${esc(profileResult.error.message)}</p>`;return}
   if(messagesResult.error){box.innerHTML=`<p class='empty'>Sohbet açılamadı: ${esc(messagesResult.error.message)}</p>`;return}
-  if(hiddenResult.error||clearResult.error){box.innerHTML="<p class='empty'>Sohbet bilgileri alınamadı.</p>";return}
-  const p=profileResult.data,rawMessages=messagesResult.data,hiddenIds=new Set((hiddenResult.data||[]).map(x=>x.message_id)),clearedAt=clearResult.data?.cleared_at;
-  const data=(rawMessages||[]).filter(m=>!hiddenIds.has(m.id)&&(!clearedAt||new Date(m.created_at)>new Date(clearedAt)));
+  if(hiddenResult.error||clearResult.error||scheduledResult.error){box.innerHTML="<p class='empty'>Sohbet bilgileri alınamadı.</p>";return}
+  const rawMessages=messagesResult.data||[];
+  // Avoid a PostgREST self-relationship embed (messages -> messages), which
+  // can fail when the schema cache has not resolved the self-FK relationship.
+  // Fetch quoted messages separately and attach them locally instead.
+  const replyIds=[...new Set(rawMessages.map(m=>m.reply_to).filter(Boolean))];
+  let replyMap=new Map();
+  if(replyIds.length){
+   const repliesResult=await client.from("messages").select("id,body,sender_id").in("id",replyIds);
+   if(repliesResult.error)console.warn("Yanıtlanan mesaj önizlemeleri alınamadı:",repliesResult.error.message);
+   else replyMap=new Map((repliesResult.data||[]).map(m=>[String(m.id),m]));
+  }
+  const p=profileResult.data,hiddenIds=new Set((hiddenResult.data||[]).map(x=>x.message_id)),clearedAt=clearResult.data?.cleared_at;
+  const data=rawMessages.map(m=>({...m,reply:replyMap.get(String(m.reply_to))||null})).filter(m=>!hiddenIds.has(m.id)&&(!clearedAt||new Date(m.created_at)>new Date(clearedAt)));
   const av=p?.avatar_url?`<img class="dmAvatar" loading="lazy" decoding="async" src="${esc(p.avatar_url)}">`:`<span class="dmAvatar dmInitial">${esc((p?.username||"?")[0].toUpperCase())}</span>`;
-  const history=data.map(renderChatMessage).join("");
-  box.innerHTML=`<div class="chatHead dmChatHead"><button id="backInbox" type="button">‹</button>${av}<div><b>@${esc(p?.username||"kullanici")} ${verifiedBadge(p?.is_verified)}${founderBadge(id)}</b><small>TIKORA mesajları</small><button id="clearChatForMe" type="button" class="dmClearChat">Sohbeti temizle</button></div></div><div id="chatHistory" class="dmChatHistory">${history||"<p class='empty'>Henüz mesaj yok. Merhaba de!</p>"}</div><div class="chatComposer dmComposer"><button id="attachChat" type="button" aria-label="Fotoğraf veya video ekle">＋</button><input id="chatFile" type="file" accept="image/*,video/*" hidden><button id="recordVoice" type="button" aria-label="Sesli mesaj kaydet">🎙</button><textarea id="chatText" placeholder="Mesaj..." rows="1"></textarea><button id="sendChat" type="button" aria-label="Gönder">➤</button></div>`;
+  const history=[...data.map(renderChatMessage),...(scheduledResult.data||[]).map(renderScheduledChatMessage)].join("");activeReply=null;
+  box.innerHTML=`<div class="chatHead dmChatHead"><button id="backInbox" type="button">‹</button>${av}<div><b>@${esc(p?.username||"kullanici")} ${verifiedBadge(p?.is_verified)}${founderBadge(id)}</b><small>TIKORA mesajları</small><button id="clearChatForMe" type="button" class="dmClearChat">Sohbeti temizle</button></div></div><div id="chatHistory" class="dmChatHistory">${history||"<p class='empty'>Henüz mesaj yok. Merhaba de!</p>"}</div><div id="chatReplyPreview" class="dmReplyPreview" hidden></div><div id="scheduleChatPanel" class="dmSchedulePanel" hidden><b>Zaman ayarlı mesaj</b><input id="scheduleChatAt" type="datetime-local"><div><button id="cancelScheduleChat" type="button">Vazgeç</button><button id="confirmScheduleChat" type="button">Planla</button></div></div><div class="chatComposer dmComposer"><button id="scheduleChat" type="button" aria-label="Zaman ayarlı mesaj">◷</button><button id="attachChat" type="button" aria-label="Fotoğraf veya video ekle">＋</button><input id="chatFile" type="file" accept="image/*,video/*" hidden><button id="recordVoice" type="button" aria-label="Sesli mesaj kaydet">🎙</button><textarea id="chatText" placeholder="Mesaj..." rows="1"></textarea><button id="sendChat" type="button" aria-label="Gönder">➤</button></div>`;
   $("backInbox").onclick=()=>{activePeer=null;box.innerHTML="";loadInbox(true)};
-  $("clearChatForMe").onclick=clearChatForMe;$("sendChat").onclick=sendChat;
+  $("clearChatForMe").onclick=clearChatForMe;$("sendChat").onclick=sendChat;$("scheduleChat").onclick=()=>toggleScheduleChat(true);$("cancelScheduleChat").onclick=()=>toggleScheduleChat(false);$("confirmScheduleChat").onclick=scheduleChatMessage;
   $("chatText").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendChat()}});
-  $("attachChat").onclick=()=>$("chatFile").click();$("chatFile").onchange=sendChatMedia;$("recordVoice").onclick=recordVoiceMessage;
+  $("attachChat").onclick=()=>$("chatFile").click();$("chatFile").onchange=sendChatMedia;$("recordVoice").onclick=recordVoiceMessage;installChatReplyGestures();
   startChatRealtime(id);const hist=$("chatHistory");if(hist)hist.scrollTop=hist.scrollHeight;
  }catch(error){console.error("Sohbet yüklenemedi:",error);if(activePeer===id)box.innerHTML=`<p class='empty'>Sohbet yüklenemedi: ${esc(error?.message||"Bağlantını kontrol et.")}</p>`;}
 }
 
-function renderChatMessage(m){const out=m.sender_id===user.id,unsent=m.body==='Bu mesaj gönderimden geri alındı.';let html='<div class="dmMessageRow '+(out?'outgoing':'incoming')+'" data-message-id="'+m.id+'"><p class="bubble '+(out?'mine':'theirs')+'">'+(unsent?esc(m.body):chatBodyHtml(m.body))+'</p><time>'+new Date(m.created_at).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})+'</time><div class="dmMessageActions"><button type="button" data-message-action="hide" data-message-id="'+m.id+'">Kendim için sil</button>'+(out&&!unsent?'<button type="button" data-message-action="unsend" data-message-id="'+m.id+'">Herkesten geri al</button>':'')+'</div></div>';return html}
+function renderChatMessage(m){
+ const out=m.sender_id===user.id,unsent=m.body==="Bu mesaj gönderimden geri alındı.";const q=m.reply&&m.reply.body?'<div class="dmQuotedMessage"><b>Yanıtlanan mesaj</b><span>'+esc(String(m.reply.body).slice(0,140))+'</span></div>':"";
+ return '<div class="dmMessageRow '+(out?"outgoing":"incoming")+'" data-message-id="'+m.id+'" data-reply-text="'+esc(String(m.body||"").slice(0,180))+'">'+q+'<p class="bubble '+(out?"mine":"theirs")+'">'+(unsent?esc(m.body):chatBodyHtml(m.body))+'</p><time>'+new Date(m.created_at).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"})+'</time><div class="dmMessageActions"><button type="button" data-reply-message="'+m.id+'">Yanıtla</button><button type="button" data-message-action="hide" data-message-id="'+m.id+'">Kendim için sil</button>'+(out&&!unsent?'<button type="button" data-message-action="unsend" data-message-id="'+m.id+'">Herkesten geri al</button>':"")+'</div></div>';
+}
+function renderScheduledChatMessage(m){return '<div class="dmMessageRow outgoing dmScheduledRow" data-scheduled-id="'+esc(m.id)+'"><p class="bubble mine">'+esc(m.body)+'</p><time>◷ '+new Date(m.send_at).toLocaleString("tr-TR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+' · Planlandı</time><div class="dmMessageActions"><button type="button" data-cancel-scheduled="'+esc(m.id)+'">İptal et</button></div></div>'}
+function toggleScheduleChat(show){const panel=$("scheduleChatPanel"),field=$("scheduleChatAt");if(!panel)return;panel.hidden=!show;if(show&&field){const min=new Date(Date.now()+60000),max=new Date(Date.now()+30*86400000);field.min=new Date(min.getTime()-min.getTimezoneOffset()*60000).toISOString().slice(0,16);field.max=new Date(max.getTime()-max.getTimezoneOffset()*60000).toISOString().slice(0,16);field.value=field.min;field.focus()}}
+async function scheduleChatMessage(){const input=$("chatText"),field=$("scheduleChatAt"),body=input?.value.trim(),peer=activePeer,when=field?.value?new Date(field.value):null;if(!body||!peer||!user){toast("Önce zamanlanacak mesajı yaz");return}if(!when||Number.isNaN(when.getTime())||when.getTime()<Date.now()+30000||when.getTime()>Date.now()+30*86400000){toast("Gönderim zamanı 1 dakika ile 30 gün arasında olmalı");return}if(!(await canMessagePeer(peer)))return;const btn=$("confirmScheduleChat");if(btn)btn.disabled=true;try{const {data,error}=await client.from("scheduled_messages").insert({sender_id:user.id,receiver_id:peer,body,send_at:when.toISOString()}).select("id,body,send_at").single();if(error)throw error;$("chatHistory").insertAdjacentHTML("beforeend",renderScheduledChatMessage(data));$("chatHistory").scrollTop=$("chatHistory").scrollHeight;input.value="";toggleScheduleChat(false);toast("Mesaj gönderilmek üzere planlandı")}catch(e){console.error("Planlı mesaj kaydedilemedi:",e);toast("Mesaj planlanamadı: "+(e?.message||"Tekrar dene"))}finally{if(btn)btn.disabled=false}}
+async function cancelScheduledChatMessage(id){const {error}=await client.from("scheduled_messages").delete().eq("id",id).eq("status","scheduled");if(error){toast("Planlı mesaj iptal edilemedi");return}document.querySelectorAll("[data-scheduled-id]").forEach(el=>{if(el.dataset.scheduledId===id)el.remove()});toast("Planlı mesaj iptal edildi")}
+function setChatReply(id){const row=document.querySelector('[data-message-id="'+CSS.escape(id)+'"]');if(!row)return;activeReply={id:id,text:row.dataset.replyText||"Mesaj"};const p=$("chatReplyPreview");if(p){p.innerHTML='<span><b>Yanıtlanıyor</b><small>'+esc(activeReply.text.slice(0,140))+'</small></span><button type="button" id="cancelChatReply" aria-label="Yanıtı kapat">×</button>';p.hidden=false;$("cancelChatReply").onclick=clearChatReply}$("chatText")?.focus()}
+function clearChatReply(){activeReply=null;const p=$("chatReplyPreview");if(p){p.hidden=true;p.innerHTML=""}}
+function installChatReplyGestures(){const h=$("chatHistory");if(!h)return;let start=null;h.addEventListener("touchstart",e=>{const row=e.target.closest(".dmMessageRow[data-message-id]");if(row&&e.touches.length===1)start={id:row.dataset.messageId,x:e.touches[0].clientX,y:e.touches[0].clientY}},{passive:true});h.addEventListener("touchend",e=>{if(!start)return;const t=e.changedTouches[0],dx=t.clientX-start.x,dy=t.clientY-start.y;if(Math.abs(dx)>58&&Math.abs(dx)>Math.abs(dy)*1.25)setChatReply(start.id);start=null},{passive:true});h.addEventListener("touchcancel",()=>{start=null},{passive:true});h.addEventListener("click",e=>{const r=e.target.closest("[data-reply-message]"),x=e.target.closest("[data-cancel-scheduled]");if(r)setChatReply(r.dataset.replyMessage);if(x)cancelScheduledChatMessage(x.dataset.cancelScheduled)})}
 async function chatMessageAction(action,id){if(action==='unsend'&&!confirm('Mesaj iki taraftan geri alınacak. Emin misin?'))return;const {error}=await client.rpc(action==='hide'?'tikora_delete_message_for_me':'tikora_unsend_message',{p_message_id:id});if(error){toast(error.message);return}if(activePeer)await openChat(activePeer);loadInbox(true)}
 async function clearChatForMe(){if(!activePeer||!confirm('Sohbet yalnızca senin tarafından temizlenecek. Devam edilsin mi?'))return;const {error}=await client.rpc('tikora_clear_chat_for_me',{p_peer_id:activePeer});if(error){toast(error.message);return}await openChat(activePeer);loadInbox(true)}
-async function uploadChatMedia(file,type){if(!file||!activePeer||!user)return;if(!(await canMessagePeer(activePeer)))return;if(file.size>50*1024*1024){toast("Dosya en fazla 50 MB olabilir");return}const ext=(file.name?.split(".").pop()|| (type==="audio"?"webm":type)).toLowerCase();const path=`messages/${user.id}/${Date.now()}.${ext}`;const up=await client.storage.from("media").upload(path,file,{upsert:false});if(up.error){safeErr(up.error);return}const url=client.storage.from("media").getPublicUrl(path).data.publicUrl;const {error}=await client.from("messages").insert({sender_id:user.id,receiver_id:activePeer,body:`[TIKORA_MEDIA:${type}]${url}`});if(error){safeErr(error);return}await client.from("notifications").insert({user_id:activePeer,actor_id:user.id,type:"message",reference_id:user.id});await openChat(activePeer)}
+async function uploadChatMedia(file,type,targetPeer=activePeer){if(!file||!targetPeer||!user)return false;if(!(await canMessagePeer(targetPeer)))return false;if(file.size>50*1024*1024){toast("Dosya en fazla 50 MB olabilir");return false}const ext=(file.name?.split(".").pop()||(type==="audio"?"webm":type)).toLowerCase();const path=`messages/${user.id}/${Date.now()}.${ext}`;const up=await client.storage.from("media").upload(path,file,{upsert:false,contentType:file.type||undefined});if(up.error){safeErr(up.error);return false}const url=client.storage.from("media").getPublicUrl(path).data.publicUrl;const {error}=await client.from("messages").insert({sender_id:user.id,receiver_id:targetPeer,body:`[TIKORA_MEDIA:${type}]${url}`});if(error){safeErr(error);return false}await client.from("notifications").insert({user_id:targetPeer,actor_id:user.id,type:"message",reference_id:user.id});if(activePeer===targetPeer)await openChat(targetPeer);return true}
 async function sendChatMedia(){const input=$("chatFile"),file=input?.files?.[0];if(!file)return;await uploadChatMedia(file,file.type.startsWith("video")?"video":"image");input.value=""}
-async function recordVoiceMessage(){if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast("Bu cihazda ses kaydı desteklenmiyor");return}const btn=$("recordVoice");try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});const recorder=new MediaRecorder(stream);const chunks=[];recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};recorder.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());const blob=new Blob(chunks,{type:recorder.mimeType||"audio/webm"});await uploadChatMedia(new File([blob],`voice-${Date.now()}.webm`,{type:blob.type}),"audio");btn.textContent="🎙"};recorder.start();btn.textContent="■";btn.onclick=()=>recorder.stop();toast("Ses kaydediliyor. Bitirmek için ■ tuşuna bas.")}catch(e){toast("Mikrofon izni verilmedi veya kayıt başlatılamadı")}}
-async function sendChat(){const input=$("chatText"),body=input?.value.trim(),peer=activePeer;if(!body||!peer||!user)return;if(!(await canMessagePeer(peer)))return;const history=$("chatHistory"),btn=$("sendChat");if(!history||btn?.dataset.sending==="1")return;if(btn)btn.dataset.sending="1";const row=document.createElement("div");row.className="dmMessageRow outgoing";row.innerHTML=`<p class="bubble mine">${esc(body)}</p><time>Gönderiliyor…</time>`;history.appendChild(row);history.scrollTop=history.scrollHeight;input.value="";try{const {error}=await client.from("messages").insert({sender_id:user.id,receiver_id:peer,body});if(error)throw error;const time=row.querySelector("time");if(time)time.textContent=new Date().toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});client.from("notifications").insert({user_id:peer,actor_id:user.id,type:"message",reference_id:user.id}).then(x=>{if(x.error)console.warn("Mesaj bildirimi kaydedilemedi:",x.error.message)});refreshNotificationCount()}catch(e){row.remove();input.value=body;safeErr(e)}finally{if(btn)delete btn.dataset.sending}}
+async function recordVoiceMessage(){
+ const btn=$("recordVoice");
+ if(!btn)return;
+ const resetButton=()=>{
+  btn.__tikoraRecorder=null;
+  btn.disabled=false;
+  btn.textContent="🎙";
+  btn.setAttribute("aria-pressed","false");
+  btn.removeAttribute("data-recording");
+ };
+ const active=btn.__tikoraRecorder;
+ if(active){
+  if(active.state==="recording"||active.state==="paused"){
+   btn.disabled=true;
+   btn.textContent="…";
+   try{active.stop()}catch(error){console.error("Ses kaydı durdurulamadı:",error);resetButton();toast("Kayıt durdurulamadı; tekrar dene")}
+  }
+  return;
+ }
+ const targetPeer=activePeer;
+ if(!targetPeer||!user)return;
+ if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){
+  toast("Bu ekranda mikrofon kaydı desteklenmiyor. Uygulama izinlerini kontrol et.");
+  return;
+ }
+ let stream=null,recorder=null;
+ const chunks=[];
+ try{
+  btn.disabled=true;
+  btn.textContent="…";
+  stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  if(!stream.getAudioTracks().some(track=>track.readyState==="live"))throw new Error("Mikrofon akışı başlatılamadı");
+  const candidates=["audio/webm;codecs=opus","audio/webm","audio/mp4"];
+  const mimeType=candidates.find(type=>window.MediaRecorder.isTypeSupported(type));
+  recorder=mimeType?new MediaRecorder(stream,{mimeType}):new MediaRecorder(stream);
+  btn.__tikoraRecorder=recorder;
+  recorder.addEventListener("dataavailable",event=>{
+   if(event.data&&event.data.size>0)chunks.push(event.data);
+  });
+  recorder.addEventListener("error",event=>{
+   console.error("MediaRecorder hata:",event.error||event);
+   toast("Ses kaydı sırasında hata oluştu");
+  });
+  recorder.addEventListener("stop",async()=>{
+   stream?.getTracks().forEach(track=>track.stop());
+   const actualType=recorder.mimeType||mimeType||"audio/webm";
+   const blob=new Blob(chunks,{type:actualType});
+   resetButton();
+   if(!blob.size){toast("Ses kaydı boş. Tekrar kayıt yapmayı dene.");return}
+   const ext=actualType.includes("mp4")?"m4a":actualType.includes("ogg")?"ogg":"webm";
+   const file=new File([blob],`voice-${Date.now()}.${ext}`,{type:actualType});
+   try{
+    btn.disabled=true;
+    btn.textContent="Gönderiliyor…";
+    const sent=await uploadChatMedia(file,"audio",targetPeer);
+    if(sent)toast("Sesli mesaj gönderildi");
+    else toast("Ses kaydı oluştu ancak gönderilemedi. Bağlantı ve mesaj izinlerini kontrol et.");
+   }catch(error){
+    console.error("Ses dosyası gönderilemedi:",error);
+    toast("Sesli mesaj gönderilemedi: "+(error?.message||"Tekrar dene"));
+   }finally{resetButton()}
+  },{once:true});
+  recorder.start(1000);
+  btn.disabled=false;
+  btn.textContent="■";
+  btn.setAttribute("aria-pressed","true");
+  btn.setAttribute("data-recording","true");
+  toast("Ses kaydediliyor. Bitirmek için ■ tuşuna bas.");
+ }catch(error){
+  console.error("Mikrofon/kayıt başlatma hatası:",error);
+  stream?.getTracks().forEach(track=>track.stop());
+  resetButton();
+  toast(error?.name==="NotAllowedError"?"Mikrofon izni verilmedi. Android ayarlarından TIKORA mikrofon iznini aç.":error?.name==="NotFoundError"?"Mikrofon bulunamadı.":error?.message||"Ses kaydı başlatılamadı");
+ }
+}
+async function sendChat(){const input=$("chatText"),body=input?.value.trim(),peer=activePeer;if(!body||!peer||!user)return;if(!(await canMessagePeer(peer)))return;const history=$("chatHistory"),btn=$("sendChat");if(!history||btn?.dataset.sending==="1")return;if(btn)btn.dataset.sending="1";const row=document.createElement("div");row.className="dmMessageRow outgoing";row.innerHTML=`<p class="bubble mine">${esc(body)}</p><time>Gönderiliyor…</time>`;history.appendChild(row);history.scrollTop=history.scrollHeight;input.value="";const replySnapshot=activeReply;clearChatReply();try{const {error}=await client.from("messages").insert({sender_id:user.id,receiver_id:peer,body,reply_to:replySnapshot?.id||null});if(error)throw error;const time=row.querySelector("time");if(time)time.textContent=new Date().toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});client.from("notifications").insert({user_id:peer,actor_id:user.id,type:"message",reference_id:user.id}).then(x=>{if(x.error)console.warn("Mesaj bildirimi kaydedilemedi:",x.error.message)});refreshNotificationCount()}catch(e){row.remove();input.value=body;safeErr(e)}finally{if(btn)delete btn.dataset.sending}}
 async function loadStories(force=false){
  if(!force&&$("storyList")?.dataset.loaded==="1"&&Date.now()-loadState.storiesLoadedAt<90000)return;
  if(loadState.storiesPromise)return loadState.storiesPromise;
@@ -1118,7 +1224,7 @@ async function addStory(){
  // Warm up the live video SDK while the user is still choosing a story action.
  preloadTikoraJitsi().catch(error=>console.warn("Canlı yayın servisi arka planda hazırlanamadı:",error));
  const d=document.createElement("dialog");d.className="storyComposerDialog instagramStoryPicker";
- d.innerHTML='<div class="igStoryTop igStoryCameraTop"><button type="button" id="closeStoryComposer" aria-label="Kapat">×</button><b>Hikâye</b><button type="button" id="storySettings" aria-label="Ayarlar">⚙</button></div><div class="igStoryCameraTools"><button type="button" id="storyTemplates" aria-label="Şablonlar">Aa</button><button type="button" id="openStoryMusic" aria-label="Müzik">♫</button><button type="button" id="storyCollage" aria-label="Kolaj">▧</button><button type="button" id="storyLive" aria-label="Canlı yayın">LIVE</button></div><div class="igStoryCameraViewport" id="igStoryCameraViewport"><video id="storyCameraPreview" autoplay muted playsinline></video><div class="igStoryCameraFallback" id="storyCameraFallback"><span class="igCameraGlyph">◎</span><b>Hikâyeni oluştur</b><small>Fotoğraf çek veya galerinden seç</small><button type="button" id="openStoryCamera">Kamerayı aç</button></div></div><div class="igStoryCameraDock"><button type="button" id="openStoryGallery" class="igStoryGalleryThumb" aria-label="Galeriyi aç"><span>▧</span><small>Galeri</small></button><button type="button" id="storyShutter" class="igStoryShutter" aria-label="Fotoğraf çek"><span></span></button><button type="button" id="storyFlipCamera" class="igStoryFlip" aria-label="Kamerayı değiştir">↻</button></div><div class="igStoryModeRail"><span>GÖNDERİ</span><b>HİKÂYE</b><span>REELS</span><span>CANLI</span></div><div class="igGalleryHead"><b>Son fotoğraflar</b><button type="button" id="pickMoreMedia">Tümünü gör</button></div><div class="igGalleryNotice">Galerinden fotoğraf veya video seçebilirsin.</div><div class="igGalleryGrid" id="igGalleryGrid"></div><div class="igStoryExtras" id="igStoryExtras" hidden><section class="igExtraPanel"><h3>⚡ Hızlı Araçlar</h3><div class="igQuickTools"><button type="button" data-story-tool="text"><i>Aa</i><span>Metin</span></button><button type="button" data-story-tool="sticker"><i>☻</i><span>Çıkartma</span></button><button type="button" data-story-tool="question"><i>?</i><span>Soru</span></button><button type="button" data-story-tool="poll"><i>☷</i><span>Anket</span></button><button type="button" data-story-tool="location"><i>⌖</i><span>Konum</span></button></div></section><section class="igExtraPanel"><div class="igExtraTitle"><h3>Son Kullanılan Şablonlar</h3><button type="button" id="showAllStoryTemplates">Tümünü Gör ›</button></div><div class="igRecentTemplates"><button type="button" data-recent-template="sunset" aria-label="Gün batımı şablonu"><i class="igRecentSunset"></i></button><button type="button" data-recent-template="lavender" aria-label="Lila şablonu"><i class="igRecentHeart">♡</i></button><button type="button" data-recent-template="midnight" aria-label="Gece şablonu"><i class="igRecentFrame"></i></button><button type="button" data-recent-template="forest" aria-label="Doğa şablonu"><i class="igRecentGlow">♥</i></button></div></section><section class="igExtraPanel"><div class="igExtraTitle"><h3>Albümlerim</h3><button type="button" id="showStoryAlbums">Tümünü Gör ›</button></div><div class="igStoryAlbums"><button type="button" data-story-album="camera"><i>📷</i><b>Kamera</b><small>Fotoğraf çek</small></button><button type="button" data-story-album="screenshots"><i>▧</i><b>Ekran Görüntüsü</b><small>Galeriden seç</small></button><button type="button" data-story-album="downloads"><i>↓</i><b>İndirilenler</b><small>Galeriden seç</small></button><button type="button" data-story-album="whatsapp"><i>◉</i><b>WhatsApp</b><small>Galeriden seç</small></button></div></section><section class="igExtraStorage"><b>Telefon Depolaması</b><span>Depolama bilgisi cihaz ayarlarından görüntülenir</span></section></div><input id="storyMediaInput" type="file" accept="image/*,video/*" hidden><input id="storyCollageInput" type="file" accept="image/*" multiple hidden><input id="storyCameraInput" type="file" accept="image/*" capture="environment" hidden><div class="igStoryEditor" id="igStoryEditor" hidden><div class="igStoryEditorTop"><button type="button" id="backToGallery" aria-label="Geri">‹</button><b>Hikâye düzenle</b><button type="button" id="storyEditorDone" aria-label="Bitti">✓</button></div><div class="igStoryCanvasWrap"><div id="storyPreview" class="storyPreview"><span>Seçilen medya burada görünecek</span></div><div class="igStoryEditRail"><button type="button" id="storyTextTool" aria-label="Metin ekle">Aa</button><button type="button" id="storyStickerTool" aria-label="Çıkartma ekle">☻</button><button type="button" id="changeStoryMusic" aria-label="Müzik ekle">♫</button><button type="button" id="storyEffectsTool" aria-label="Efektler">✦</button><button type="button" id="storyMoreTools" aria-label="Diğer araçlar">⌄</button></div></div><div class="igStoryEditorBottom"><textarea id="storyTextInput" maxlength="220" placeholder="Bir açıklama ekle..."></textarea><div class="storyEditorTools"><label>Yazı rengi <input id="storyTextColor" type="color" value="#ffffff"></label><div id="storyMusicPreview" class="storyMusicPreview"></div></div><div class="igStoryShareRow"><button type="button" class="igStoryAudience" id="storyAudienceEveryone"><span class="igAudienceIcon">◉</span><span>Hikâyelerin</span></button><button type="button" class="igStoryAudience" id="storyAudienceClose"><span class="igAudienceIcon close">★</span><span>Yakın Arkadaşlar</span></button><button type="button" id="publishStory" class="storyPublishButton" aria-label="Hikâyeyi paylaş">➜</button></div></div></div><div class="igTemplateSheet" id="igTemplateSheet" hidden><div class="igTemplateHead"><b>Hikâye şablonu seç</b><button type="button" id="closeTemplateSheet">×</button></div><div class="igTemplateOptions"><button type="button" class="active" data-template-style="sunset"><span class="templateSwatch sunset"></span>Gün batımı</button><button type="button" data-template-style="ocean"><span class="templateSwatch ocean"></span>Okyanus</button><button type="button" data-template-style="lavender"><span class="templateSwatch lavender"></span>Lila</button><button type="button" data-template-style="midnight"><span class="templateSwatch midnight"></span>Gece</button><button type="button" data-template-style="cream"><span class="templateSwatch cream"></span>Sade</button><button type="button" data-template-style="forest"><span class="templateSwatch forest"></span>Doğa</button></div><textarea id="templateText" maxlength="220" placeholder="Şablonuna yazı ekle..."></textarea><button type="button" id="applyStoryTemplate" class="igMusicDone">Şablonu uygula</button></div><div class="igMusicSheet" id="igMusicSheet" hidden><div class="igMusicHandle"></div><div class="igMusicSearch"><span>⌕</span><input id="storyMusicSearch" type="search" placeholder="Ara..." maxlength="80"></div><div class="igMusicTabs"><button type="button" class="active" data-music-tab="turkish">Türkçe</button><button type="button" data-music-tab="trending">Gündemde</button><button type="button" data-music-tab="saved">Kaydedilenler</button><button type="button" data-music-tab="original">Orijinal sesler</button></div><div id="storyMusicResults" class="igMusicResults"><p class="igMusicHint">Şarkı veya sanatçı ara. Kullanılabilir lisanslı parçalar burada listelenir.</p></div><button type="button" id="closeMusicSheet" class="igMusicDone">Bitti</button></div><div class="igEmojiSheet" id="igEmojiSheet" hidden><div class="igEmojiHead"><b>Emoji seç</b><button type="button" id="closeEmojiSheet">Bitti</button></div><div class="igEmojiCategories"><button type="button" data-emoji-category="smileys">Yüzler</button><button type="button" data-emoji-category="hearts">Kalpler</button><button type="button" data-emoji-category="nature">Doğa</button><button type="button" data-emoji-category="objects">Nesneler</button><button type="button" data-emoji-category="symbols">Semboller</button></div><div class="igEmojiGrid" id="igEmojiGrid"></div></div><input id="storyMusicInput" type="file" accept="audio/*" hidden></div>';
+ d.innerHTML='<div class="igStoryTop igStoryCameraTop"><button type="button" id="closeStoryComposer" aria-label="Kapat">×</button><b>Hikâye</b><button type="button" id="storySettings" aria-label="Ayarlar">⚙</button></div><div class="igStoryCameraTools"><button type="button" id="storyTemplates" aria-label="Şablonlar">Aa</button><button type="button" id="openStoryMusic" aria-label="Müzik">♫</button><button type="button" id="storyCollage" aria-label="Kolaj">▧</button><button type="button" id="storyLive" aria-label="Canlı yayın">LIVE</button></div><div class="igStoryCameraViewport" id="igStoryCameraViewport"><video id="storyCameraPreview" autoplay muted playsinline></video><div class="igStoryCameraFallback" id="storyCameraFallback"><span class="igCameraGlyph">◎</span><b>Hikâyeni oluştur</b><small>Fotoğraf çek veya galerinden seç</small><button type="button" id="openStoryCamera">Kamerayı aç</button></div></div><div class="igStoryCameraDock"><button type="button" id="openStoryGallery" class="igStoryGalleryThumb" aria-label="Galeriyi aç"><span>▧</span><small>Galeri</small></button><button type="button" id="storyShutter" class="igStoryShutter" aria-label="Fotoğraf çek"><span></span></button><button type="button" id="storyFlipCamera" class="igStoryFlip" aria-label="Kamerayı değiştir">↻</button></div><div class="igStoryModeRail" role="group" aria-label="Paylaşım türü"><button type="button" data-story-mode="post">GÖNDERİ</button><button type="button" data-story-mode="story" class="active" aria-current="true">HİKÂYE</button><button type="button" data-story-mode="reels">REELS</button><button type="button" data-story-mode="live">CANLI</button></div><div class="igGalleryHead"><b>Son fotoğraflar</b><button type="button" id="pickMoreMedia">Tümünü gör</button></div><div class="igGalleryNotice">Galerinden fotoğraf veya video seçebilirsin.</div><div class="igGalleryGrid" id="igGalleryGrid"></div><div class="igStoryExtras" id="igStoryExtras" hidden><section class="igExtraPanel"><h3>⚡ Hızlı Araçlar</h3><div class="igQuickTools"><button type="button" data-story-tool="text"><i>Aa</i><span>Metin</span></button><button type="button" data-story-tool="sticker"><i>☻</i><span>Çıkartma</span></button><button type="button" data-story-tool="question"><i>?</i><span>Soru</span></button><button type="button" data-story-tool="poll"><i>☷</i><span>Anket</span></button><button type="button" data-story-tool="location"><i>⌖</i><span>Konum</span></button></div></section><section class="igExtraPanel"><div class="igExtraTitle"><h3>Son Kullanılan Şablonlar</h3><button type="button" id="showAllStoryTemplates">Tümünü Gör ›</button></div><div class="igRecentTemplates"><button type="button" data-recent-template="sunset" aria-label="Gün batımı şablonu"><i class="igRecentSunset"></i></button><button type="button" data-recent-template="lavender" aria-label="Lila şablonu"><i class="igRecentHeart">♡</i></button><button type="button" data-recent-template="midnight" aria-label="Gece şablonu"><i class="igRecentFrame"></i></button><button type="button" data-recent-template="forest" aria-label="Doğa şablonu"><i class="igRecentGlow">♥</i></button></div></section><section class="igExtraPanel"><div class="igExtraTitle"><h3>Albümlerim</h3><button type="button" id="showStoryAlbums">Tümünü Gör ›</button></div><div class="igStoryAlbums"><button type="button" data-story-album="camera"><i>📷</i><b>Kamera</b><small>Fotoğraf çek</small></button><button type="button" data-story-album="screenshots"><i>▧</i><b>Ekran Görüntüsü</b><small>Galeriden seç</small></button><button type="button" data-story-album="downloads"><i>↓</i><b>İndirilenler</b><small>Galeriden seç</small></button><button type="button" data-story-album="whatsapp"><i>◉</i><b>WhatsApp</b><small>Galeriden seç</small></button></div></section><section class="igExtraStorage"><b>Telefon Depolaması</b><span>Depolama bilgisi cihaz ayarlarından görüntülenir</span></section></div><input id="storyMediaInput" type="file" accept="image/*,video/*" hidden><input id="storyCollageInput" type="file" accept="image/*" multiple hidden><input id="storyCameraInput" type="file" accept="image/*" capture="environment" hidden><div class="igStoryEditor" id="igStoryEditor" hidden><div class="igStoryEditorTop"><button type="button" id="backToGallery" aria-label="Geri">‹</button><b>Hikâye düzenle</b><button type="button" id="storyEditorDone" aria-label="Bitti">✓</button></div><div class="igStoryCanvasWrap"><div id="storyPreview" class="storyPreview"><span>Seçilen medya burada görünecek</span></div><div class="igStoryEditRail"><button type="button" id="storyTextTool" aria-label="Metin ekle">Aa</button><button type="button" id="storyStickerTool" aria-label="Çıkartma ekle">☻</button><button type="button" id="changeStoryMusic" aria-label="Müzik ekle">♫</button><button type="button" id="storyEffectsTool" aria-label="Efektler">✦</button><button type="button" id="storyMoreTools" aria-label="Diğer araçlar">⌄</button></div></div><div class="igStoryEditorBottom"><textarea id="storyTextInput" maxlength="220" placeholder="Bir açıklama ekle..."></textarea><div class="storyEditorTools"><label>Yazı rengi <input id="storyTextColor" type="color" value="#ffffff"></label><div id="storyMusicPreview" class="storyMusicPreview"></div></div><div class="igStoryShareRow"><button type="button" class="igStoryAudience" id="storyAudienceEveryone"><span class="igAudienceIcon">◉</span><span>Hikâyelerin</span></button><button type="button" class="igStoryAudience" id="storyAudienceClose"><span class="igAudienceIcon close">★</span><span>Yakın Arkadaşlar</span></button><button type="button" id="publishStory" class="storyPublishButton" aria-label="Hikâyeyi paylaş">➜</button></div></div></div><div class="igTemplateSheet" id="igTemplateSheet" hidden><div class="igTemplateHead"><b>Hikâye şablonu seç</b><button type="button" id="closeTemplateSheet">×</button></div><div class="igTemplateOptions"><button type="button" class="active" data-template-style="sunset"><span class="templateSwatch sunset"></span>Gün batımı</button><button type="button" data-template-style="ocean"><span class="templateSwatch ocean"></span>Okyanus</button><button type="button" data-template-style="lavender"><span class="templateSwatch lavender"></span>Lila</button><button type="button" data-template-style="midnight"><span class="templateSwatch midnight"></span>Gece</button><button type="button" data-template-style="cream"><span class="templateSwatch cream"></span>Sade</button><button type="button" data-template-style="forest"><span class="templateSwatch forest"></span>Doğa</button></div><textarea id="templateText" maxlength="220" placeholder="Şablonuna yazı ekle..."></textarea><button type="button" id="applyStoryTemplate" class="igMusicDone">Şablonu uygula</button></div><div class="igMusicSheet" id="igMusicSheet" hidden><div class="igMusicHandle"></div><div class="igMusicSearch"><span>⌕</span><input id="storyMusicSearch" type="search" placeholder="Ara..." maxlength="80"></div><div class="igMusicTabs"><button type="button" class="active" data-music-tab="turkish">Türkçe</button><button type="button" data-music-tab="trending">Gündemde</button><button type="button" data-music-tab="saved">Kaydedilenler</button><button type="button" data-music-tab="original">Orijinal sesler</button></div><div id="storyMusicResults" class="igMusicResults"><p class="igMusicHint">Şarkı veya sanatçı ara. Kullanılabilir lisanslı parçalar burada listelenir.</p></div><button type="button" id="closeMusicSheet" class="igMusicDone">Bitti</button></div><div class="igEmojiSheet" id="igEmojiSheet" hidden><div class="igEmojiHead"><b>Emoji seç</b><button type="button" id="closeEmojiSheet">Bitti</button></div><div class="igEmojiCategories"><button type="button" data-emoji-category="smileys">Yüzler</button><button type="button" data-emoji-category="hearts">Kalpler</button><button type="button" data-emoji-category="nature">Doğa</button><button type="button" data-emoji-category="objects">Nesneler</button><button type="button" data-emoji-category="symbols">Semboller</button></div><div class="igEmojiGrid" id="igEmojiGrid"></div></div><input id="storyMusicInput" type="file" accept="audio/*" hidden></div>';
  // Bind the Live action directly to this dialog's only Live button.
  const storyLiveButton=d.querySelector("#storyLive");
  if(!storyLiveButton)throw new Error("Hikâye Canlı Yayın düğmesi oluşturulamadı");
@@ -1130,6 +1236,38 @@ async function addStory(){
  storyLiveButton.addEventListener("pointerup",handleTikoraStoryLiveTap,{capture:true});
  storyLiveButton.addEventListener("touchend",handleTikoraStoryLiveTap,{capture:true,passive:false});
  storyLiveButton.addEventListener("click",handleTikoraStoryLiveTap,{capture:true});
+ // Bind the four visible mode controls inside the story picker itself.
+ d.querySelectorAll("[data-story-mode]").forEach(modeButton=>{
+  modeButton.addEventListener("click",event=>{
+   event.preventDefault();
+   event.stopPropagation();
+   const mode=modeButton.dataset.storyMode;
+   if(mode==="story"){
+    d.querySelectorAll("[data-story-mode]").forEach(button=>{button.classList.toggle("active",button===modeButton);button.removeAttribute("aria-current")});
+    modeButton.setAttribute("aria-current","true");
+    return;
+   }
+   if(mode==="live"){
+    handleTikoraStoryLiveTap({target:storyLiveButton,preventDefault(){},stopPropagation(){}});
+    return;
+   }
+   const closePickerAndOpen=()=>{
+    if(mode==="post"){
+     const input=$("media");if(input)input.accept="image/*,video/*";
+     const heading=$("postForm")?.querySelector("h2");if(heading)heading.textContent="Yeni gönderi";
+    }else if(mode==="reels"){
+     const input=$("media");if(input)input.accept="video/*";
+     const heading=$("postForm")?.querySelector("h2");if(heading)heading.textContent="Yeni Reels";
+    }
+    const composer=$("postDialog");
+    if(!composer){toast("Paylaşım ekranı bulunamadı");return}
+    if(typeof composer.showModal==="function"){if(!composer.open)composer.showModal()}
+    else{composer.setAttribute("open","");composer.style.display="block"}
+   };
+   d.close();
+   setTimeout(closePickerAndOpen,80);
+  },{capture:true});
+ });
  document.body.appendChild(d);d.showModal();
  const mediaInput=d.querySelector("#storyMediaInput"),cameraInput=d.querySelector("#storyCameraInput"),musicInput=d.querySelector("#storyMusicInput"),textInput=d.querySelector("#storyTextInput"),colorInput=d.querySelector("#storyTextColor"),preview=d.querySelector("#storyPreview"),musicPreview=d.querySelector("#storyMusicPreview"),publish=d.querySelector("#publishStory"),musicSearch=d.querySelector("#storyMusicSearch"),musicResults=d.querySelector("#storyMusicResults"),musicSheet=d.querySelector("#igMusicSheet"),editor=d.querySelector("#igStoryEditor"),gallery=d.querySelector("#igGalleryGrid");
  let mediaPreviewUrl=null,musicPreviewUrl=null,selectedCatalogTrack=null,currentMusicTab="turkish",selectedTemplateStyle="sunset",storyTextX=50,storyTextY=50,storyEffectsOpen=false;let storyEditorHost=null,storyEditorState={};try{storyEditorHost=document.createElement("div");storyEditorHost.innerHTML=tikoraEditorMarkup("story");const storyPreviewTarget=editor.querySelector("#storyPreview");if(storyPreviewTarget){storyEditorHost.className="tikoraStoryEffectsHost";const storyDialog=editor.closest("dialog");if(storyDialog)storyDialog.appendChild(storyEditorHost);else editor.appendChild(storyEditorHost);storyEditorHost.hidden=true;storyEditorState=tikoraBindMediaEditor(storyEditorHost,"story",v=>{storyEditorState=v;const target=preview.querySelector("img,video");if(target)target.style.filter=tikoraImageFilterCss(v);storyEditorHost.querySelectorAll("[data-preview-filter]").forEach(thumb=>{thumb.style.backgroundImage=mediaPreviewUrl?`url("${mediaPreviewUrl}")`:"none";thumb.style.filter=tikoraImageFilterCss({preset:thumb.dataset.previewFilter,brightness:100,contrast:100,saturation:100,blur:0})})})}}catch(storyEditorError){console.warn("Hikâye düzenleyici başlatılamadı; galeri ve kamera işlevleri korunuyor:",storyEditorError)}
@@ -1864,6 +2002,11 @@ async function openSettingsItem(id){
 }
 async function loadNotifications(){
  const box=$("notificationList"); if(!box)return;
+ // Opening the notification tab acknowledges all current notifications at once.
+ // Keep this scoped to the signed-in user; never change friend-request decisions.
+ const markRead=await client.from("notifications").update({is_read:true}).eq("user_id",user.id).eq("is_read",false);
+ if(markRead.error)console.warn("Bildirimler otomatik okundu yapılamadı:",markRead.error);
+ await refreshNotificationCount();
  const {data,error}=await client.from("notifications").select("id,type,actor_id,reference_id,is_read,created_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(60);
  if(error){box.innerHTML=`<p>${esc(error.message)}</p>`;return}
  const rows=data||[]; const ids=[...new Set(rows.map(x=>x.actor_id).filter(Boolean))];
@@ -1901,8 +2044,8 @@ async function loadNotifications(){
  }));
 }
 async function refreshNotificationCount(){
- const [noticeR,requestR]=await Promise.all([client.from("notifications").select("id",{count:"exact",head:true}).eq("user_id",user.id).eq("is_read",false),client.from("friend_requests").select("id",{count:"exact",head:true}).eq("receiver_id",user.id).eq("status","pending")]);
- const count=(noticeR.count||0)+(requestR.count||0);
+ const noticeR=await client.from("notifications").select("id",{count:"exact",head:true}).eq("user_id",user.id).eq("is_read",false);
+ const count=noticeR.count||0;
  if($("notificationCount"))$("notificationCount").textContent=userPrefs.notifications_enabled===false?"":(count?String(count):"");
 }
 function startNotificationRealtime(){
@@ -2347,6 +2490,13 @@ document.addEventListener("click",event=>{const ma=event.target.closest("[data-m
  if(liveJoin){event.preventDefault();joinTikoraLive(liveJoin.dataset.joinLive);return;}
 });
 $("publish").onclick=publish;
+const reelsShareButton=$("reelsShareButton");
+if(reelsShareButton)reelsShareButton.addEventListener("click",()=>{
+ const dialog=$("postDialog");
+ if(!dialog){toast("Paylaşım ekranı açılamadı");return}
+ if(typeof dialog.showModal==="function"){if(!dialog.open)dialog.showModal()}
+ else{dialog.setAttribute("open","");dialog.style.display="block"}
+});
 const postEditorHost=$("postMediaEditor");if(postEditorHost){postEditorHost.innerHTML=tikoraEditorMarkup("post");postEditorHost.hidden=true;window.__tikoraPostEditorState=tikoraBindMediaEditor(postEditorHost,"post",v=>{window.__tikoraPostEditorState=v});$("media").addEventListener("change",()=>{const f=$("media").files?.[0];postEditorHost.hidden=!(f&&f.type.startsWith("image/"))})}$("storyAdd").onclick=addStory;
 // Login button was missing its click binding: connect the visible button to the real login flow.
 // The button already has its onclick handler above; do not attach a second login request.
