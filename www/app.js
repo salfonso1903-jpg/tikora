@@ -2416,7 +2416,8 @@ document.addEventListener("click",event=>{const ma=event.target.closest("[data-m
  if(menu&&!menu.hidden&&!event.target.closest("#feedModeMenu")){menu.hidden=true;$("profileTopIdentity")?.setAttribute("aria-expanded","false");}
  const navButton=event.target.closest("#nav [data-screen]");
  if(navButton){event.preventDefault();document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b===navButton));showScreen(navButton.dataset.screen);return;}
- if(event.target.closest("#addBtn")){event.preventDefault();if(user&&$("postDialog")&&!$("postDialog").open)$("postDialog").showModal();return;}
+ if(event.target.closest("#addBtn")){event.preventDefault();if(user&&$("postDialog")&&!$("postDialog").open){$("media").accept="image/*,video/*";$("postDialog").showModal();}return;}
+ if(event.target.closest("#addReelBtn")){event.preventDefault();if(user&&$("postDialog")&&!$("postDialog").open){$("media").accept="video/*";$("postDialog").showModal();}return;}
  if(event.target.closest("#notificationsBtn")){event.preventDefault();if(user)showScreen("notifications");return;}
  if(event.target.closest("#liveStartBtn")){event.preventDefault();event.stopPropagation();startTikoraLive();return;}
  if(event.target.closest("#liveInviteBtn")){event.preventDefault();event.stopPropagation();shareTikoraLiveInvite().catch(error=>{console.error("Canlı yayın daveti açılamadı:",error);toast("Davet açılamadı: "+(error?.message||"Tekrar dene"))});return;}
