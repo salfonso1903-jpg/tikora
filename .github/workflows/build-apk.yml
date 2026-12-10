@@ -5,6 +5,7 @@ name: Build TIKORA APK
 # Build trigger refresh 2026-12-02.
 # Rebuild with verified minSdk 24 and restored original Play upload certificate.
 # Trigger rebuild after upload-key credential parsing fix.
+# Retry with correctly decoded original Play upload key.
 
 on:
   workflow_dispatch:
