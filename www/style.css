@@ -2941,3 +2941,19 @@ dialog.storyComposerDialog.instagramStoryPicker.isEditingStory .storyPreview{
 #voiceDraftActions.voiceDraftActions[hidden]{display:none!important}
 #voiceDraftActions #voiceDraftPreview{display:block!important;width:100%!important;min-height:42px}
 #voiceDraftActions button{width:100%!important;min-height:44px;flex:0 0 auto}
+
+
+/* Scheduled direct messages */
+#scheduleChat{background:#29483b;color:#f5fff9;min-width:42px;padding:10px}
+.scheduledMessageDialog{width:min(92vw,440px);border:1px solid #547064;border-radius:18px;background:#10271f;color:#f5fff9;padding:20px}
+.scheduledMessageDialog::backdrop{background:#000b}
+.scheduledMessageDialog p{color:#c5d6ce;line-height:1.5}
+.scheduledMessageDialog label{display:block;margin-top:14px;font-weight:700}
+.scheduledMessageDialog input{width:100%;margin:8px 0}
+.scheduledMessageDialog .actions{justify-content:flex-end;margin-top:16px}
+.scheduledMessagesPanel{padding:10px 12px;border-top:1px solid #294438;background:#10271f}
+.scheduledMessagesPanel h4{margin:4px 0 10px;font-size:14px;color:#bfe8d4}
+.scheduledMessageItem{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #294438}
+.scheduledMessageItem span{overflow-wrap:anywhere;font-size:13px}
+.scheduledMessageItem time{font-size:11px;color:#b8c9c0}
+.scheduledMessageItem button{padding:7px 9px;font-size:12px;background:#5a3434;color:#fff}
