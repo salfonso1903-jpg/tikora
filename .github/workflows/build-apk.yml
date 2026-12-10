@@ -195,7 +195,14 @@ jobs:
           TIKORA_UPLOAD_KEY_PASSWORD: ${{ secrets.TIKORA_UPLOAD_KEY_PASSWORD }}
         run: |
           if [ -z "$TIKORA_UPLOAD_KEYSTORE_BASE64" ] || [ -z "$TIKORA_UPLOAD_STORE_PASSWORD" ] || [ -z "$TIKORA_UPLOAD_KEY_ALIAS" ] || [ -z "$TIKORA_UPLOAD_KEY_PASSWORD" ]; then
-            echo "AAB skipped: configure the four TIKORA_UPLOAD_* GitHub Actions secrets using your own Play upload key."
+            echo "No upload-key secrets configured; building an unsigned AAB for one-time local signing."
+            cd android
+            ./gradlew --no-daemon bundleRelease
+            AAB="app/build/outputs/bundle/release/app-release.aab"
+            test -s "$AAB"
+            cd ..
+            mkdir -p release-artifacts
+            cp "android/$AAB" release-artifacts/TIKORA-release.aab
             exit 0
           fi
           echo "$TIKORA_UPLOAD_KEYSTORE_BASE64" | base64 --decode > android/app/tikora-upload-key.jks
