@@ -28,7 +28,7 @@ export async function initializeTikoraAds() {
       await AdMob.initialize();
       initialized = true;
       await prepareInterstitial();
-      await updateTikoraAdsForScreen(document.querySelector(".screen:not([hidden])")?.id || "home");
+      // Screen navigation owns banner display after the visible screen is established.
       return true;
     } catch (error) {
       console.warn("TIKORA AdMob başlatılamadı:", error);
@@ -54,7 +54,12 @@ async function prepareInterstitial() {
 export async function updateTikoraAdsForScreen(screen) {
   if (!Capacitor.isNativePlatform()) return;
   lastScreen = screen;
-  if (!initialized) return;
+  // A first consent/network attempt can fail or finish before the Home screen is ready.
+  // Retry initialization on the next eligible screen instead of silently giving up.
+  if (!initialized) {
+    const ready = await initializeTikoraAds();
+    if (!ready || !initialized) return;
+  }
   const shouldShowBanner = screen === "home" || screen === "reels";
   if (!shouldShowBanner) {
     if (bannerVisible) {
@@ -70,7 +75,7 @@ export async function updateTikoraAdsForScreen(screen) {
       adId: ADMOB.bannerId,
       adSize: BannerAdSize.ADAPTIVE_BANNER,
       position: BannerAdPosition.BOTTOM_CENTER,
-      margin: 0,
+      margin: 72,
       isTesting: false
     });
     bannerVisible = true;

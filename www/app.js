@@ -15,6 +15,77 @@ if(!cfg.supabaseUrl || !cfg.supabaseAnonKey) {
 const client=createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);
 initTikoraMarket(client,{getUser:()=>user,navigate:name=>showScreen(name)});
 const $=id=>document.getElementById(id);
+// TIKORA lightweight interface localization. Device language is used on first launch;
+// a manually selected language is saved and always takes precedence.
+const TIKORA_LANGS=["tr","en","de","ar","fr","es","ru"];
+const TIKORA_LABELS={
+"tr":{"Ana sayfa":"Ana sayfa","Reels":"Reels","Mesajlar":"Mesajlar","Keşfet":"Keşfet","Profil":"Profil","Giriş yap":"Giriş yap","Hesap oluştur":"Hesap oluştur","Kullanıcı adı":"Kullanıcı adı","Kullanıcı adını gir":"Kullanıcı adını gir","Şifre":"Şifre","En az 6 karakter":"En az 6 karakter","Şifremi unuttum":"Şifremi unuttum","Bildirimler":"Bildirimler","Ayarlar":"Ayarlar","Kaydedilenler":"Kaydedilenler","Engellediklerim":"Engellediklerim","Hesap ve güvenlik":"Hesap ve güvenlik","Yeni gönderi":"Yeni gönderi","Aklından neler geçiyor?":"Aklından neler geçiyor?","Vazgeç":"Vazgeç","Paylaş":"Paylaş","＋ Video paylaş":"＋ Video paylaş","Henüz video yok. + tuşuyla video paylaş.":"Henüz video yok. + tuşuyla video paylaş.","Takip akışı":"Takip akışı","Senin için":"Senin için","Hikâyen":"Hikâyen","İstekler":"İstekler","Siparişler ve ödemeler":"Siparişler ve ödemeler","Abonelikler":"Abonelikler","Dil ve çeviriler":"Dil ve çeviriler","Uygulama dili":"Uygulama dili"},
+"en":{"Ana sayfa":"Home","Reels":"Reels","Mesajlar":"Messages","Keşfet":"Explore","Profil":"Profile","Giriş yap":"Log in","Hesap oluştur":"Create account","Kullanıcı adı":"Username","Kullanıcı adını gir":"Enter your username","Şifre":"Password","En az 6 karakter":"At least 6 characters","Şifremi unuttum":"Forgot password","Bildirimler":"Notifications","Ayarlar":"Settings","Kaydedilenler":"Saved","Engellediklerim":"Blocked accounts","Hesap ve güvenlik":"Account and security","Yeni gönderi":"New post","Aklından neler geçiyor?":"What's on your mind?","Vazgeç":"Cancel","Paylaş":"Share","＋ Video paylaş":"＋ Share a video","Henüz video yok. + tuşuyla video paylaş.":"No videos yet. Tap + to share a video.","Takip akışı":"Following feed","Senin için":"For you","Hikâyen":"Your story","İstekler":"Requests","Siparişler ve ödemeler":"Orders and payments","Abonelikler":"Subscriptions","Dil ve çeviriler":"Language and translations","Uygulama dili":"App language"},
+"de":{"Ana sayfa":"Startseite","Reels":"Reels","Mesajlar":"Nachrichten","Keşfet":"Entdecken","Profil":"Profil","Giriş yap":"Anmelden","Hesap oluştur":"Konto erstellen","Kullanıcı adı":"Benutzername","Kullanıcı adını gir":"Benutzernamen eingeben","Şifre":"Passwort","En az 6 karakter":"Mindestens 6 Zeichen","Şifremi unuttum":"Passwort vergessen","Bildirimler":"Benachrichtigungen","Ayarlar":"Einstellungen","Kaydedilenler":"Gespeichert","Engellediklerim":"Blockierte Konten","Hesap ve güvenlik":"Konto und Sicherheit","Yeni gönderi":"Neuer Beitrag","Aklından neler geçiyor?":"Was geht dir durch den Kopf?","Vazgeç":"Abbrechen","Paylaş":"Teilen","＋ Video paylaş":"＋ Video teilen","Henüz video yok. + tuşuyla video paylaş.":"Noch keine Videos. Tippe auf +, um ein Video zu teilen.","Takip akışı":"Feed der gefolgten Konten","Senin için":"Für dich","Hikâyen":"Deine Story","İstekler":"Anfragen","Siparişler ve ödemeler":"Bestellungen und Zahlungen","Abonelikler":"Abonnements","Dil ve çeviriler":"Sprache und Übersetzungen","Uygulama dili":"App-Sprache"},
+"ar":{"Ana sayfa":"الرئيسية","Reels":"ريلز","Mesajlar":"الرسائل","Keşfet":"استكشاف","Profil":"الملف الشخصي","Giriş yap":"تسجيل الدخول","Hesap oluştur":"إنشاء حساب","Kullanıcı adı":"اسم المستخدم","Kullanıcı adını gir":"أدخل اسم المستخدم","Şifre":"كلمة المرور","En az 6 karakter":"6 أحرف على الأقل","Şifremi unuttum":"نسيت كلمة المرور","Bildirimler":"الإشعارات","Ayarlar":"الإعدادات","Kaydedilenler":"المحفوظات","Engellediklerim":"الحسابات المحظورة","Hesap ve güvenlik":"الحساب والأمان","Yeni gönderi":"منشور جديد","Aklından neler geçiyor?":"بماذا تفكر؟","Vazgeç":"إلغاء","Paylaş":"مشاركة","＋ Video paylaş":"＋ مشاركة فيديو","Henüz video yok. + tuşuyla video paylaş.":"لا توجد فيديوهات بعد. اضغط + لمشاركة فيديو.","Takip akışı":"منشورات المتابَعين","Senin için":"من أجلك","Hikâyen":"قصتك","İstekler":"الطلبات","Siparişler ve ödemeler":"الطلبات والمدفوعات","Abonelikler":"الاشتراكات","Dil ve çeviriler":"اللغة والترجمات","Uygulama dili":"لغة التطبيق"},
+"fr":{"Ana sayfa":"Accueil","Reels":"Reels","Mesajlar":"Messages","Keşfet":"Explorer","Profil":"Profil","Giriş yap":"Se connecter","Hesap oluştur":"Créer un compte","Kullanıcı adı":"Nom d'utilisateur","Kullanıcı adını gir":"Saisissez votre nom d'utilisateur","Şifre":"Mot de passe","En az 6 karakter":"6 caractères minimum","Şifremi unuttum":"Mot de passe oublié","Bildirimler":"Notifications","Ayarlar":"Paramètres","Kaydedilenler":"Enregistrés","Engellediklerim":"Comptes bloqués","Hesap ve güvenlik":"Compte et sécurité","Yeni gönderi":"Nouvelle publication","Aklından neler geçiyor?":"À quoi pensez-vous ?","Vazgeç":"Annuler","Paylaş":"Partager","＋ Video paylaş":"＋ Partager une vidéo","Henüz video yok. + tuşuyla video paylaş.":"Aucune vidéo. Appuyez sur + pour partager une vidéo.","Takip akışı":"Fil des abonnements","Senin için":"Pour vous","Hikâyen":"Votre story","İstekler":"Demandes","Siparişler ve ödemeler":"Commandes et paiements","Abonelikler":"Abonnements","Dil ve çeviriler":"Langue et traductions","Uygulama dili":"Langue de l’application"},
+"es":{"Ana sayfa":"Inicio","Reels":"Reels","Mesajlar":"Mensajes","Keşfet":"Explorar","Profil":"Perfil","Giriş yap":"Iniciar sesión","Hesap oluştur":"Crear cuenta","Kullanıcı adı":"Nombre de usuario","Kullanıcı adını gir":"Introduce tu nombre de usuario","Şifre":"Contraseña","En az 6 karakter":"Al menos 6 caracteres","Şifremi unuttum":"Olvidé mi contraseña","Bildirimler":"Notificaciones","Ayarlar":"Configuración","Kaydedilenler":"Guardados","Engellediklerim":"Cuentas bloqueadas","Hesap ve güvenlik":"Cuenta y seguridad","Yeni gönderi":"Nueva publicación","Aklından neler geçiyor?":"¿Qué estás pensando?","Vazgeç":"Cancelar","Paylaş":"Compartir","＋ Video paylaş":"＋ Compartir vídeo","Henüz video yok. + tuşuyla video paylaş.":"Aún no hay vídeos. Pulsa + para compartir uno.","Takip akışı":"Feed de seguidos","Senin için":"Para ti","Hikâyen":"Tu historia","İstekler":"Solicitudes","Siparişler ve ödemeler":"Pedidos y pagos","Abonelikler":"Suscripciones","Dil ve çeviriler":"Idioma y traducciones","Uygulama dili":"Idioma de la aplicación"},
+"ru":{"Ana sayfa":"Главная","Reels":"Reels","Mesajlar":"Сообщения","Keşfet":"Интересное","Profil":"Профиль","Giriş yap":"Войти","Hesap oluştur":"Создать аккаунт","Kullanıcı adı":"Имя пользователя","Kullanıcı adını gir":"Введите имя пользователя","Şifre":"Пароль","En az 6 karakter":"Не менее 6 символов","Şifremi unuttum":"Забыли пароль","Bildirimler":"Уведомления","Ayarlar":"Настройки","Kaydedilenler":"Сохранённое","Engellediklerim":"Заблокированные аккаунты","Hesap ve güvenlik":"Аккаунт и безопасность","Yeni gönderi":"Новая публикация","Aklından neler geçiyor?":"О чём вы думаете?","Vazgeç":"Отмена","Paylaş":"Поделиться","＋ Video paylaş":"＋ Поделиться видео","Henüz video yok. + tuşuyla video paylaş.":"Пока нет видео. Нажмите +, чтобы поделиться.","Takip akışı":"Лента подписок","Senin için":"Для вас","Hikâyen":"Ваша история","İstekler":"Запросы","Siparişler ve ödemeler":"Заказы и платежи","Abonelikler":"Подписки","Dil ve çeviriler":"Язык и переводы","Uygulama dili":"Язык приложения"}
+};
+
+// Extended core-screen vocabulary shared by all supported locales.
+const TIKORA_EXTRA_LABELS={
+en:{
+"Takip ettiklerin":"Following","Favoriler":"Favorites","Hikâyen":"Your story","Yorum yap":"Comment","Yorumlar":"Comments","Beğen":"Like","Beğenildi":"Liked","Kaydet":"Save","Kaydedildi":"Saved","Paylaş":"Share","Düzenle":"Edit","Sil":"Delete","Şikâyet et":"Report","Takip et":"Follow","Takip ediliyor":"Following","Takipten çık":"Unfollow","Mesaj gönder":"Send message","Fotoğraf yüklenemedi":"Photo could not be loaded","Henüz gönderi yok":"No posts yet","Henüz Reels yok":"No Reels yet","Henüz kimse yok.":"No one here yet.","Kullanıcı bulunamadı.":"User not found.","Yeniden dene":"Try again","Geri":"Back","Kaydet":"Save","Ayarlar":"Settings","Gizlilik":"Privacy","Güvenlik":"Security","Dil":"Language","Dil seç / Select language":"Choose language","Uygulama dili / App language":"App language","Dil ilk açılışta telefonunun tercih edilen dilinden seçilir. İstediğin zaman buradan değiştirebilirsin.":"The app uses your device's preferred language on first launch. You can change it here anytime.","Kamera iznini kontrol et":"Check camera permission","Mikrofon iznini kontrol et":"Check microphone permission","Bildirimler":"Notifications","Canlı yayın":"Live","Canlı yayınlar yükleniyor…":"Loading live streams…","Grup sohbeti oluştur":"Create group chat","Grup adı":"Group name","Kişiler yükleniyor…":"Loading people…","İstekler":"Requests","Mesajlarda ara":"Search messages","Kişi önerileri yüklenemedi: ":"Could not load suggestions: ","Profil yükleniyor…":"Loading profile…","Profil bulunamadı.":"Profile not found.","Profil fotoğrafını büyüt":"View profile photo","Paylaşılan fotoğraflar":"Shared photos","Takipçiler":"Followers","Takip edilenler":"Following","Gönderi":"Post","Gönderiler":"Posts","takipçi":"followers","gönderi":"posts","takip":"following","Yorum gönder":"Post comment","Yorumunu yaz…":"Write a comment…","Bir şeyler yaz…":"Write something…","Hesabı engelle":"Block account","Engeli kaldır":"Unblock","Engellediklerim":"Blocked accounts","Hesabı şikâyet et":"Report account","İstek gönderen kullanıcı bilgisi bulunamadı":"Could not find the requester information","Mesaj isteği sayısı alınamadı:":"Could not load message request count:","Mesajlar yüklenemedi: ":"Could not load messages: ","Sohbet açılamadı: ":"Could not open chat: ","Bağlantını kontrol edip profili yeniden aç.":"Check your connection and reopen the profile.","Profil yüklenemedi":"Profile could not be loaded","Kullanıcı tercihleri yüklenemedi":"Could not load user preferences","Akış yükleniyor…":"Loading feed…","Akış yüklenemedi: ":"Could not load feed: ","Henüz takip ettiğin hesaplardan gönderi yok.":"No posts from accounts you follow yet.","Henüz favorilerine eklediğin hesap yok veya gönderi paylaşmamışlar.":"You have no favorite accounts yet, or they haven't posted.","Henüz gönderi yok. İlk paylaşımı sen yap!":"No posts yet. Be the first to share!","Engelleme listesi yüklenemedi: ":"Could not load block list: ","Takip ettiklerin yüklenemedi: ":"Could not load following: ","Fotoğraf düzenleyici açılamadı":"Could not open photo editor","Düzenlenmiş fotoğraf oluşturulamadı":"Could not create edited photo","Günlük gönderi paylaşma sınırına ulaştın":"You've reached your daily posting limit","Metin veya fotoğraf/video ekle.":"Add text or a photo/video.","Takipten çıkıldı":"Unfollowed","Engel kaldırıldı":"Unblocked","Bu hesabı engellemek istiyor musun? Engellendiğinde sana mesaj gönderemez ve akışında görünmez.":"Do you want to block this account? They won't be able to message you or appear in your feed.","Henüz kimse yok.":"No one here yet.","Gönderiler yüklenemedi: ":"Could not load posts: ","Yeniden paylaşım kaldırıldı":"Repost removed","Gönderi yeniden paylaşıldı":"Post reposted","Kişi etiketle":"Tag people","Kişi önerileri yüklenemedi: ":"Could not load people suggestions: ","Şablonlar":"Templates","Müzik":"Music","Galeriyi aç":"Open gallery","Fotoğraf çek":"Take photo","Kamerayı değiştir":"Switch camera","Gün batımı şablonu":"Sunset template","Lila şablonu":"Lilac template","Doğal":"Natural","Canlı":"Vivid","Sıcak":"Warm","Soğuk":"Cool","Yumuşak":"Soft","Parlaklık":"Brightness","Bulanıklık":"Blur","Sıfırla":"Reset","Fotoğrafını düzenle":"Edit your photo","Giriş yapmak için önce hesabına eriş.":"Sign in to continue."
+},
+de:{
+"Takip ettiklerin":"Deine Abos","Favoriler":"Favoriten","Hikâyen":"Deine Story","Yorum yap":"Kommentieren","Yorumlar":"Kommentare","Beğen":"Gefällt mir","Beğenildi":"Gefällt mir","Kaydet":"Speichern","Kaydedildi":"Gespeichert","Düzenle":"Bearbeiten","Sil":"Löschen","Şikâyet et":"Melden","Takip et":"Folgen","Takip ediliyor":"Folge ich","Takipten çık":"Nicht mehr folgen","Mesaj gönder":"Nachricht senden","Fotoğraf yüklenemedi":"Foto konnte nicht geladen werden","Henüz gönderi yok":"Noch keine Beiträge","Henüz Reels yok":"Noch keine Reels","Henüz kimse yok.":"Noch niemand hier.","Kullanıcı bulunamadı.":"Benutzer nicht gefunden.","Yeniden dene":"Erneut versuchen","Geri":"Zurück","Gizlilik":"Datenschutz","Güvenlik":"Sicherheit","Dil":"Sprache","Canlı yayın":"Live","Canlı yayınlar yükleniyor…":"Live-Streams werden geladen…","Grup sohbeti oluştur":"Gruppenchat erstellen","Grup adı":"Gruppenname","Kişiler yükleniyor…":"Kontakte werden geladen…","Mesajlarda ara":"Nachrichten durchsuchen","Profil yükleniyor…":"Profil wird geladen…","Profil bulunamadı.":"Profil nicht gefunden.","Takipçiler":"Follower","Takip edilenler":"Folge ich","Gönderi":"Beitrag","Gönderiler":"Beiträge","Yorum gönder":"Kommentar senden","Yorumunu yaz…":"Kommentar schreiben…","Bir şeyler yaz…":"Schreibe etwas…","Hesabı engelle":"Konto blockieren","Engeli kaldır":"Blockierung aufheben","Hesabı şikâyet et":"Konto melden","Akış yükleniyor…":"Feed wird geladen…","Henüz gönderi yok. İlk paylaşımı sen yap!":"Noch keine Beiträge. Teile den ersten Beitrag!","Fotoğraf düzenleyici açılamadı":"Fotoeditor konnte nicht geöffnet werden","Düzenlenmiş fotoğraf oluşturulamadı":"Bearbeitetes Foto konnte nicht erstellt werden","Günlük gönderi paylaşma sınırına ulaştın":"Du hast dein tägliches Beitragslimit erreicht","Metin veya fotoğraf/video ekle.":"Füge Text oder ein Foto/Video hinzu.","Şablonlar":"Vorlagen","Müzik":"Musik","Galeriyi aç":"Galerie öffnen","Fotoğraf çek":"Foto aufnehmen","Kamerayı değiştir":"Kamera wechseln","Doğal":"Natürlich","Canlı":"Lebendig","Sıcak":"Warm","Soğuk":"Kalt","Yumuşak":"Sanft","Parlaklık":"Helligkeit","Bulanıklık":"Unschärfe","Sıfırla":"Zurücksetzen","Fotoğrafını düzenle":"Foto bearbeiten"
+},
+ar:{
+"Takip ettiklerin":"المتابَعون","Favoriler":"المفضلة","Hikâyen":"قصتك","Yorum yap":"تعليق","Yorumlar":"التعليقات","Beğen":"إعجاب","Beğenildi":"تم الإعجاب","Kaydet":"حفظ","Kaydedildi":"تم الحفظ","Düzenle":"تعديل","Sil":"حذف","Şikâyet et":"إبلاغ","Takip et":"متابعة","Takip ediliyor":"تتابعه","Takipten çık":"إلغاء المتابعة","Mesaj gönder":"إرسال رسالة","Fotoğraf yüklenemedi":"تعذر تحميل الصورة","Henüz gönderi yok":"لا توجد منشورات بعد","Henüz Reels yok":"لا توجد مقاطع ريلز بعد","Henüz kimse yok.":"لا يوجد أحد هنا بعد.","Kullanıcı bulunamadı.":"لم يتم العثور على المستخدم.","Yeniden dene":"إعادة المحاولة","Geri":"رجوع","Gizlilik":"الخصوصية","Güvenlik":"الأمان","Dil":"اللغة","Canlı yayın":"بث مباشر","Canlı yayınlar yükleniyor…":"جارٍ تحميل البث المباشر…","Grup sohbeti oluştur":"إنشاء محادثة جماعية","Grup adı":"اسم المجموعة","Kişiler yükleniyor…":"جارٍ تحميل الأشخاص…","Mesajlarda ara":"البحث في الرسائل","Profil yükleniyor…":"جارٍ تحميل الملف الشخصي…","Profil bulunamadı.":"لم يتم العثور على الملف الشخصي.","Takipçiler":"المتابعون","Takip edilenler":"يتابع","Gönderi":"منشور","Gönderiler":"المنشورات","Yorum gönder":"إرسال التعليق","Yorumunu yaz…":"اكتب تعليقك…","Bir şeyler yaz…":"اكتب شيئًا…","Hesabı engelle":"حظر الحساب","Engeli kaldır":"إلغاء الحظر","Hesabı şikâyet et":"الإبلاغ عن الحساب","Akış yükleniyor…":"جارٍ تحميل المنشورات…","Henüz gönderi yok. İlk paylaşımı sen yap!":"لا توجد منشورات بعد. كن أول من يشارك!","Fotoğraf düzenleyici açılamadı":"تعذر فتح محرر الصور","Düzenlenmiş fotoğraf oluşturulamadı":"تعذر إنشاء الصورة المعدلة","Günlük gönderi paylaşma sınırına ulaştın":"وصلت إلى الحد اليومي لنشر المحتوى","Metin veya fotoğraf/video ekle.":"أضف نصًا أو صورة/فيديو.","Şablonlar":"القوالب","Müzik":"الموسيقى","Galeriyi aç":"فتح المعرض","Fotoğraf çek":"التقاط صورة","Kamerayı değiştir":"تبديل الكاميرا","Doğal":"طبيعي","Canlı":"حيوي","Sıcak":"دافئ","Soğuk":"بارد","Yumuşak":"ناعم","Parlaklık":"السطوع","Bulanıklık":"الضبابية","Sıfırla":"إعادة ضبط","Fotoğrafını düzenle":"تعديل صورتك"
+},
+fr:{
+"Takip ettiklerin":"Abonnements","Favoriler":"Favoris","Hikâyen":"Votre story","Yorum yap":"Commenter","Yorumlar":"Commentaires","Beğen":"J’aime","Beğenildi":"Aimé","Kaydet":"Enregistrer","Kaydedildi":"Enregistré","Düzenle":"Modifier","Sil":"Supprimer","Şikâyet et":"Signaler","Takip et":"Suivre","Takip ediliyor":"Abonné","Takipten çık":"Se désabonner","Mesaj gönder":"Envoyer un message","Fotoğraf yüklenemedi":"Impossible de charger la photo","Henüz gönderi yok":"Aucune publication","Henüz Reels yok":"Aucun Reel","Henüz kimse yok.":"Personne ici pour le moment.","Kullanıcı bulunamadı.":"Utilisateur introuvable.","Yeniden dene":"Réessayer","Geri":"Retour","Gizlilik":"Confidentialité","Güvenlik":"Sécurité","Dil":"Langue","Canlı yayın":"Direct","Canlı yayınlar yükleniyor…":"Chargement des directs…","Grup sohbeti oluştur":"Créer une discussion de groupe","Grup adı":"Nom du groupe","Kişiler yükleniyor…":"Chargement des personnes…","Mesajlarda ara":"Rechercher dans les messages","Profil yükleniyor…":"Chargement du profil…","Profil bulunamadı.":"Profil introuvable.","Takipçiler":"Abonnés","Takip edilenler":"Abonnements","Gönderi":"Publication","Gönderiler":"Publications","Yorum gönder":"Publier le commentaire","Yorumunu yaz…":"Écrivez votre commentaire…","Bir şeyler yaz…":"Écrivez quelque chose…","Hesabı engelle":"Bloquer le compte","Engeli kaldır":"Débloquer","Hesabı şikâyet et":"Signaler le compte","Akış yükleniyor…":"Chargement du fil…","Henüz gönderi yok. İlk paylaşımı sen yap!":"Aucune publication. Soyez le premier à partager !","Fotoğraf düzenleyici açılamadı":"Impossible d’ouvrir l’éditeur photo","Düzenlenmiş fotoğraf oluşturulamadı":"Impossible de créer la photo modifiée","Günlük gönderi paylaşma sınırına ulaştın":"Vous avez atteint votre limite quotidienne de publications","Metin veya fotoğraf/video ekle.":"Ajoutez du texte ou une photo/vidéo.","Şablonlar":"Modèles","Müzik":"Musique","Galeriyi aç":"Ouvrir la galerie","Fotoğraf çek":"Prendre une photo","Kamerayı değiştir":"Changer de caméra","Doğal":"Naturel","Canlı":"Vif","Sıcak":"Chaud","Soğuk":"Froid","Yumuşak":"Doux","Parlaklık":"Luminosité","Bulanıklık":"Flou","Sıfırla":"Réinitialiser","Fotoğrafını düzenle":"Modifier votre photo"
+},
+es:{
+"Takip ettiklerin":"Siguiendo","Favoriler":"Favoritos","Hikâyen":"Tu historia","Yorum yap":"Comentar","Yorumlar":"Comentarios","Beğen":"Me gusta","Beğenildi":"Te gusta","Kaydet":"Guardar","Kaydedildi":"Guardado","Düzenle":"Editar","Sil":"Eliminar","Şikâyet et":"Denunciar","Takip et":"Seguir","Takip ediliyor":"Siguiendo","Takipten çık":"Dejar de seguir","Mesaj gönder":"Enviar mensaje","Fotoğraf yüklenemedi":"No se pudo cargar la foto","Henüz gönderi yok":"Aún no hay publicaciones","Henüz Reels yok":"Aún no hay Reels","Henüz kimse yok.":"Todavía no hay nadie aquí.","Kullanıcı bulunamadı.":"Usuario no encontrado.","Yeniden dene":"Intentar de nuevo","Geri":"Atrás","Gizlilik":"Privacidad","Güvenlik":"Seguridad","Dil":"Idioma","Canlı yayın":"Directo","Canlı yayınlar yükleniyor…":"Cargando directos…","Grup sohbeti oluştur":"Crear chat grupal","Grup adı":"Nombre del grupo","Kişiler yükleniyor…":"Cargando personas…","Mesajlarda ara":"Buscar en mensajes","Profil yükleniyor…":"Cargando perfil…","Profil bulunamadı.":"Perfil no encontrado.","Takipçiler":"Seguidores","Takip edilenler":"Siguiendo","Gönderi":"Publicación","Gönderiler":"Publicaciones","Yorum gönder":"Publicar comentario","Yorumunu yaz…":"Escribe tu comentario…","Bir şeyler yaz…":"Escribe algo…","Hesabı engelle":"Bloquear cuenta","Engeli kaldır":"Desbloquear","Hesabı şikâyet et":"Denunciar cuenta","Akış yükleniyor…":"Cargando feed…","Henüz gönderi yok. İlk paylaşımı sen yap!":"Aún no hay publicaciones. ¡Sé el primero!","Fotoğraf düzenleyici açılamadı":"No se pudo abrir el editor de fotos","Düzenlenmiş fotoğraf oluşturulamadı":"No se pudo crear la foto editada","Günlük gönderi paylaşma sınırına ulaştın":"Has alcanzado el límite diario de publicaciones","Metin veya fotoğraf/video ekle.":"Añade texto o una foto/vídeo.","Şablonlar":"Plantillas","Müzik":"Música","Galeriyi aç":"Abrir galería","Fotoğraf çek":"Hacer foto","Kamerayı değiştir":"Cambiar cámara","Doğal":"Natural","Canlı":"Vívido","Sıcak":"Cálido","Soğuk":"Frío","Yumuşak":"Suave","Parlaklık":"Brillo","Bulanıklık":"Desenfoque","Sıfırla":"Restablecer","Fotoğrafını düzenle":"Editar tu foto"
+},
+ru:{
+"Takip ettiklerin":"Подписки","Favoriler":"Избранное","Hikâyen":"Ваша история","Yorum yap":"Комментировать","Yorumlar":"Комментарии","Beğen":"Нравится","Beğenildi":"Понравилось","Kaydet":"Сохранить","Kaydedildi":"Сохранено","Düzenle":"Изменить","Sil":"Удалить","Şikâyet et":"Пожаловаться","Takip et":"Подписаться","Takip ediliyor":"Вы подписаны","Takipten çık":"Отписаться","Mesaj gönder":"Отправить сообщение","Fotoğraf yüklenemedi":"Не удалось загрузить фото","Henüz gönderi yok":"Пока нет публикаций","Henüz Reels yok":"Пока нет Reels","Henüz kimse yok.":"Здесь пока никого нет.","Kullanıcı bulunamadı.":"Пользователь не найден.","Yeniden dene":"Повторить","Geri":"Назад","Gizlilik":"Конфиденциальность","Güvenlik":"Безопасность","Dil":"Язык","Canlı yayın":"Прямой эфир","Canlı yayınlar yükleniyor…":"Загрузка прямых эфиров…","Grup sohbeti oluştur":"Создать групповой чат","Grup adı":"Название группы","Kişiler yükleniyor…":"Загрузка пользователей…","Mesajlarda ara":"Поиск в сообщениях","Profil yükleniyor…":"Загрузка профиля…","Profil bulunamadı.":"Профиль не найден.","Takipçiler":"Подписчики","Takip edilenler":"Подписки","Gönderi":"Публикация","Gönderiler":"Публикации","Yorum gönder":"Отправить комментарий","Yorumunu yaz…":"Напишите комментарий…","Bir şeyler yaz…":"Напишите что-нибудь…","Hesabı engelle":"Заблокировать аккаунт","Engeli kaldır":"Разблокировать","Hesabı şikâyet et":"Пожаловаться на аккаунт","Akış yükleniyor…":"Загрузка ленты…","Henüz gönderi yok. İlk paylaşımı sen yap!":"Публикаций пока нет. Будьте первым!","Fotoğraf düzenleyici açılamadı":"Не удалось открыть редактор фото","Düzenlenmiş fotoğraf oluşturulamadı":"Не удалось создать изменённое фото","Günlük gönderi paylaşma sınırına ulaştın":"Достигнут дневной лимит публикаций","Metin veya fotoğraf/video ekle.":"Добавьте текст или фото/видео.","Şablonlar":"Шаблоны","Müzik":"Музыка","Galeriyi aç":"Открыть галерею","Fotoğraf çek":"Сделать фото","Kamerayı değiştir":"Переключить камеру","Doğal":"Естественный","Canlı":"Яркий","Sıcak":"Тёплый","Soğuk":"Холодный","Yumuşak":"Мягкий","Parlaklık":"Яркость","Bulanıklık":"Размытие","Sıfırla":"Сбросить","Fotoğrafını düzenle":"Редактировать фото"
+}
+};
+for(const lang of Object.keys(TIKORA_EXTRA_LABELS))Object.assign(TIKORA_LABELS[lang],TIKORA_EXTRA_LABELS[lang]);
+
+function tikoraGetLanguage(){const saved=(()=>{try{return localStorage.getItem("tikora_language")}catch{return null}})();if(saved&&TIKORA_LANGS.includes(saved))return saved;const prefs=navigator.languages||[navigator.language||"tr"];for(const raw of prefs){const code=String(raw).toLowerCase().split("-")[0];if(TIKORA_LANGS.includes(code))return code}return "tr"}
+let tikoraLanguage=tikoraGetLanguage();
+const tikoraOriginalText=new WeakMap(),tikoraLastText=new WeakMap(),tikoraOriginalAttrs=new WeakMap(),tikoraLastAttrs=new WeakMap();
+function tikoraTranslateTree(root=document){
+ const dict=TIKORA_LABELS[tikoraLanguage]||TIKORA_LABELS.tr;
+ const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),nodes=[];
+ while(walker.nextNode())nodes.push(walker.currentNode);
+ for(const node of nodes){
+  let original=tikoraOriginalText.get(node);
+  const current=node.nodeValue;
+  const last=tikoraLastText.get(node);
+  if(original===undefined||current!==last){original=current;tikoraOriginalText.set(node,original)}
+  const key=original.trim(),translated=dict[key]||key;
+  const lead=original.match(/^\s*/)?.[0]||"",tail=original.match(/\s*$/)?.[0]||"";
+  const next=translated===key?original:lead+translated+tail;
+  if(current!==next)node.nodeValue=next;
+  tikoraLastText.set(node,next);
+ }
+ const elements=root.nodeType===Node.ELEMENT_NODE?[root,...root.querySelectorAll("[placeholder],[aria-label],[title]")]:root.querySelectorAll?.("[placeholder],[aria-label],[title]")||[];
+ elements.forEach(el=>{
+  let originals=tikoraOriginalAttrs.get(el),lasts=tikoraLastAttrs.get(el);
+  if(!originals){originals={};tikoraOriginalAttrs.set(el,originals)}
+  if(!lasts){lasts={};tikoraLastAttrs.set(el,lasts)}
+  for(const attr of ["placeholder","aria-label","title"]){
+   const current=el.getAttribute(attr);if(current===null)continue;
+   if(!(attr in originals)||current!==lasts[attr])originals[attr]=current;
+   const next=dict[originals[attr]]||originals[attr];
+   if(current!==next)el.setAttribute(attr,next);
+   lasts[attr]=next;
+  }
+ });
+}
+function tikoraApplyLanguage(lang){if(!TIKORA_LANGS.includes(lang))lang="tr";tikoraLanguage=lang;try{localStorage.setItem("tikora_language",lang)}catch{}document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";tikoraTranslateTree();document.dispatchEvent(new CustomEvent("tikora-language-changed",{detail:{language:lang}}))}
+document.addEventListener("DOMContentLoaded",()=>{tikoraApplyLanguage(tikoraLanguage);const observer=new MutationObserver(records=>{for(const record of records){if(record.type==="childList")record.addedNodes.forEach(node=>{if(node.nodeType===Node.ELEMENT_NODE)tikoraTranslateTree(node);else if(node.nodeType===Node.TEXT_NODE)tikoraTranslateTree(node.parentElement||document)});else if(record.type==="characterData")tikoraTranslateTree(record.target.parentElement||document)}});observer.observe(document.body,{subtree:true,childList:true,characterData:true});});
+
 // Bind bottom navigation immediately, before optional screen initializers.
 // This keeps navigation alive even if a later feature initializer throws.
 document.querySelectorAll('#nav [data-screen]').forEach(button=>{
@@ -1021,9 +1092,9 @@ async function openChat(id){
   const data=(rawMessages||[]).filter(m=>!hiddenIds.has(m.id)&&(!clearedAt||new Date(m.created_at)>new Date(clearedAt)));
   const av=p?.avatar_url?`<img class="dmAvatar" loading="lazy" decoding="async" src="${esc(p.avatar_url)}">`:`<span class="dmAvatar dmInitial">${esc((p?.username||"?")[0].toUpperCase())}</span>`;
   const history=data.map(renderChatMessage).join("");
-  box.innerHTML=`<div class="chatHead dmChatHead"><button id="backInbox" type="button">‹</button>${av}<div><b>@${esc(p?.username||"kullanici")} ${verifiedBadge(p?.is_verified)}${founderBadge(id)}</b><small>TIKORA mesajları</small><button id="clearChatForMe" type="button" class="dmClearChat">Sohbeti temizle</button></div></div><div id="chatHistory" class="dmChatHistory">${history||"<p class='empty'>Henüz mesaj yok. Merhaba de!</p>"}</div><div class="chatComposer dmComposer"><button id="attachChat" type="button" aria-label="Fotoğraf veya video ekle">＋</button><input id="chatFile" type="file" accept="image/*,video/*" hidden><button id="recordVoice" type="button" aria-label="Sesli mesaj kaydet">🎙</button><textarea id="chatText" placeholder="Mesaj..." rows="1"></textarea><button id="sendChat" type="button" aria-label="Gönder">➤</button></div>`;
+  box.innerHTML=`<div class="chatHead dmChatHead"><button id="backInbox" type="button">‹</button>${av}<div><b>@${esc(p?.username||"kullanici")} ${verifiedBadge(p?.is_verified)}${founderBadge(id)}</b><small>TIKORA mesajları</small><button id="clearChatForMe" type="button" class="dmClearChat">Sohbeti temizle</button></div></div><div id="chatHistory" class="dmChatHistory">${history||"<p class='empty'>Henüz mesaj yok. Merhaba de!</p>"}</div><div class="chatComposer dmComposer"><button id="attachChat" type="button" aria-label="Fotoğraf veya video ekle">＋</button><input id="chatFile" type="file" accept="image/*,video/*" hidden><button id="recordVoice" type="button" aria-label="Sesli mesaj kaydet">🎙</button><textarea id="chatText" placeholder="Mesaj..." rows="1"></textarea><button id="scheduleChat" type="button" aria-label="Mesajı zamanla" title="Mesajı zamanla">◷</button><button id="sendChat" type="button" aria-label="Gönder">➤</button></div><div id="voiceDraftActions" class="voiceDraftActions" hidden><audio id="voiceDraftPreview" controls preload="metadata" hidden></audio><button id="sendVoiceDraft" type="button">Ses kaydını gönder</button><button id="discardVoiceDraft" type="button" class="secondary">Sil</button></div>`;
   $("backInbox").onclick=()=>{activePeer=null;box.innerHTML="";loadInbox(true)};
-  $("clearChatForMe").onclick=clearChatForMe;$("sendChat").onclick=sendChat;
+  $("clearChatForMe").onclick=clearChatForMe;$("sendChat").onclick=sendChat;$("scheduleChat").onclick=openScheduleMessageDialog;loadScheduledMessages(id);
   $("chatText").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendChat()}});
   $("attachChat").onclick=()=>$("chatFile").click();$("chatFile").onchange=sendChatMedia;$("recordVoice").onclick=recordVoiceMessage;
   startChatRealtime(id);const hist=$("chatHistory");if(hist)hist.scrollTop=hist.scrollHeight;
@@ -1033,10 +1104,100 @@ async function openChat(id){
 function renderChatMessage(m){const out=m.sender_id===user.id,unsent=m.body==='Bu mesaj gönderimden geri alındı.';let html='<div class="dmMessageRow '+(out?'outgoing':'incoming')+'" data-message-id="'+m.id+'"><p class="bubble '+(out?'mine':'theirs')+'">'+(unsent?esc(m.body):chatBodyHtml(m.body))+'</p><time>'+new Date(m.created_at).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})+'</time><div class="dmMessageActions"><button type="button" data-message-action="hide" data-message-id="'+m.id+'">Kendim için sil</button>'+(out&&!unsent?'<button type="button" data-message-action="unsend" data-message-id="'+m.id+'">Herkesten geri al</button>':'')+'</div></div>';return html}
 async function chatMessageAction(action,id){if(action==='unsend'&&!confirm('Mesaj iki taraftan geri alınacak. Emin misin?'))return;const {error}=await client.rpc(action==='hide'?'tikora_delete_message_for_me':'tikora_unsend_message',{p_message_id:id});if(error){toast(error.message);return}if(activePeer)await openChat(activePeer);loadInbox(true)}
 async function clearChatForMe(){if(!activePeer||!confirm('Sohbet yalnızca senin tarafından temizlenecek. Devam edilsin mi?'))return;const {error}=await client.rpc('tikora_clear_chat_for_me',{p_peer_id:activePeer});if(error){toast(error.message);return}await openChat(activePeer);loadInbox(true)}
-async function uploadChatMedia(file,type){if(!file||!activePeer||!user)return;if(!(await canMessagePeer(activePeer)))return;if(file.size>50*1024*1024){toast("Dosya en fazla 50 MB olabilir");return}const ext=(file.name?.split(".").pop()|| (type==="audio"?"webm":type)).toLowerCase();const path=`messages/${user.id}/${Date.now()}.${ext}`;const up=await client.storage.from("media").upload(path,file,{upsert:false});if(up.error){safeErr(up.error);return}const url=client.storage.from("media").getPublicUrl(path).data.publicUrl;const {error}=await client.from("messages").insert({sender_id:user.id,receiver_id:activePeer,body:`[TIKORA_MEDIA:${type}]${url}`});if(error){safeErr(error);return}await client.from("notifications").insert({user_id:activePeer,actor_id:user.id,type:"message",reference_id:user.id});await openChat(activePeer)}
+async function uploadChatMedia(file,type){if(!file||!activePeer||!user)return false;if(!(await canMessagePeer(activePeer)))return false;if(file.size>50*1024*1024){toast("Dosya en fazla 50 MB olabilir");return false}const ext=(file.name?.split(".").pop()|| (type==="audio"?"webm":type)).toLowerCase();const path=`messages/${user.id}/${Date.now()}.${ext}`;const up=await client.storage.from("media").upload(path,file,{upsert:false});if(up.error){safeErr(up.error);return false}const url=client.storage.from("media").getPublicUrl(path).data.publicUrl;const {error}=await client.from("messages").insert({sender_id:user.id,receiver_id:activePeer,body:`[TIKORA_MEDIA:${type}]${url}`});if(error){safeErr(error);return false}await client.from("notifications").insert({user_id:activePeer,actor_id:user.id,type:"message",reference_id:user.id});await openChat(activePeer);return true}
 async function sendChatMedia(){const input=$("chatFile"),file=input?.files?.[0];if(!file)return;await uploadChatMedia(file,file.type.startsWith("video")?"video":"image");input.value=""}
-async function recordVoiceMessage(){if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast("Bu cihazda ses kaydı desteklenmiyor");return}const btn=$("recordVoice");try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});const recorder=new MediaRecorder(stream);const chunks=[];recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};recorder.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());const blob=new Blob(chunks,{type:recorder.mimeType||"audio/webm"});await uploadChatMedia(new File([blob],`voice-${Date.now()}.webm`,{type:blob.type}),"audio");btn.textContent="🎙"};recorder.start();btn.textContent="■";btn.onclick=()=>recorder.stop();toast("Ses kaydediliyor. Bitirmek için ■ tuşuna bas.")}catch(e){toast("Mikrofon izni verilmedi veya kayıt başlatılamadı")}}
+let activeVoiceRecorder=null,activeVoiceStream=null,voiceDraftUrl=null,voiceDraftBlob=null;
+function resetVoiceRecorderUi(){
+ const btn=$("recordVoice"),preview=$("voiceDraftPreview"),actions=$("voiceDraftActions");
+ if(activeVoiceStream){activeVoiceStream.getTracks().forEach(track=>track.stop());activeVoiceStream=null}
+ activeVoiceRecorder=null;voiceDraftBlob=null;
+ if(voiceDraftUrl){URL.revokeObjectURL(voiceDraftUrl);voiceDraftUrl=null}
+ if(preview){preview.pause();preview.removeAttribute("src");preview.load();preview.hidden=true}
+ if(actions)actions.hidden=true;
+ if(btn){btn.textContent="🎙";btn.disabled=false;btn.onclick=recordVoiceMessage}
+}
+async function recordVoiceMessage(){
+ const btn=$("recordVoice");if(!btn||activeVoiceRecorder)return;
+ if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast("Bu cihazda ses kaydı desteklenmiyor");return}
+ btn.disabled=true;
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  activeVoiceStream=stream;
+  const mimeTypes=["audio/webm;codecs=opus","audio/ogg;codecs=opus","audio/mp4"];
+  const mimeType=mimeTypes.find(type=>window.MediaRecorder.isTypeSupported?.(type));
+  const recorder=new MediaRecorder(stream,mimeType?{mimeType}:undefined),chunks=[];
+  activeVoiceRecorder=recorder;
+  recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data)};
+  recorder.onerror=()=>{resetVoiceRecorderUi();toast("Ses kaydı sırasında hata oluştu")};
+  recorder.onstop=()=>{
+   if(activeVoiceStream){activeVoiceStream.getTracks().forEach(track=>track.stop());activeVoiceStream=null}
+   activeVoiceRecorder=null;
+   const type=recorder.mimeType||chunks[0]?.type||"audio/webm";
+   voiceDraftBlob=new Blob(chunks,{type});
+   if(!voiceDraftBlob.size){resetVoiceRecorderUi();toast("Ses kaydı boş. Tekrar deneyebilirsin.");return}
+   const ext=type.includes("ogg")?"ogg":type.includes("mp4")?"m4a":"webm";
+   voiceDraftUrl=URL.createObjectURL(voiceDraftBlob);
+   const preview=$("voiceDraftPreview"),actions=$("voiceDraftActions");
+   if(preview){preview.src=voiceDraftUrl;preview.hidden=false}
+   if(actions)actions.hidden=false;
+   btn.textContent="🎙";btn.disabled=false;btn.onclick=recordVoiceMessage;
+   // Ses taslağı kontrolleri görünür; gereksiz toast gösterme.
+   const send=$("sendVoiceDraft"),discard=$("discardVoiceDraft");
+   if(send)send.onclick=async()=>{
+    if(!voiceDraftBlob||send.disabled)return;send.disabled=true;
+    const file=new File([voiceDraftBlob],`voice-${Date.now()}.${ext}`,{type});
+    const sent=await uploadChatMedia(file,"audio");
+    send.disabled=false;if(sent)resetVoiceRecorderUi();else toast("Ses gönderilemedi. Kaydı tekrar deneyebilirsin.");
+   };
+   if(discard)discard.onclick=()=>{resetVoiceRecorderUi();toast("Ses kaydı silindi")};
+  };
+  recorder.start();btn.disabled=false;btn.textContent="■";btn.onclick=()=>{if(activeVoiceRecorder?.state==="recording"){btn.disabled=true;activeVoiceRecorder.stop()}};
+  // Kayıt durumu kare düğmesiyle gösterilir; toast gösterme.
+ }catch(e){resetVoiceRecorderUi();console.warn("Ses kaydı başlatılamadı:",e);toast("Mikrofon izni verilmedi veya kayıt başlatılamadı")}
+}
 async function sendChat(){const input=$("chatText"),body=input?.value.trim(),peer=activePeer;if(!body||!peer||!user)return;if(!(await canMessagePeer(peer)))return;const history=$("chatHistory"),btn=$("sendChat");if(!history||btn?.dataset.sending==="1")return;if(btn)btn.dataset.sending="1";const row=document.createElement("div");row.className="dmMessageRow outgoing";row.innerHTML=`<p class="bubble mine">${esc(body)}</p><time>Gönderiliyor…</time>`;history.appendChild(row);history.scrollTop=history.scrollHeight;input.value="";try{const {error}=await client.from("messages").insert({sender_id:user.id,receiver_id:peer,body});if(error)throw error;const time=row.querySelector("time");if(time)time.textContent=new Date().toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});client.from("notifications").insert({user_id:peer,actor_id:user.id,type:"message",reference_id:user.id}).then(x=>{if(x.error)console.warn("Mesaj bildirimi kaydedilemedi:",x.error.message)});refreshNotificationCount()}catch(e){row.remove();input.value=body;safeErr(e)}finally{if(btn)delete btn.dataset.sending}}
+
+function openScheduleMessageDialog(){
+ const input=$("chatText"),body=input?.value.trim(),peer=activePeer;
+ if(!user||!peer){toast("Önce bir sohbet aç");return}
+ if(!body){toast("Önce zamanlayacağın mesajı yaz");input?.focus();return}
+ if(body.length>5000){toast("Mesaj en fazla 5.000 karakter olabilir");return}
+ const dialog=document.createElement("dialog");dialog.className="scheduledMessageDialog";
+ const min=new Date(Date.now()+2*60000),max=new Date(Date.now()+30*24*60*60000);
+ const localValue=d=>{const z=new Date(d.getTime()-d.getTimezoneOffset()*60000);return z.toISOString().slice(0,16)};
+ dialog.innerHTML='<form method="dialog"><h3>Mesajı zamanla</h3><p>Mesaj seçtiğin tarih ve saatte gönderilir. Gönderilmeden önce iptal edebilirsin.</p><label for="scheduledMessageAt">Gönderim tarihi ve saati</label><input id="scheduledMessageAt" type="datetime-local" required><small>En fazla 30 gün ileriye planlayabilirsin.</small><div class="actions"><button type="button" class="secondary" id="cancelScheduleDialog">Vazgeç</button><button type="button" id="confirmScheduleMessage">Zamanla</button></div><p id="scheduleMessageStatus" role="status"></p></form>';
+ document.body.appendChild(dialog);const date=dialog.querySelector("#scheduledMessageAt");date.min=localValue(min);date.max=localValue(max);date.value=localValue(new Date(Date.now()+5*60000));
+ dialog.querySelector("#cancelScheduleDialog").onclick=()=>dialog.close();
+ dialog.querySelector("#confirmScheduleMessage").onclick=async()=>{
+  const at=new Date(date.value),now=new Date(),status=dialog.querySelector("#scheduleMessageStatus"),btn=dialog.querySelector("#confirmScheduleMessage");
+  if(!date.value||Number.isNaN(at.getTime())||at.getTime()<now.getTime()+60000||at.getTime()>max.getTime()){status.textContent="1 dakika ile 30 gün arasında geçerli bir tarih seç.";return}
+  btn.disabled=true;status.textContent="Mesaj planlanıyor…";
+  try{
+   if(!(await canMessagePeer(peer)))throw new Error("Bu kullanıcıya mesaj gönderemezsin");
+   const {error}=await client.from("scheduled_messages").insert({sender_id:user.id,receiver_id:peer,body,send_at:at.toISOString()});
+   if(error)throw error;
+   if(input&&input.value.trim()===body)input.value="";
+   toast("Mesaj gönderilmek üzere zamanlandı");dialog.close();await loadScheduledMessages(peer);
+  }catch(e){status.textContent=e?.message||"Mesaj zamanlanamadı";btn.disabled=false}
+ };
+ dialog.addEventListener("close",()=>dialog.remove(),{once:true});dialog.showModal();
+}
+async function loadScheduledMessages(peer=activePeer){
+ const history=$("chatHistory");if(!history||!user?.id||!peer)return;
+ let panel=$("scheduledMessagesPanel");if(!panel){panel=document.createElement("section");panel.id="scheduledMessagesPanel";panel.className="scheduledMessagesPanel";history.parentElement?.insertBefore(panel,history.nextSibling)}
+ panel.innerHTML="";
+ const {data,error}=await client.from("scheduled_messages").select("id,body,send_at").eq("sender_id",user.id).eq("receiver_id",peer).eq("status","scheduled").order("send_at",{ascending:true}).limit(30);
+ if(activePeer!==peer||!panel.isConnected)return;
+ if(error){console.warn("Zamanlanmış mesajlar yüklenemedi:",error.message);return}
+ if(!data?.length){panel.remove();return}
+ panel.innerHTML='<h4>Bekleyen zamanlı mesajlar</h4>'+data.map(m=>'<div class="scheduledMessageItem" data-scheduled-id="'+esc(m.id)+'"><span>'+esc(m.body)+'</span><time>'+new Date(m.send_at).toLocaleString("tr-TR",{dateStyle:"short",timeStyle:"short"})+'</time><button type="button" data-cancel-scheduled="'+esc(m.id)+'">İptal</button></div>').join("");
+ panel.querySelectorAll("[data-cancel-scheduled]").forEach(button=>button.onclick=async()=>{
+  button.disabled=true;const {error}=await client.from("scheduled_messages").delete().eq("id",button.dataset.cancelScheduled).eq("sender_id",user.id).eq("status","scheduled");
+  if(error){toast(error.message);button.disabled=false;return}
+  toast("Zamanlanmış mesaj iptal edildi");await loadScheduledMessages(peer);
+ });
+}
+
 async function loadStories(force=false){
  if(!force&&$("storyList")?.dataset.loaded==="1"&&Date.now()-loadState.storiesLoadedAt<90000)return;
  if(loadState.storiesPromise)return loadState.storiesPromise;
@@ -1168,7 +1329,7 @@ async function addStory(){
  d.querySelector("#applyStoryTemplate").onclick=async()=>{const value=templateText.value.trim();if(!value){toast("Şablona yazı ekle");templateText.focus();return}const button=d.querySelector("#applyStoryTemplate");button.disabled=true;button.textContent="Hazırlanıyor…";try{const file=await createTemplateStoryFile(selectedTemplateStyle,value);templateSheet.hidden=true;textInput.value="";useSelectedFile(file)}catch(error){console.error(error);toast("Şablon oluşturulamadı")}finally{button.disabled=false;button.textContent="Şablonu uygula"}};
  d.querySelector("#storyCollage").onclick=()=>collageInput.click();
  collageInput.onchange=async()=>{const files=[...(collageInput.files||[])].filter(file=>file.type.startsWith("image/"));if(files.length<2){toast("Kolaj için en az 2 fotoğraf seç");collageInput.value="";return}if(files.length>6)toast("İlk 6 fotoğraf kolaja eklenecek");try{const file=await createStoryCollageFile(files.slice(0,6));useSelectedFile(file)}catch(error){console.error(error);toast("Kolaj oluşturulamadı")}finally{collageInput.value=""}};
- d.querySelector("#storySettings").onclick=()=>toast("Hikâye gizlilik ayarları hesap ayarlarından yönetilir");
+ d.querySelector("#storySettings").onclick=async()=>{try{await openSettingsItem("story")}catch(error){console.error("Hikâye ayarları açılamadı:",error);toast("Hikâye ayarları açılamadı. Tekrar deneyebilirsin.")}};
  const createCanvasImageFile=(canvas,name)=>new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(new File([blob],name,{type:"image/png"})):reject(new Error("Görsel oluşturulamadı")),"image/png"));
  const createTemplateStoryFile=async(style,text)=>{
   const palettes={sunset:["#ff9966","#8f2d56"],ocean:["#136a8a","#267871"],lavender:["#614385","#516395"],midnight:["#090979","#020024"],cream:["#f6d365","#fda085"],forest:["#134e5e","#71b280"]};
@@ -1389,99 +1550,99 @@ if($("dmSearchFocus"))$("dmSearchFocus").onclick=()=>{$("dmSearch")?.focus();$("
 if($("dmSearch"))$("dmSearch").addEventListener("input",filterInboxThreads);
 $("profileMenuBtn").onclick=()=>{const d=document.createElement("dialog");d.className="profileMenuDialog";d.innerHTML='<div class="profileMenuHead"><b>Menü</b><button type="button" id="closeProfileMenu">×</button></div><button data-menu-action="saved">▣　Kaydedilenler <span>›</span></button><button data-menu-action="archive">◷　Arşiv <span>›</span></button><button data-menu-action="settings">☷　Ayarlar ve hareketler <span>›</span></button><button data-menu-action="blocked">⊘　Engellenenler <span>›</span></button><button data-menu-action="logout">↪　Çıkış yap <span>›</span></button>';document.body.appendChild(d);d.showModal();d.querySelector("#closeProfileMenu").onclick=()=>d.close();d.addEventListener("click",e=>{if(e.target===d)d.close()});d.querySelectorAll("[data-menu-action]").forEach(b=>b.onclick=()=>{const x=b.dataset.menuAction;d.__tikoraClosingFromPop=true;d.close();if(x==="saved")showSavedPosts();else if(x==="archive")showArchivedPosts();else if(x==="settings")showScreen("settings");else if(x==="blocked")$("blockedBtn").click();else $("logout")&&$("logout").click()});d.addEventListener("close",()=>d.remove())};
 $("savedBtn").onclick=showSavedPosts;$("friendRequestsBtn").onclick=showFriendRequests;$("settingsBtn").onclick=()=>showScreen("settings");$("ordersPaymentsBtn").onclick=()=>showScreen("ordersPayments");$("subscriptionsBtn").onclick=()=>{showScreen("subscriptions");loadBlueTickProduct().catch(error=>{const status=$("blueTickPurchaseStatus");if(status)status.textContent=error.message||"Google Play ürünü şu anda yüklenemedi.";});};document.querySelectorAll("[data-billing-back]").forEach(b=>b.onclick=()=>showScreen("profile"));
-const TIKORA_BLUE_TICK_PRODUCT_ID = "tikora_blue_tick_lifetime";
-let tikoraBlueTickProduct = null;
-
-async function loadBlueTickProduct(){
- const price=$("blueTickPrice"),status=$("blueTickPurchaseStatus");
- if(!price)return null;
+const TIKORA_BLUE_TICK_MONTHLY_PRODUCT_ID = "tikora_blue_tick_monthly";
+const TIKORA_BLUE_TICK_YEARLY_PRODUCT_ID = "tikora_blue_tick_yearly";
+const TIKORA_BLUE_TICK_PLANS = {
+ monthly:{productId:TIKORA_BLUE_TICK_MONTHLY_PRODUCT_ID,basePlanId:"monthly-auto",buttonId:"buyBlueTickMonthlyBtn",priceId:"blueTickMonthlyPrice",fallback:"79,99 TL/ay",label:"Aylık"},
+ yearly:{productId:TIKORA_BLUE_TICK_YEARLY_PRODUCT_ID,basePlanId:"yearly-auto",buttonId:"buyBlueTickYearlyBtn",priceId:"blueTickYearlyPrice",fallback:"799,99 TL/yıl",label:"Yıllık"}
+};
+const tikoraBlueTickProducts = {};
+async function loadBlueTickProducts(){
+ const status=$("blueTickPurchaseStatus");
  const support=await NativePurchases.isBillingSupported();
  if(!support.isBillingSupported){
-  price.textContent="Android Google Play gerekli";
-  if(status)status.textContent="Satın alma yalnızca Google Play üzerinden yüklenmiş Android uygulamasında kullanılabilir.";
-  return null;
+  if(status)status.textContent="Abonelik satın alma yalnızca Google Play üzerinden yüklenmiş Android uygulamasında kullanılabilir.";
+  return false;
  }
- const result=await NativePurchases.getProduct({
-  productIdentifier:TIKORA_BLUE_TICK_PRODUCT_ID,
-  productType:PURCHASE_TYPE.INAPP
- });
- tikoraBlueTickProduct=result.product||null;
- if(!tikoraBlueTickProduct)throw new Error("Mavi tik ürünü Google Play Console'da bulunamadı. Ürün kimliği tikora_blue_tick_lifetime olmalı ve etkinleştirilmelidir.");
- price.textContent=tikoraBlueTickProduct.priceString||"Google Play fiyatı";
- if(status)status.textContent="Google Play ürünü hazır. Satın alma, sunucuda doğrulandıktan sonra hesabına tanımlanır.";
- return tikoraBlueTickProduct;
+ for(const [key,plan] of Object.entries(TIKORA_BLUE_TICK_PLANS)){
+  const price=$(plan.priceId);
+  try{
+   const result=await NativePurchases.getProduct({productIdentifier:plan.productId,productType:PURCHASE_TYPE.SUBS});
+   const product=result.product||null;
+   if(product){
+    tikoraBlueTickProducts[key]=product;
+    if(price)price.textContent=product.priceString||plan.fallback;
+   }else if(price){price.textContent="Google Play ürünü bulunamadı";}
+  }catch(error){
+   console.warn("Mavi tik aboneliği yüklenemedi:",key,error);
+   if(price)price.textContent=plan.fallback+" (ürün bekleniyor)";
+  }
+ }
+ if(status)status.textContent="Google Play abonelikleri kontrol edildi. Satın alma, sunucu doğrulamasından sonra etkinleşir.";
+ return true;
 }
-
-async function purchaseTikoraBlueTick(){
- const button=$("buyBlueTickBtn"),status=$("blueTickPurchaseStatus");
+async function purchaseTikoraBlueTick(planKey){
+ const plan=TIKORA_BLUE_TICK_PLANS[planKey],button=plan&&$(plan.buttonId),status=$("blueTickPurchaseStatus");
+ if(!plan)return;
  if(!user){if(status)status.textContent="Önce TIKORA hesabına giriş yap.";return;}
  if(button)button.disabled=true;
  try{
   const currentProfile=await client.from("profiles").select("is_verified").eq("id",user.id).maybeSingle();
   if(currentProfile.error)throw currentProfile.error;
-  if(currentProfile.data?.is_verified){if(status)status.textContent="Hesabın zaten mavi tikli. Yeniden satın alman gerekmiyor.";toast("Hesabın zaten doğrulanmış.");return;}
-  if(status)status.textContent="Google Play ürünü kontrol ediliyor…";
-  const product= tikoraBlueTickProduct || await loadBlueTickProduct();
-  if(!product)throw new Error("Bu cihazda Google Play satın alma kullanılamıyor.");
-  const confirmed=window.confirm("Kalıcı Mavi Tik satın alımını Google Play üzerinden tamamlamak istiyor musun? Fiyat: "+(product.priceString||"Google Play fiyatı"));
-  if(!confirmed){if(status)status.textContent="Satın alma iptal edildi.";return;}
+  if(currentProfile.data?.is_verified){toast("Hesabında zaten mavi tik var.");if(status)status.textContent="Hesabında şu anda aktif mavi tik bulunuyor. Yeni abonelik satın almadan önce mevcut aboneliğini kontrol et.";return;}
+  let product=tikoraBlueTickProducts[planKey];
+  if(!product){await loadBlueTickProducts();product=tikoraBlueTickProducts[planKey];}
+  if(!product)throw new Error("Bu abonelik Google Play Console'da bulunamadı veya henüz etkinleştirilmedi.");
   if(status)status.textContent="Google Play ödeme ekranı açılıyor…";
   const transaction=await NativePurchases.purchaseProduct({
-   productIdentifier:TIKORA_BLUE_TICK_PRODUCT_ID,
-   productType:PURCHASE_TYPE.INAPP,
+   productIdentifier:plan.productId,
+   productType:PURCHASE_TYPE.SUBS,
+   planIdentifier:product.identifier||plan.basePlanId,
+   ...(product.offerToken?{offerToken:product.offerToken}:{}),
    quantity:1,
    autoAcknowledgePurchases:false
   });
-  if(!transaction?.purchaseToken)throw new Error("Google Play satın alma belirteci alınamadı. Satın alma henüz hesabına tanımlanmadı.");
-  if(status)status.textContent="Ödeme Google Play sunucularında doğrulanıyor…";
-  const {data,error}=await client.functions.invoke("blue-tick-verify",{
-   body:{product_id:TIKORA_BLUE_TICK_PRODUCT_ID,purchase_token:transaction.purchaseToken}
-  });
-  if(error||!data?.success||!data?.verified){
-   throw new Error(data?.message||data?.error||error?.message||"Google Play doğrulaması başarısız. Mavi tik hesabına eklenmedi.");
-  }
+  if(!transaction?.purchaseToken)throw new Error("Google Play abonelik belirteci alınamadı. Abonelik hesabına tanımlanmadı.");
+  if(status)status.textContent="Aboneliğin Google Play sunucularında doğrulanıyor…";
+  const {data,error}=await client.functions.invoke("blue-tick-verify",{body:{product_id:plan.productId,purchase_token:transaction.purchaseToken}});
+  if(error||!data?.success||!data?.verified)throw new Error(data?.message||data?.error||error?.message||"Google Play doğrulaması başarısız. Mavi tik tanımlanmadı.");
   await loadProfile();
-  if(status)status.textContent=data.acknowledged?"Ödeme doğrulandı. Kalıcı mavi tik hesabına tanımlandı.":"Ödeme doğrulandı ve mavi tik tanımlandı. Google Play ödeme onayı yeniden denenecek.";
-  toast("Kalıcı mavi tik hesabına tanımlandı!");
+  if(status)status.textContent="Ödeme doğrulandı. "+plan.label+" mavi tik aboneliğin etkinleştirildi.";
+  toast("Mavi tik aboneliğin etkinleştirildi!");
  }catch(error){
-  console.error("TIKORA mavi tik satın alma hatası:",error);
-  if(status)status.textContent=error?.message||"Satın alma tamamlanamadı. Tekrar deneyebilirsin.";
-  toast(error?.message||"Mavi tik satın alınamadı.");
- }finally{
-  if(button)button.disabled=false;
- }
+  console.error("TIKORA mavi tik abonelik hatası:",error);
+  if(status)status.textContent=error?.message||"Abonelik başlatılamadı. Tekrar deneyebilirsin.";
+  toast(error?.message||"Abonelik başlatılamadı.");
+ }finally{if(button)button.disabled=false;}
 }
-$("buyBlueTickBtn")?.addEventListener("click",purchaseTikoraBlueTick);
-async function restoreTikoraBlueTickPurchase(){
- const button=$("restoreBlueTickBtn"),status=$("blueTickPurchaseStatus");
+$("buyBlueTickMonthlyBtn")?.addEventListener("click",()=>purchaseTikoraBlueTick("monthly"));
+$("buyBlueTickYearlyBtn")?.addEventListener("click",()=>purchaseTikoraBlueTick("yearly"));
+$("restoreBlueTickBtn")?.addEventListener("click",async()=>{
+ const status=$("blueTickPurchaseStatus"),button=$("restoreBlueTickBtn");
  if(!user){if(status)status.textContent="Önce TIKORA hesabına giriş yap.";return;}
  if(button)button.disabled=true;
  try{
-  if(status)status.textContent="Google Play satın alma geçmişi kontrol ediliyor…";
-  const {purchases}=await NativePurchases.getPurchases({productType:PURCHASE_TYPE.INAPP});
-  const existing=(purchases||[]).find(item=>item.productIdentifier===TIKORA_BLUE_TICK_PRODUCT_ID&&item.purchaseToken);
-  if(!existing)throw new Error("Bu Google Play hesabında geri yüklenecek mavi tik satın alımı bulunamadı.");
-  const {data,error}=await client.functions.invoke("blue-tick-verify",{
-   body:{product_id:TIKORA_BLUE_TICK_PRODUCT_ID,purchase_token:existing.purchaseToken}
-  });
-  if(error||!data?.success||!data?.verified)throw new Error(data?.message||data?.error||error?.message||"Satın alma doğrulanamadı.");
+  if(status)status.textContent="Google Play abonelik geçmişi kontrol ediliyor…";
+  const {purchases}=await NativePurchases.getPurchases({productType:PURCHASE_TYPE.SUBS});
+  const existing=(purchases||[]).find(item=>[TIKORA_BLUE_TICK_MONTHLY_PRODUCT_ID,TIKORA_BLUE_TICK_YEARLY_PRODUCT_ID].includes(item.productIdentifier)&&item.purchaseToken);
+  if(!existing)throw new Error("Bu Google Play hesabında geri yüklenecek mavi tik aboneliği bulunamadı.");
+  const {data,error}=await client.functions.invoke("blue-tick-verify",{body:{product_id:existing.productIdentifier,purchase_token:existing.purchaseToken}});
+  if(error||!data?.success||!data?.verified)throw new Error(data?.message||data?.error||error?.message||"Abonelik doğrulanamadı.");
   await loadProfile();
-  if(status)status.textContent="Satın alma doğrulandı. Kalıcı mavi tik hesabına tanımlandı.";
-  toast("Mavi tik satın alman doğrulandı.");
- }catch(error){
-  console.error("TIKORA mavi tik geri yükleme hatası:",error);
-  if(status)status.textContent=error?.message||"Satın alma geri yüklenemedi.";
-  toast(error?.message||"Satın alma doğrulanamadı.");
- }finally{if(button)button.disabled=false;}
-}
-$("restoreBlueTickBtn")?.addEventListener("click",restoreTikoraBlueTickPurchase);
-
-
+  if(status)status.textContent="Google Play aboneliğin doğrulandı ve mavi tikin güncellendi.";
+ }catch(error){if(status)status.textContent=error?.message||"Abonelik geri yüklenemedi.";toast(error?.message||"Abonelik geri yüklenemedi.");}
+ finally{if(button)button.disabled=false;}
+});
+$("manageBlueTickSubscriptionBtn")?.addEventListener("click",async()=>{
+ try{await NativePurchases.manageSubscriptions();}
+ catch(error){console.error("Abonelik yönetimi açılamadı:",error);toast("Google Play abonelik yönetimi açılamadı.");}
+});
+$("subscriptionsBtn").onclick=()=>{showScreen("subscriptions");loadBlueTickProducts().catch(error=>{const status=$("blueTickPurchaseStatus");if(status)status.textContent=error.message||"Google Play abonelikleri yüklenemedi.";});};
 document.querySelectorAll("[data-premium-plan]").forEach(b=>b.addEventListener("click",()=>{
  const plan=b.dataset.premiumPlan==="yearly"?"Yıllık Premium — 799,99 TL":"Aylık Premium — 79,99 TL";
  const status=$("premiumPurchaseStatus");
- if(status)status.textContent=plan+" seçildi. Google Play ödeme ürünü ve güvenli sunucu doğrulaması henüz yapılandırılmadığı için satın alma başlatılmadı; hesabından ücret çekilmez.";
- toast("Satın alma henüz etkin değil. Şu anda ücret alınmaz.");
+ if(status)status.textContent=plan+" seçildi. Premium'un ödeme bağlantısı mavi tik aboneliğinden ayrıdır ve henüz etkin değildir.";
+ toast("Premium satın alma henüz etkin değil.");
 }));if($("settingsBack"))$("settingsBack").onclick=()=>showScreen("profile");
 $("saveSettings").onclick=async()=>{const patch={user_id:user.id,private_account:$("privateAccount").checked,allow_messages:$("allowMessages").checked,notifications_enabled:$("notificationsEnabled").checked,updated_at:new Date().toISOString()};const {error}=await client.from("user_settings").upsert(patch,{onConflict:"user_id"});if(error){$("settingsStatus").textContent=error.message;return}const r=await client.from("profiles").update({is_private:patch.private_account,allow_messages:patch.allow_messages}).eq("id",user.id);$("settingsStatus").textContent=r.error?r.error.message:"Ayarlar kaydedildi.";if(profile){profile.is_private=patch.private_account;profile.allow_messages=patch.allow_messages}};
 $("blockedBtn").onclick=()=>openBlockedAccounts();
@@ -1857,9 +2018,15 @@ async function openSettingsItem(id){
   for(const name of ["camera","microphone","geolocation","notifications"]){try{const p=await navigator.permissions.query({name});settingsInfo(d,name+": "+p.state)}catch(e){settingsInfo(d,name+": Bu cihazda sorgulanamıyor")}}return
  }
  if(id==="language"){
-  settingsInfo(d,"Bu sürümde desteklenen arayüz dili Türkçedir.");
-  settingsInfo(d,"Uygulama dili: Türkçe");
-  settingsInfo(d,"Diğer diller için tüm ekranların çeviri dosyaları henüz hazır değil. Eksik veya yarım çeviri sunmamak için şu anda dil değiştirme seçeneği gösterilmiyor.");return
+  settingsInfo(d,"Uygulama dili / App language");
+  const wrap=document.createElement("label");wrap.className="settingsInfo";wrap.textContent="Dil seç / Select language";
+  const select=document.createElement("select");select.id="tikoraLanguageSelect";select.className="settingsSelect";
+  const choices=[["tr","Türkçe"],["en","English"],["de","Deutsch"],["ar","العربية"],["fr","Français"],["es","Español"],["ru","Русский"]];
+  choices.forEach(([code,label])=>{const option=document.createElement("option");option.value=code;option.textContent=label;select.appendChild(option)});
+  select.value=tikoraLanguage;select.addEventListener("change",()=>{tikoraApplyLanguage(select.value);toast("Language updated")});
+  wrap.appendChild(select);d.appendChild(wrap);
+  settingsInfo(d,"Dil ilk açılışta telefonunun tercih edilen dilinden seçilir. İstediğin zaman buradan değiştirebilirsin.");
+  return
  }
  if(id==="family"){
   settingsInfo(d,"Aile ve güvenlik araçları: hesabını gizli yapabilir, mesaj almayı kapatabilir ve istenmeyen hesapları engelleyebilirsin.");
@@ -2416,7 +2583,8 @@ document.addEventListener("click",event=>{const ma=event.target.closest("[data-m
  if(menu&&!menu.hidden&&!event.target.closest("#feedModeMenu")){menu.hidden=true;$("profileTopIdentity")?.setAttribute("aria-expanded","false");}
  const navButton=event.target.closest("#nav [data-screen]");
  if(navButton){event.preventDefault();document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b===navButton));showScreen(navButton.dataset.screen);return;}
- if(event.target.closest("#addBtn")){event.preventDefault();if(user&&$("postDialog")&&!$("postDialog").open)$("postDialog").showModal();return;}
+ if(event.target.closest("#addBtn")){event.preventDefault();if(user&&$("postDialog")&&!$("postDialog").open){$("media").accept="image/*,video/*";$("postDialog").showModal();}return;}
+ if(event.target.closest("#addReelBtn")){event.preventDefault();if(user&&$("postDialog")&&!$("postDialog").open){$("media").accept="video/*";$("postDialog").showModal();}return;}
  if(event.target.closest("#notificationsBtn")){event.preventDefault();if(user)showScreen("notifications");return;}
  if(event.target.closest("#liveStartBtn")){event.preventDefault();event.stopPropagation();startTikoraLive();return;}
  if(event.target.closest("#liveInviteBtn")){event.preventDefault();event.stopPropagation();shareTikoraLiveInvite().catch(error=>{console.error("Canlı yayın daveti açılamadı:",error);toast("Davet açılamadı: "+(error?.message||"Tekrar dene"))});return;}

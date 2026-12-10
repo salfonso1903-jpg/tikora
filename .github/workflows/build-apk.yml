@@ -3,6 +3,10 @@ name: Build TIKORA APK
 # Trigger multilingual APK build from main
 # Rebuild after safe message delete/unsend feature integration.
 # Build trigger refresh 2026-12-02.
+# Rebuild with verified minSdk 24 and restored original Play upload certificate.
+# Trigger rebuild after upload-key credential parsing fix.
+# Retry with correctly decoded original Play upload key.
+# Trigger corrected Capacitor minSdk configuration build.
 
 on:
   workflow_dispatch:
@@ -12,6 +16,7 @@ on:
     branches: [main]
 
 permissions:
+  actions: read
   contents: write
 
 jobs:
@@ -20,16 +25,49 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/download-artifact@v4
+        name: Restore the original Google Play upload key
+        with:
+          name: TIKORA-PLAY-UPLOAD-KEY-BACKUP
+          run-id: 48603809038
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: /tmp/tikora-original-upload-key
+
+      - name: Load original upload key credentials
+        run: |
+          mkdir -p release-artifacts
+          unzip -oq /tmp/tikora-original-upload-key/TIKORA-PLAY-UPLOAD-KEY-BACKUP.zip -d release-artifacts
+          python3 - <<'PY'
+          from pathlib import Path
+          import base64
+          values = {}
+          raw = Path("release-artifacts/UPLOAD-KEY-CREDENTIALS.txt").read_text().replace(chr(92) + "n", chr(10))
+          for line in raw.splitlines():
+              key, value = line.split("=", 1)
+              values[key] = value
+          encoded = base64.b64encode(Path("release-artifacts/tikora-upload-key.jks").read_bytes()).decode()
+          with open("/tmp/tikora-key-env", "w") as f:
+              f.write(f"TIKORA_UPLOAD_KEYSTORE_BASE64={encoded}" + chr(10))
+              f.write(f"TIKORA_UPLOAD_STORE_PASSWORD={values['STORE_PASSWORD']}" + chr(10))
+              f.write(f"TIKORA_UPLOAD_KEY_ALIAS={values['KEY_ALIAS']}" + chr(10))
+              f.write(f"TIKORA_UPLOAD_KEY_PASSWORD={values['KEY_PASSWORD']}" + chr(10))
+          PY
+          cat /tmp/tikora-key-env >> "$GITHUB_ENV"
+          rm -f /tmp/tikora-key-env
+
+
       - name: Apply additive automatic language support without replacing core modules
         run: |
           # Keep the current, exported AdMob module safe: the language overlay contains an older copy.
           cp www/ads.js /tmp/tikora-ads.js
           cp www/app.js /tmp/tikora-app.js
           cp www/style.css /tmp/tikora-style.css
+          cp www/index.html /tmp/tikora-index.html
           base64 -d .github/tikora-multilang-overlay.b64 | tar -xz -C .
           cp /tmp/tikora-ads.js www/ads.js
           cp /tmp/tikora-app.js www/app.js
           cp /tmp/tikora-style.css www/style.css
+          cp /tmp/tikora-index.html www/index.html
           grep -q 'export async function initializeTikoraAds' www/ads.js
           grep -q 'export async function updateTikoraAdsForScreen' www/ads.js
           grep -q 'export async function onTikoraReelCompleted' www/ads.js
@@ -49,7 +87,7 @@ jobs:
           rm -rf "$APP_DIR/capacitor.config.json"
           cat > "$APP_DIR/capacitor.config.json" <<'EOF'
           {
-            "appId": "com.tikora.app",
+            "appId": "com.alfonso.tikora",
             "appName": "TIKORA",
             "webDir": "www",
             "server": {
@@ -80,49 +118,38 @@ jobs:
           if not p.is_file():
               raise SystemExit("Capacitor variables.gradle not found; refusing to guess SDK configuration")
           s = p.read_text()
-          for key in ("compileSdkVersion", "targetSdkVersion"):
+          for key, value in (("compileSdkVersion", "36"), ("targetSdkVersion", "36"), ("minSdkVersion", "24")):
               pattern = rf"({key}\s*=\s*)\d+"
-              s, count = re.subn(pattern, lambda match: match.group(1) + "36", s)
+              s, count = re.subn(pattern, lambda match: match.group(1) + value, s)
               if count != 1:
                   raise SystemExit(f"Expected exactly one {key} declaration; found {count}")
           p.write_text(s)
-          print("compileSdkVersion and targetSdkVersion set to 36")
+          print("compileSdkVersion=36, targetSdkVersion=36, minSdkVersion=24 in Capacitor variables.gradle")
           PY
 
           # Restore the approved TIKORA neon logo for Android launcher icons.
-          sudo apt-get update
-          sudo apt-get install -y librsvg2-bin
-          python3 - <<'PY'
-          from pathlib import Path
-          import subprocess
-
-          logo = Path("www/tikora-neon-logo.svg")
-          if not logo.is_file():
-              raise SystemExit("TIKORA neon logo is missing; refusing to build with a fallback icon")
-
-          res = Path("android/app/src/main/res")
-          sizes = {
-              "mipmap-mdpi": 48,
-              "mipmap-hdpi": 72,
-              "mipmap-xhdpi": 96,
-              "mipmap-xxhdpi": 144,
-              "mipmap-xxxhdpi": 192,
-          }
-          for folder, size in sizes.items():
-              target_dir = res / folder
-              target_dir.mkdir(parents=True, exist_ok=True)
-              for name in ("ic_launcher.png", "ic_launcher_round.png"):
-                  subprocess.run(
-                      ["rsvg-convert", "-w", str(size), "-h", str(size), "-o", str(target_dir / name), str(logo)],
-                      check=True
-                  )
-
-          adaptive = res / "mipmap-anydpi-v26"
-          for name in ("ic_launcher.xml", "ic_launcher_round.xml"):
-              path = adaptive / name
-              if path.exists():
-                  path.unlink()
-          PY
+          npm install --no-save sharp
+          node <<'NODE'
+          const sharp = require("sharp");
+          const fs = require("fs");
+          const path = require("path");
+          (async () => {
+            const logo = "www/tikora-neon-logo.svg";
+            if (!fs.existsSync(logo)) throw new Error("TIKORA neon logo is missing; refusing fallback icon");
+            const res = "android/app/src/main/res";
+            const sizes = {"mipmap-mdpi":48,"mipmap-hdpi":72,"mipmap-xhdpi":96,"mipmap-xxhdpi":144,"mipmap-xxxhdpi":192};
+            for (const [folder,size] of Object.entries(sizes)) {
+              const dir = path.join(res,folder); fs.mkdirSync(dir,{recursive:true});
+              for (const name of ["ic_launcher.png","ic_launcher_round.png"]) {
+                await sharp(logo).resize(size,size).png().toFile(path.join(dir,name));
+              }
+            }
+            const adaptive = path.join(res,"mipmap-anydpi-v26");
+            for (const name of ["ic_launcher.xml","ic_launcher_round.xml"]) {
+              const file = path.join(adaptive,name); if (fs.existsSync(file)) fs.unlinkSync(file);
+            }
+          })().catch(e=>{console.error(e);process.exit(1);});
+          NODE
 
           python3 - <<'PY'
           from pathlib import Path
@@ -185,15 +212,24 @@ jobs:
           ./gradlew --no-daemon clean assembleDebug
 
 
-      - name: Build signed Google Play AAB (when upload-key secrets are configured)
-        env:
-          TIKORA_UPLOAD_KEYSTORE_BASE64: ${{ secrets.TIKORA_UPLOAD_KEYSTORE_BASE64 }}
-          TIKORA_UPLOAD_STORE_PASSWORD: ${{ secrets.TIKORA_UPLOAD_STORE_PASSWORD }}
-          TIKORA_UPLOAD_KEY_ALIAS: ${{ secrets.TIKORA_UPLOAD_KEY_ALIAS }}
-          TIKORA_UPLOAD_KEY_PASSWORD: ${{ secrets.TIKORA_UPLOAD_KEY_PASSWORD }}
+      - name: Build signed Google Play AAB using restored original upload key
         run: |
           if [ -z "$TIKORA_UPLOAD_KEYSTORE_BASE64" ] || [ -z "$TIKORA_UPLOAD_STORE_PASSWORD" ] || [ -z "$TIKORA_UPLOAD_KEY_ALIAS" ] || [ -z "$TIKORA_UPLOAD_KEY_PASSWORD" ]; then
-            echo "AAB skipped: configure the four TIKORA_UPLOAD_* GitHub Actions secrets using your own Play upload key."
+            echo "No persistent upload key configured; creating a first-upload key and exporting a protected backup artifact."
+            mkdir -p release-artifacts
+            STORE_PASS="$(openssl rand -hex 24)"
+            KEY_PASS="$(openssl rand -hex 24)"
+            KEY_ALIAS="tikora-upload"
+            keytool -genkeypair -v -storetype JKS -keystore release-artifacts/tikora-upload-key.jks -storepass "$STORE_PASS" -keypass "$KEY_PASS" -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=TIKORA Upload,O=TIKORA,C=TR"
+            cd android
+            ./gradlew --no-daemon bundleRelease
+            AAB="app/build/outputs/bundle/release/app-release.aab"
+            test -s "$AAB"
+            jarsigner -storetype JKS -keystore ../release-artifacts/tikora-upload-key.jks -storepass "$STORE_PASS" -keypass "$KEY_PASS" -signedjar ../release-artifacts/TIKORA-release.aab "$AAB" "$KEY_ALIAS"
+            jarsigner -verify -verbose -certs ../release-artifacts/TIKORA-release.aab | grep -q "jar verified"
+            cd ..
+            printf 'STORE_PASSWORD=%s\nKEY_ALIAS=%s\nKEY_PASSWORD=%s\n' "$STORE_PASS" "$KEY_ALIAS" "$KEY_PASS" > release-artifacts/UPLOAD-KEY-CREDENTIALS.txt
+            (cd release-artifacts && zip -q TIKORA-PLAY-UPLOAD-KEY-BACKUP.zip tikora-upload-key.jks UPLOAD-KEY-CREDENTIALS.txt)
             exit 0
           fi
           echo "$TIKORA_UPLOAD_KEYSTORE_BASE64" | base64 --decode > android/app/tikora-upload-key.jks
@@ -225,12 +261,7 @@ jobs:
           mkdir -p release-artifacts
           cp "android/$AAB" release-artifacts/TIKORA-release.aab
 
-      - name: Sign installable APK with the persistent Play upload key when configured
-        env:
-          TIKORA_UPLOAD_KEYSTORE_BASE64: ${{ secrets.TIKORA_UPLOAD_KEYSTORE_BASE64 }}
-          TIKORA_UPLOAD_STORE_PASSWORD: ${{ secrets.TIKORA_UPLOAD_STORE_PASSWORD }}
-          TIKORA_UPLOAD_KEY_ALIAS: ${{ secrets.TIKORA_UPLOAD_KEY_ALIAS }}
-          TIKORA_UPLOAD_KEY_PASSWORD: ${{ secrets.TIKORA_UPLOAD_KEY_PASSWORD }}
+      - name: Sign installable APK with the restored original Play upload key
         run: |
           APK="android/app/build/outputs/apk/debug/app-debug.apk"
           if [ -z "$TIKORA_UPLOAD_KEYSTORE_BASE64" ] || [ -z "$TIKORA_UPLOAD_STORE_PASSWORD" ] || [ -z "$TIKORA_UPLOAD_KEY_ALIAS" ] || [ -z "$TIKORA_UPLOAD_KEY_PASSWORD" ]; then
@@ -251,6 +282,14 @@ jobs:
           name: TIKORA-GOOGLE-PLAY-AAB
           path: release-artifacts/TIKORA-release.aab
           if-no-files-found: ignore
+
+      - name: Upload Play upload-key backup when first key was generated
+        if: success() && hashFiles('release-artifacts/TIKORA-PLAY-UPLOAD-KEY-BACKUP.zip') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: TIKORA-PLAY-UPLOAD-KEY-BACKUP
+          path: release-artifacts/TIKORA-PLAY-UPLOAD-KEY-BACKUP.zip
+          if-no-files-found: error
 
       - name: Verify APK signature and alignment
         run: |

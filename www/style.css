@@ -2905,3 +2905,55 @@ dialog.storyComposerDialog.instagramStoryPicker.isEditingStory .storyPreview{
  dialog.storyComposerDialog.instagramStoryPicker.isEditingStory .igStoryEditRail button{width:44px!important;height:44px!important;min-width:44px!important;flex-basis:44px!important}
  dialog.storyComposerDialog.instagramStoryPicker.isEditingStory>.tikoraStoryEffectsHost{right:60px!important;left:8px!important}
 }
+
+/* Fix Explore result overflow on narrow Android screens. */
+#searchResults{width:100%;min-width:0;overflow-x:hidden}
+.userResult{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0;width:100%;max-width:100%;overflow:hidden}
+.userResult>b,.userResult>span{min-width:0;overflow-wrap:anywhere;word-break:break-word}
+.userResult>b{flex:0 1 auto}
+.userResult>span{flex:1 1 90px}
+.userResult>button{flex:0 1 auto;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;padding:10px 12px;font-size:14px}
+.userResult [data-follow]{max-width:150px}
+.otherProfileActions{min-width:0;flex-wrap:wrap}
+.otherProfileActions button{min-width:0;white-space:normal;overflow-wrap:anywhere}
+
+/* Voice-message recording preview and explicit send/discard controls. */
+.voiceDraftActions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:100%;padding:8px 10px;margin:6px 0 0;border:1px solid var(--tikora-border,#34435c);border-radius:16px;background:var(--tikora-surface,#141f32)}
+.voiceDraftActions[hidden]{display:none!important}
+.voiceDraftActions audio{flex:1 1 100%;width:100%;min-width:0;height:42px}
+.voiceDraftActions button{flex:1 1 120px;min-width:0;white-space:normal;font-size:14px;padding:10px 12px}
+.dmComposer #recordVoice:disabled{opacity:.65;cursor:wait}
+
+/* Keep the voice draft controls visible above the sticky chat composer. */
+#chatArea{position:relative}
+#voiceDraftActions.voiceDraftActions{
+ position:fixed!important;
+ left:12px!important;right:12px!important;
+ bottom:calc(148px + env(safe-area-inset-bottom))!important;
+ z-index:30!important;
+ display:flex;flex-direction:column;align-items:stretch;gap:10px;
+ width:auto!important;max-width:680px;margin:0 auto!important;
+ padding:14px!important;
+ background:#18243a!important;color:#f5f7ff!important;
+ border:1px solid #53627b!important;border-radius:18px!important;
+ box-shadow:0 8px 28px #0009!important;
+}
+#voiceDraftActions.voiceDraftActions[hidden]{display:none!important}
+#voiceDraftActions #voiceDraftPreview{display:block!important;width:100%!important;min-height:42px}
+#voiceDraftActions button{width:100%!important;min-height:44px;flex:0 0 auto}
+
+
+/* Scheduled direct messages */
+#scheduleChat{background:#29483b;color:#f5fff9;min-width:42px;padding:10px}
+.scheduledMessageDialog{width:min(92vw,440px);border:1px solid #547064;border-radius:18px;background:#10271f;color:#f5fff9;padding:20px}
+.scheduledMessageDialog::backdrop{background:#000b}
+.scheduledMessageDialog p{color:#c5d6ce;line-height:1.5}
+.scheduledMessageDialog label{display:block;margin-top:14px;font-weight:700}
+.scheduledMessageDialog input{width:100%;margin:8px 0}
+.scheduledMessageDialog .actions{justify-content:flex-end;margin-top:16px}
+.scheduledMessagesPanel{padding:10px 12px;border-top:1px solid #294438;background:#10271f}
+.scheduledMessagesPanel h4{margin:4px 0 10px;font-size:14px;color:#bfe8d4}
+.scheduledMessageItem{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #294438}
+.scheduledMessageItem span{overflow-wrap:anywhere;font-size:13px}
+.scheduledMessageItem time{font-size:11px;color:#b8c9c0}
+.scheduledMessageItem button{padding:7px 9px;font-size:12px;background:#5a3434;color:#fff}
