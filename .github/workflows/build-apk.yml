@@ -212,12 +212,7 @@ jobs:
           ./gradlew --no-daemon clean assembleDebug
 
 
-      - name: Build signed Google Play AAB (when upload-key secrets are configured)
-        env:
-          TIKORA_UPLOAD_KEYSTORE_BASE64: ${{ secrets.TIKORA_UPLOAD_KEYSTORE_BASE64 }}
-          TIKORA_UPLOAD_STORE_PASSWORD: ${{ secrets.TIKORA_UPLOAD_STORE_PASSWORD }}
-          TIKORA_UPLOAD_KEY_ALIAS: ${{ secrets.TIKORA_UPLOAD_KEY_ALIAS }}
-          TIKORA_UPLOAD_KEY_PASSWORD: ${{ secrets.TIKORA_UPLOAD_KEY_PASSWORD }}
+      - name: Build signed Google Play AAB using restored original upload key
         run: |
           if [ -z "$TIKORA_UPLOAD_KEYSTORE_BASE64" ] || [ -z "$TIKORA_UPLOAD_STORE_PASSWORD" ] || [ -z "$TIKORA_UPLOAD_KEY_ALIAS" ] || [ -z "$TIKORA_UPLOAD_KEY_PASSWORD" ]; then
             echo "No persistent upload key configured; creating a first-upload key and exporting a protected backup artifact."
@@ -266,12 +261,7 @@ jobs:
           mkdir -p release-artifacts
           cp "android/$AAB" release-artifacts/TIKORA-release.aab
 
-      - name: Sign installable APK with the persistent Play upload key when configured
-        env:
-          TIKORA_UPLOAD_KEYSTORE_BASE64: ${{ secrets.TIKORA_UPLOAD_KEYSTORE_BASE64 }}
-          TIKORA_UPLOAD_STORE_PASSWORD: ${{ secrets.TIKORA_UPLOAD_STORE_PASSWORD }}
-          TIKORA_UPLOAD_KEY_ALIAS: ${{ secrets.TIKORA_UPLOAD_KEY_ALIAS }}
-          TIKORA_UPLOAD_KEY_PASSWORD: ${{ secrets.TIKORA_UPLOAD_KEY_PASSWORD }}
+      - name: Sign installable APK with the restored original Play upload key
         run: |
           APK="android/app/build/outputs/apk/debug/app-debug.apk"
           if [ -z "$TIKORA_UPLOAD_KEYSTORE_BASE64" ] || [ -z "$TIKORA_UPLOAD_STORE_PASSWORD" ] || [ -z "$TIKORA_UPLOAD_KEY_ALIAS" ] || [ -z "$TIKORA_UPLOAD_KEY_PASSWORD" ]; then
