@@ -12,6 +12,7 @@ on:
     branches: [main]
 
 permissions:
+  actions: read
   contents: write
 
 jobs:
@@ -19,6 +20,36 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        name: Restore the original Google Play upload key
+        with:
+          name: TIKORA-PLAY-UPLOAD-KEY-BACKUP
+          run-id: 48603809038
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: /tmp/tikora-original-upload-key
+
+      - name: Load original upload key credentials
+        run: |
+          mkdir -p release-artifacts
+          unzip -oq /tmp/tikora-original-upload-key/TIKORA-PLAY-UPLOAD-KEY-BACKUP.zip -d release-artifacts
+          python3 - <<'PY'
+          from pathlib import Path
+          import base64
+          values = {}
+          for line in Path("release-artifacts/UPLOAD-KEY-CREDENTIALS.txt").read_text().splitlines():
+              key, value = line.split("=", 1)
+              values[key] = value
+          encoded = base64.b64encode(Path("release-artifacts/tikora-upload-key.jks").read_bytes()).decode()
+          with open("/tmp/tikora-key-env", "w") as f:
+              f.write(f"TIKORA_UPLOAD_KEYSTORE_BASE64={encoded}\\n")
+              f.write(f"TIKORA_UPLOAD_STORE_PASSWORD={values['STORE_PASSWORD']}\\n")
+              f.write(f"TIKORA_UPLOAD_KEY_ALIAS={values['KEY_ALIAS']}\\n")
+              f.write(f"TIKORA_UPLOAD_KEY_PASSWORD={values['KEY_PASSWORD']}\\n")
+          PY
+          cat /tmp/tikora-key-env >> "$GITHUB_ENV"
+          rm -f /tmp/tikora-key-env
+
 
       - name: Apply additive automatic language support without replacing core modules
         run: |
@@ -88,7 +119,15 @@ jobs:
               if count != 1:
                   raise SystemExit(f"Expected exactly one {key} declaration; found {count}")
           p.write_text(s)
-          print("compileSdkVersion=36, targetSdkVersion=36, minSdkVersion=24")
+          app_gradle = Path("android/app/build.gradle")
+          if not app_gradle.is_file():
+              raise SystemExit("Generated Android app/build.gradle not found")
+          app_text = app_gradle.read_text()
+          app_text, count = re.subn(r"(^\\s*minSdkVersion\\s+).*?$", r"\\g<1>24", app_text, flags=re.M)
+          if count != 1:
+              raise SystemExit(f"Expected exactly one app minSdkVersion declaration; found {count}")
+          app_gradle.write_text(app_text)
+          print("compileSdkVersion=36, targetSdkVersion=36, app minSdkVersion=24")
           PY
 
           # Restore the approved TIKORA neon logo for Android launcher icons.
