@@ -1092,7 +1092,7 @@ async function openChat(id){
   const data=(rawMessages||[]).filter(m=>!hiddenIds.has(m.id)&&(!clearedAt||new Date(m.created_at)>new Date(clearedAt)));
   const av=p?.avatar_url?`<img class="dmAvatar" loading="lazy" decoding="async" src="${esc(p.avatar_url)}">`:`<span class="dmAvatar dmInitial">${esc((p?.username||"?")[0].toUpperCase())}</span>`;
   const history=data.map(renderChatMessage).join("");
-  box.innerHTML=`<div class="chatHead dmChatHead"><button id="backInbox" type="button">‹</button>${av}<div><b>@${esc(p?.username||"kullanici")} ${verifiedBadge(p?.is_verified)}${founderBadge(id)}</b><small>TIKORA mesajları</small><button id="clearChatForMe" type="button" class="dmClearChat">Sohbeti temizle</button></div></div><div id="chatHistory" class="dmChatHistory">${history||"<p class='empty'>Henüz mesaj yok. Merhaba de!</p>"}</div><div class="chatComposer dmComposer"><button id="attachChat" type="button" aria-label="Fotoğraf veya video ekle">＋</button><input id="chatFile" type="file" accept="image/*,video/*" hidden><button id="recordVoice" type="button" aria-label="Sesli mesaj kaydet">🎙</button><textarea id="chatText" placeholder="Mesaj..." rows="1"></textarea><button id="sendChat" type="button" aria-label="Gönder">➤</button></div>`;
+  box.innerHTML=`<div class="chatHead dmChatHead"><button id="backInbox" type="button">‹</button>${av}<div><b>@${esc(p?.username||"kullanici")} ${verifiedBadge(p?.is_verified)}${founderBadge(id)}</b><small>TIKORA mesajları</small><button id="clearChatForMe" type="button" class="dmClearChat">Sohbeti temizle</button></div></div><div id="chatHistory" class="dmChatHistory">${history||"<p class='empty'>Henüz mesaj yok. Merhaba de!</p>"}</div><div class="chatComposer dmComposer"><button id="attachChat" type="button" aria-label="Fotoğraf veya video ekle">＋</button><input id="chatFile" type="file" accept="image/*,video/*" hidden><button id="recordVoice" type="button" aria-label="Sesli mesaj kaydet">🎙</button><textarea id="chatText" placeholder="Mesaj..." rows="1"></textarea><button id="sendChat" type="button" aria-label="Gönder">➤</button></div><div id="voiceDraftActions" class="voiceDraftActions" hidden><audio id="voiceDraftPreview" controls preload="metadata" hidden></audio><button id="sendVoiceDraft" type="button">Ses kaydını gönder</button><button id="discardVoiceDraft" type="button" class="secondary">Sil</button></div>`;
   $("backInbox").onclick=()=>{activePeer=null;box.innerHTML="";loadInbox(true)};
   $("clearChatForMe").onclick=clearChatForMe;$("sendChat").onclick=sendChat;
   $("chatText").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendChat()}});
@@ -1106,7 +1106,55 @@ async function chatMessageAction(action,id){if(action==='unsend'&&!confirm('Mesa
 async function clearChatForMe(){if(!activePeer||!confirm('Sohbet yalnızca senin tarafından temizlenecek. Devam edilsin mi?'))return;const {error}=await client.rpc('tikora_clear_chat_for_me',{p_peer_id:activePeer});if(error){toast(error.message);return}await openChat(activePeer);loadInbox(true)}
 async function uploadChatMedia(file,type){if(!file||!activePeer||!user)return;if(!(await canMessagePeer(activePeer)))return;if(file.size>50*1024*1024){toast("Dosya en fazla 50 MB olabilir");return}const ext=(file.name?.split(".").pop()|| (type==="audio"?"webm":type)).toLowerCase();const path=`messages/${user.id}/${Date.now()}.${ext}`;const up=await client.storage.from("media").upload(path,file,{upsert:false});if(up.error){safeErr(up.error);return}const url=client.storage.from("media").getPublicUrl(path).data.publicUrl;const {error}=await client.from("messages").insert({sender_id:user.id,receiver_id:activePeer,body:`[TIKORA_MEDIA:${type}]${url}`});if(error){safeErr(error);return}await client.from("notifications").insert({user_id:activePeer,actor_id:user.id,type:"message",reference_id:user.id});await openChat(activePeer)}
 async function sendChatMedia(){const input=$("chatFile"),file=input?.files?.[0];if(!file)return;await uploadChatMedia(file,file.type.startsWith("video")?"video":"image");input.value=""}
-async function recordVoiceMessage(){if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast("Bu cihazda ses kaydı desteklenmiyor");return}const btn=$("recordVoice");try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});const recorder=new MediaRecorder(stream);const chunks=[];recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};recorder.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());const blob=new Blob(chunks,{type:recorder.mimeType||"audio/webm"});await uploadChatMedia(new File([blob],`voice-${Date.now()}.webm`,{type:blob.type}),"audio");btn.textContent="🎙"};recorder.start();btn.textContent="■";btn.onclick=()=>recorder.stop();toast("Ses kaydediliyor. Bitirmek için ■ tuşuna bas.")}catch(e){toast("Mikrofon izni verilmedi veya kayıt başlatılamadı")}}
+let activeVoiceRecorder=null,activeVoiceStream=null,voiceDraftUrl=null,voiceDraftBlob=null;
+function resetVoiceRecorderUi(){
+ const btn=$("recordVoice"),preview=$("voiceDraftPreview"),actions=$("voiceDraftActions");
+ if(activeVoiceStream){activeVoiceStream.getTracks().forEach(track=>track.stop());activeVoiceStream=null}
+ activeVoiceRecorder=null;voiceDraftBlob=null;
+ if(voiceDraftUrl){URL.revokeObjectURL(voiceDraftUrl);voiceDraftUrl=null}
+ if(preview){preview.pause();preview.removeAttribute("src");preview.load();preview.hidden=true}
+ if(actions)actions.hidden=true;
+ if(btn){btn.textContent="🎙";btn.disabled=false;btn.onclick=recordVoiceMessage}
+}
+async function recordVoiceMessage(){
+ const btn=$("recordVoice");if(!btn||activeVoiceRecorder)return;
+ if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast("Bu cihazda ses kaydı desteklenmiyor");return}
+ btn.disabled=true;
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  activeVoiceStream=stream;
+  const mimeTypes=["audio/webm;codecs=opus","audio/ogg;codecs=opus","audio/mp4"];
+  const mimeType=mimeTypes.find(type=>window.MediaRecorder.isTypeSupported?.(type));
+  const recorder=new MediaRecorder(stream,mimeType?{mimeType}:undefined),chunks=[];
+  activeVoiceRecorder=recorder;
+  recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data)};
+  recorder.onerror=()=>{resetVoiceRecorderUi();toast("Ses kaydı sırasında hata oluştu")};
+  recorder.onstop=()=>{
+   if(activeVoiceStream){activeVoiceStream.getTracks().forEach(track=>track.stop());activeVoiceStream=null}
+   activeVoiceRecorder=null;
+   const type=recorder.mimeType||chunks[0]?.type||"audio/webm";
+   voiceDraftBlob=new Blob(chunks,{type});
+   if(!voiceDraftBlob.size){resetVoiceRecorderUi();toast("Ses kaydı boş. Tekrar deneyebilirsin.");return}
+   const ext=type.includes("ogg")?"ogg":type.includes("mp4")?"m4a":"webm";
+   voiceDraftUrl=URL.createObjectURL(voiceDraftBlob);
+   const preview=$("voiceDraftPreview"),actions=$("voiceDraftActions");
+   if(preview){preview.src=voiceDraftUrl;preview.hidden=false}
+   if(actions)actions.hidden=false;
+   btn.textContent="🎙";btn.disabled=false;btn.onclick=recordVoiceMessage;
+   toast("Kayıt hazır. Dinleyip sonra gönderebilirsin.");
+   const send=$("sendVoiceDraft"),discard=$("discardVoiceDraft");
+   if(send)send.onclick=async()=>{
+    if(!voiceDraftBlob||send.disabled)return;send.disabled=true;
+    const file=new File([voiceDraftBlob],`voice-${Date.now()}.${ext}`,{type});
+    await uploadChatMedia(file,"audio");
+    send.disabled=false;resetVoiceRecorderUi();
+   };
+   if(discard)discard.onclick=()=>{resetVoiceRecorderUi();toast("Ses kaydı silindi")};
+  };
+  recorder.start();btn.disabled=false;btn.textContent="■";btn.onclick=()=>{if(activeVoiceRecorder?.state==="recording"){btn.disabled=true;activeVoiceRecorder.stop()}};
+  toast("Ses kaydediliyor. Bitirmek için ■ tuşuna bas.");
+ }catch(e){resetVoiceRecorderUi();console.warn("Ses kaydı başlatılamadı:",e);toast("Mikrofon izni verilmedi veya kayıt başlatılamadı")}
+}
 async function sendChat(){const input=$("chatText"),body=input?.value.trim(),peer=activePeer;if(!body||!peer||!user)return;if(!(await canMessagePeer(peer)))return;const history=$("chatHistory"),btn=$("sendChat");if(!history||btn?.dataset.sending==="1")return;if(btn)btn.dataset.sending="1";const row=document.createElement("div");row.className="dmMessageRow outgoing";row.innerHTML=`<p class="bubble mine">${esc(body)}</p><time>Gönderiliyor…</time>`;history.appendChild(row);history.scrollTop=history.scrollHeight;input.value="";try{const {error}=await client.from("messages").insert({sender_id:user.id,receiver_id:peer,body});if(error)throw error;const time=row.querySelector("time");if(time)time.textContent=new Date().toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});client.from("notifications").insert({user_id:peer,actor_id:user.id,type:"message",reference_id:user.id}).then(x=>{if(x.error)console.warn("Mesaj bildirimi kaydedilemedi:",x.error.message)});refreshNotificationCount()}catch(e){row.remove();input.value=body;safeErr(e)}finally{if(btn)delete btn.dataset.sending}}
 async function loadStories(force=false){
  if(!force&&$("storyList")?.dataset.loaded==="1"&&Date.now()-loadState.storiesLoadedAt<90000)return;
