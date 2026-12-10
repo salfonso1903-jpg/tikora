@@ -1066,7 +1066,81 @@ async function chatMessageAction(action,id){if(action==='unsend'&&!confirm('Mesa
 async function clearChatForMe(){if(!activePeer||!confirm('Sohbet yalnızca senin tarafından temizlenecek. Devam edilsin mi?'))return;const {error}=await client.rpc('tikora_clear_chat_for_me',{p_peer_id:activePeer});if(error){toast(error.message);return}await openChat(activePeer);loadInbox(true)}
 async function uploadChatMedia(file,type,targetPeer=activePeer){if(!file||!targetPeer||!user)return false;if(!(await canMessagePeer(targetPeer)))return false;if(file.size>50*1024*1024){toast("Dosya en fazla 50 MB olabilir");return false}const ext=(file.name?.split(".").pop()||(type==="audio"?"webm":type)).toLowerCase();const path=`messages/${user.id}/${Date.now()}.${ext}`;const up=await client.storage.from("media").upload(path,file,{upsert:false,contentType:file.type||undefined});if(up.error){safeErr(up.error);return false}const url=client.storage.from("media").getPublicUrl(path).data.publicUrl;const {error}=await client.from("messages").insert({sender_id:user.id,receiver_id:targetPeer,body:`[TIKORA_MEDIA:${type}]${url}`});if(error){safeErr(error);return false}await client.from("notifications").insert({user_id:targetPeer,actor_id:user.id,type:"message",reference_id:user.id});if(activePeer===targetPeer)await openChat(targetPeer);return true}
 async function sendChatMedia(){const input=$("chatFile"),file=input?.files?.[0];if(!file)return;await uploadChatMedia(file,file.type.startsWith("video")?"video":"image");input.value=""}
-async function recordVoiceMessage(){const btn=$("recordVoice");if(!btn)return;if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast("Bu cihazda ses kaydı desteklenmiyor");return}if(btn.__tikoraRecorder){if(btn.__tikoraRecorder.state==="recording"){btn.disabled=true;btn.textContent="…";try{btn.__tikoraRecorder.stop()}catch(e){console.warn("Ses kaydı durdurulamadı:",e)} }return}const targetPeer=activePeer;if(!targetPeer||!user)return;let stream;try{btn.disabled=true;btn.textContent="…";stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});const mimeCandidates=["audio/webm;codecs=opus","audio/webm","audio/mp4"];const mimeType=mimeCandidates.find(t=>MediaRecorder.isTypeSupported?.(t));const recorder=mimeType?new MediaRecorder(stream,{mimeType}):new MediaRecorder(stream);const chunks=[];btn.__tikoraRecorder=recorder;recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data)};recorder.onerror=e=>{console.error("Ses kayıt hatası:",e.error||e);toast("Ses kaydı sırasında hata oluştu")};recorder.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());btn.__tikoraRecorder=null;btn.disabled=false;btn.textContent="🎙";btn.setAttribute("aria-pressed","false");if(!chunks.length){toast("Ses kaydı boş; tekrar deneyebilirsin");return}const actualType=recorder.mimeType||mimeType||"audio/webm";const ext=actualType.includes("mp4")?"m4a":"webm";const blob=new Blob(chunks,{type:actualType});if(!blob.size){toast("Ses dosyası oluşturulamadı");return}const sent=await uploadChatMedia(new File([blob],`voice-${Date.now()}.${ext}`,{type:actualType}),"audio",targetPeer);if(sent)toast("Sesli mesaj gönderildi")};recorder.start(250);btn.disabled=false;btn.textContent="■";btn.setAttribute("aria-pressed","true");toast("Ses kaydediliyor. Bitirmek için ■ tuşuna bas.")}catch(e){console.error("Mikrofon/kayıt başlatma hatası:",e);stream?.getTracks().forEach(t=>t.stop());btn.__tikoraRecorder=null;btn.disabled=false;btn.textContent="🎙";btn.setAttribute("aria-pressed","false");toast(e?.name==="NotAllowedError"?"Mikrofon izni verilmedi":e?.message||"Ses kaydı başlatılamadı")}}
+async function recordVoiceMessage(){
+ const btn=$("recordVoice");
+ if(!btn)return;
+ const resetButton=()=>{
+  btn.__tikoraRecorder=null;
+  btn.disabled=false;
+  btn.textContent="🎙";
+  btn.setAttribute("aria-pressed","false");
+  btn.removeAttribute("data-recording");
+ };
+ const active=btn.__tikoraRecorder;
+ if(active){
+  if(active.state==="recording"||active.state==="paused"){
+   btn.disabled=true;
+   btn.textContent="…";
+   try{active.stop()}catch(error){console.error("Ses kaydı durdurulamadı:",error);resetButton();toast("Kayıt durdurulamadı; tekrar dene")}
+  }
+  return;
+ }
+ const targetPeer=activePeer;
+ if(!targetPeer||!user)return;
+ if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){
+  toast("Bu ekranda mikrofon kaydı desteklenmiyor. Uygulama izinlerini kontrol et.");
+  return;
+ }
+ let stream=null,recorder=null;
+ const chunks=[];
+ try{
+  btn.disabled=true;
+  btn.textContent="…";
+  stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  if(!stream.getAudioTracks().some(track=>track.readyState==="live"))throw new Error("Mikrofon akışı başlatılamadı");
+  const candidates=["audio/webm;codecs=opus","audio/webm","audio/mp4"];
+  const mimeType=candidates.find(type=>window.MediaRecorder.isTypeSupported(type));
+  recorder=mimeType?new MediaRecorder(stream,{mimeType}):new MediaRecorder(stream);
+  btn.__tikoraRecorder=recorder;
+  recorder.addEventListener("dataavailable",event=>{
+   if(event.data&&event.data.size>0)chunks.push(event.data);
+  });
+  recorder.addEventListener("error",event=>{
+   console.error("MediaRecorder hata:",event.error||event);
+   toast("Ses kaydı sırasında hata oluştu");
+  });
+  recorder.addEventListener("stop",async()=>{
+   stream?.getTracks().forEach(track=>track.stop());
+   const actualType=recorder.mimeType||mimeType||"audio/webm";
+   const blob=new Blob(chunks,{type:actualType});
+   resetButton();
+   if(!blob.size){toast("Ses kaydı boş. Tekrar kayıt yapmayı dene.");return}
+   const ext=actualType.includes("mp4")?"m4a":actualType.includes("ogg")?"ogg":"webm";
+   const file=new File([blob],`voice-${Date.now()}.${ext}`,{type:actualType});
+   try{
+    btn.disabled=true;
+    btn.textContent="Gönderiliyor…";
+    const sent=await uploadChatMedia(file,"audio",targetPeer);
+    if(sent)toast("Sesli mesaj gönderildi");
+    else toast("Ses kaydı oluştu ancak gönderilemedi. Bağlantı ve mesaj izinlerini kontrol et.");
+   }catch(error){
+    console.error("Ses dosyası gönderilemedi:",error);
+    toast("Sesli mesaj gönderilemedi: "+(error?.message||"Tekrar dene"));
+   }finally{resetButton()}
+  },{once:true});
+  recorder.start(1000);
+  btn.disabled=false;
+  btn.textContent="■";
+  btn.setAttribute("aria-pressed","true");
+  btn.setAttribute("data-recording","true");
+  toast("Ses kaydediliyor. Bitirmek için ■ tuşuna bas.");
+ }catch(error){
+  console.error("Mikrofon/kayıt başlatma hatası:",error);
+  stream?.getTracks().forEach(track=>track.stop());
+  resetButton();
+  toast(error?.name==="NotAllowedError"?"Mikrofon izni verilmedi. Android ayarlarından TIKORA mikrofon iznini aç.":error?.name==="NotFoundError"?"Mikrofon bulunamadı.":error?.message||"Ses kaydı başlatılamadı");
+ }
+}
 async function sendChat(){const input=$("chatText"),body=input?.value.trim(),peer=activePeer;if(!body||!peer||!user)return;if(!(await canMessagePeer(peer)))return;const history=$("chatHistory"),btn=$("sendChat");if(!history||btn?.dataset.sending==="1")return;if(btn)btn.dataset.sending="1";const row=document.createElement("div");row.className="dmMessageRow outgoing";row.innerHTML=`<p class="bubble mine">${esc(body)}</p><time>Gönderiliyor…</time>`;history.appendChild(row);history.scrollTop=history.scrollHeight;input.value="";const replySnapshot=activeReply;clearChatReply();try{const {error}=await client.from("messages").insert({sender_id:user.id,receiver_id:peer,body,reply_to:replySnapshot?.id||null});if(error)throw error;const time=row.querySelector("time");if(time)time.textContent=new Date().toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});client.from("notifications").insert({user_id:peer,actor_id:user.id,type:"message",reference_id:user.id}).then(x=>{if(x.error)console.warn("Mesaj bildirimi kaydedilemedi:",x.error.message)});refreshNotificationCount()}catch(e){row.remove();input.value=body;safeErr(e)}finally{if(btn)delete btn.dataset.sending}}
 async function loadStories(force=false){
  if(!force&&$("storyList")?.dataset.loaded==="1"&&Date.now()-loadState.storiesLoadedAt<90000)return;
