@@ -1092,9 +1092,9 @@ async function openChat(id){
   const data=(rawMessages||[]).filter(m=>!hiddenIds.has(m.id)&&(!clearedAt||new Date(m.created_at)>new Date(clearedAt)));
   const av=p?.avatar_url?`<img class="dmAvatar" loading="lazy" decoding="async" src="${esc(p.avatar_url)}">`:`<span class="dmAvatar dmInitial">${esc((p?.username||"?")[0].toUpperCase())}</span>`;
   const history=data.map(renderChatMessage).join("");
-  box.innerHTML=`<div class="chatHead dmChatHead"><button id="backInbox" type="button">‹</button>${av}<div><b>@${esc(p?.username||"kullanici")} ${verifiedBadge(p?.is_verified)}${founderBadge(id)}</b><small>TIKORA mesajları</small><button id="clearChatForMe" type="button" class="dmClearChat">Sohbeti temizle</button></div></div><div id="chatHistory" class="dmChatHistory">${history||"<p class='empty'>Henüz mesaj yok. Merhaba de!</p>"}</div><div class="chatComposer dmComposer"><button id="attachChat" type="button" aria-label="Fotoğraf veya video ekle">＋</button><input id="chatFile" type="file" accept="image/*,video/*" hidden><button id="recordVoice" type="button" aria-label="Sesli mesaj kaydet">🎙</button><textarea id="chatText" placeholder="Mesaj..." rows="1"></textarea><button id="sendChat" type="button" aria-label="Gönder">➤</button></div><div id="voiceDraftActions" class="voiceDraftActions" hidden><audio id="voiceDraftPreview" controls preload="metadata" hidden></audio><button id="sendVoiceDraft" type="button">Ses kaydını gönder</button><button id="discardVoiceDraft" type="button" class="secondary">Sil</button></div>`;
+  box.innerHTML=`<div class="chatHead dmChatHead"><button id="backInbox" type="button">‹</button>${av}<div><b>@${esc(p?.username||"kullanici")} ${verifiedBadge(p?.is_verified)}${founderBadge(id)}</b><small>TIKORA mesajları</small><button id="clearChatForMe" type="button" class="dmClearChat">Sohbeti temizle</button></div></div><div id="chatHistory" class="dmChatHistory">${history||"<p class='empty'>Henüz mesaj yok. Merhaba de!</p>"}</div><div class="chatComposer dmComposer"><button id="attachChat" type="button" aria-label="Fotoğraf veya video ekle">＋</button><input id="chatFile" type="file" accept="image/*,video/*" hidden><button id="recordVoice" type="button" aria-label="Sesli mesaj kaydet">🎙</button><textarea id="chatText" placeholder="Mesaj..." rows="1"></textarea><button id="scheduleChat" type="button" aria-label="Mesajı zamanla" title="Mesajı zamanla">◷</button><button id="sendChat" type="button" aria-label="Gönder">➤</button></div><div id="voiceDraftActions" class="voiceDraftActions" hidden><audio id="voiceDraftPreview" controls preload="metadata" hidden></audio><button id="sendVoiceDraft" type="button">Ses kaydını gönder</button><button id="discardVoiceDraft" type="button" class="secondary">Sil</button></div>`;
   $("backInbox").onclick=()=>{activePeer=null;box.innerHTML="";loadInbox(true)};
-  $("clearChatForMe").onclick=clearChatForMe;$("sendChat").onclick=sendChat;
+  $("clearChatForMe").onclick=clearChatForMe;$("sendChat").onclick=sendChat;$("scheduleChat").onclick=openScheduleMessageDialog;loadScheduledMessages(id);
   $("chatText").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendChat()}});
   $("attachChat").onclick=()=>$("chatFile").click();$("chatFile").onchange=sendChatMedia;$("recordVoice").onclick=recordVoiceMessage;
   startChatRealtime(id);const hist=$("chatHistory");if(hist)hist.scrollTop=hist.scrollHeight;
@@ -1156,6 +1156,48 @@ async function recordVoiceMessage(){
  }catch(e){resetVoiceRecorderUi();console.warn("Ses kaydı başlatılamadı:",e);toast("Mikrofon izni verilmedi veya kayıt başlatılamadı")}
 }
 async function sendChat(){const input=$("chatText"),body=input?.value.trim(),peer=activePeer;if(!body||!peer||!user)return;if(!(await canMessagePeer(peer)))return;const history=$("chatHistory"),btn=$("sendChat");if(!history||btn?.dataset.sending==="1")return;if(btn)btn.dataset.sending="1";const row=document.createElement("div");row.className="dmMessageRow outgoing";row.innerHTML=`<p class="bubble mine">${esc(body)}</p><time>Gönderiliyor…</time>`;history.appendChild(row);history.scrollTop=history.scrollHeight;input.value="";try{const {error}=await client.from("messages").insert({sender_id:user.id,receiver_id:peer,body});if(error)throw error;const time=row.querySelector("time");if(time)time.textContent=new Date().toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});client.from("notifications").insert({user_id:peer,actor_id:user.id,type:"message",reference_id:user.id}).then(x=>{if(x.error)console.warn("Mesaj bildirimi kaydedilemedi:",x.error.message)});refreshNotificationCount()}catch(e){row.remove();input.value=body;safeErr(e)}finally{if(btn)delete btn.dataset.sending}}
+
+function openScheduleMessageDialog(){
+ const input=$("chatText"),body=input?.value.trim(),peer=activePeer;
+ if(!user||!peer){toast("Önce bir sohbet aç");return}
+ if(!body){toast("Önce zamanlayacağın mesajı yaz");input?.focus();return}
+ if(body.length>5000){toast("Mesaj en fazla 5.000 karakter olabilir");return}
+ const dialog=document.createElement("dialog");dialog.className="scheduledMessageDialog";
+ const min=new Date(Date.now()+2*60000),max=new Date(Date.now()+30*24*60*60000);
+ const localValue=d=>{const z=new Date(d.getTime()-d.getTimezoneOffset()*60000);return z.toISOString().slice(0,16)};
+ dialog.innerHTML='<form method="dialog"><h3>Mesajı zamanla</h3><p>Mesaj seçtiğin tarih ve saatte gönderilir. Gönderilmeden önce iptal edebilirsin.</p><label for="scheduledMessageAt">Gönderim tarihi ve saati</label><input id="scheduledMessageAt" type="datetime-local" required><small>En fazla 30 gün ileriye planlayabilirsin.</small><div class="actions"><button type="button" class="secondary" id="cancelScheduleDialog">Vazgeç</button><button type="button" id="confirmScheduleMessage">Zamanla</button></div><p id="scheduleMessageStatus" role="status"></p></form>';
+ document.body.appendChild(dialog);const date=dialog.querySelector("#scheduledMessageAt");date.min=localValue(min);date.max=localValue(max);date.value=localValue(new Date(Date.now()+5*60000));
+ dialog.querySelector("#cancelScheduleDialog").onclick=()=>dialog.close();
+ dialog.querySelector("#confirmScheduleMessage").onclick=async()=>{
+  const at=new Date(date.value),now=new Date(),status=dialog.querySelector("#scheduleMessageStatus"),btn=dialog.querySelector("#confirmScheduleMessage");
+  if(!date.value||Number.isNaN(at.getTime())||at.getTime()<now.getTime()+60000||at.getTime()>max.getTime()){status.textContent="1 dakika ile 30 gün arasında geçerli bir tarih seç.";return}
+  btn.disabled=true;status.textContent="Mesaj planlanıyor…";
+  try{
+   if(!(await canMessagePeer(peer)))throw new Error("Bu kullanıcıya mesaj gönderemezsin");
+   const {error}=await client.from("scheduled_messages").insert({sender_id:user.id,receiver_id:peer,body,send_at:at.toISOString()});
+   if(error)throw error;
+   if(input&&input.value.trim()===body)input.value="";
+   toast("Mesaj gönderilmek üzere zamanlandı");dialog.close();await loadScheduledMessages(peer);
+  }catch(e){status.textContent=e?.message||"Mesaj zamanlanamadı";btn.disabled=false}
+ };
+ dialog.addEventListener("close",()=>dialog.remove(),{once:true});dialog.showModal();
+}
+async function loadScheduledMessages(peer=activePeer){
+ const history=$("chatHistory");if(!history||!user?.id||!peer)return;
+ let panel=$("scheduledMessagesPanel");if(!panel){panel=document.createElement("section");panel.id="scheduledMessagesPanel";panel.className="scheduledMessagesPanel";history.parentElement?.insertBefore(panel,history.nextSibling)}
+ panel.innerHTML="";
+ const {data,error}=await client.from("scheduled_messages").select("id,body,send_at").eq("sender_id",user.id).eq("receiver_id",peer).eq("status","scheduled").order("send_at",{ascending:true}).limit(30);
+ if(activePeer!==peer||!panel.isConnected)return;
+ if(error){console.warn("Zamanlanmış mesajlar yüklenemedi:",error.message);return}
+ if(!data?.length){panel.remove();return}
+ panel.innerHTML='<h4>Bekleyen zamanlı mesajlar</h4>'+data.map(m=>'<div class="scheduledMessageItem" data-scheduled-id="'+esc(m.id)+'"><span>'+esc(m.body)+'</span><time>'+new Date(m.send_at).toLocaleString("tr-TR",{dateStyle:"short",timeStyle:"short"})+'</time><button type="button" data-cancel-scheduled="'+esc(m.id)+'">İptal</button></div>').join("");
+ panel.querySelectorAll("[data-cancel-scheduled]").forEach(button=>button.onclick=async()=>{
+  button.disabled=true;const {error}=await client.from("scheduled_messages").delete().eq("id",button.dataset.cancelScheduled).eq("sender_id",user.id).eq("status","scheduled");
+  if(error){toast(error.message);button.disabled=false;return}
+  toast("Zamanlanmış mesaj iptal edildi");await loadScheduledMessages(peer);
+ });
+}
+
 async function loadStories(force=false){
  if(!force&&$("storyList")?.dataset.loaded==="1"&&Date.now()-loadState.storiesLoadedAt<90000)return;
  if(loadState.storiesPromise)return loadState.storiesPromise;
