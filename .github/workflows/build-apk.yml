@@ -189,12 +189,12 @@ jobs:
             STORE_PASS="$(openssl rand -hex 24)"
             KEY_PASS="$(openssl rand -hex 24)"
             KEY_ALIAS="tikora-upload"
-            keytool -genkeypair -v -keystore release-artifacts/tikora-upload-key.jks -storepass "$STORE_PASS" -keypass "$KEY_PASS" -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=TIKORA Upload,O=TIKORA,C=TR"
+            keytool -genkeypair -v -storetype JKS -keystore release-artifacts/tikora-upload-key.jks -storepass "$STORE_PASS" -keypass "$KEY_PASS" -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=TIKORA Upload,O=TIKORA,C=TR"
             cd android
             ./gradlew --no-daemon bundleRelease
             AAB="app/build/outputs/bundle/release/app-release.aab"
             test -s "$AAB"
-            jarsigner -keystore ../release-artifacts/tikora-upload-key.jks -storepass "$STORE_PASS" -keypass "$KEY_PASS" -signedjar ../release-artifacts/TIKORA-release.aab "$AAB" "$KEY_ALIAS"
+            jarsigner -storetype JKS -keystore ../release-artifacts/tikora-upload-key.jks -storepass "$STORE_PASS" -keypass "$KEY_PASS" -signedjar ../release-artifacts/TIKORA-release.aab "$AAB" "$KEY_ALIAS"
             jarsigner -verify -verbose -certs ../release-artifacts/TIKORA-release.aab | grep -q "jar verified"
             cd ..
             printf 'STORE_PASSWORD=%s\\nKEY_ALIAS=%s\\nKEY_PASSWORD=%s\\n' "$STORE_PASS" "$KEY_ALIAS" "$KEY_PASS" > release-artifacts/UPLOAD-KEY-CREDENTIALS.txt
