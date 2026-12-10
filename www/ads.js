@@ -54,7 +54,12 @@ async function prepareInterstitial() {
 export async function updateTikoraAdsForScreen(screen) {
   if (!Capacitor.isNativePlatform()) return;
   lastScreen = screen;
-  if (!initialized) return;
+  // A first consent/network attempt can fail or finish before the Home screen is ready.
+  // Retry initialization on the next eligible screen instead of silently giving up.
+  if (!initialized) {
+    const ready = await initializeTikoraAds();
+    if (!ready || !initialized) return;
+  }
   const shouldShowBanner = screen === "home" || screen === "reels";
   if (!shouldShowBanner) {
     if (bannerVisible) {
