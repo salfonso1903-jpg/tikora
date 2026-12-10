@@ -1437,9 +1437,7 @@ async function purchaseTikoraBlueTick(){
   if(error||!data?.success||!data?.verified){
    throw new Error(data?.message||data?.error||error?.message||"Google Play doğrulaması başarısız. Mavi tik hesabına eklenmedi.");
   }
-  if(profile)profile.is_verified=true;
-  const refreshed=await client.from("profiles").select("is_verified").eq("id",user.id).maybeSingle();
-  if(!refreshed.error&&profile)profile.is_verified=refreshed.data?.is_verified===true;
+  await loadProfile();
   if(status)status.textContent=data.acknowledged?"Ödeme doğrulandı. Kalıcı mavi tik hesabına tanımlandı.":"Ödeme doğrulandı ve mavi tik tanımlandı. Google Play ödeme onayı yeniden denenecek.";
   toast("Kalıcı mavi tik hesabına tanımlandı!");
  }catch(error){
