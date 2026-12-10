@@ -29,7 +29,30 @@ const TIKORA_LABELS={
 };
 function tikoraGetLanguage(){const saved=(()=>{try{return localStorage.getItem("tikora_language")}catch{return null}})();if(saved&&TIKORA_LANGS.includes(saved))return saved;const prefs=navigator.languages||[navigator.language||"tr"];for(const raw of prefs){const code=String(raw).toLowerCase().split("-")[0];if(TIKORA_LANGS.includes(code))return code}return "tr"}
 let tikoraLanguage=tikoraGetLanguage();
-function tikoraTranslateTree(root=document){const dict=TIKORA_LABELS[tikoraLanguage]||TIKORA_LABELS.tr;if(tikoraLanguage==="tr")return;const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);for(const node of nodes){const original=node.nodeValue;const key=original.trim();if(!key||!dict[key])continue;const lead=original.match(/^\\s*/)?.[0]||"",tail=original.match(/\\s*$/)?.[0]||"";node.nodeValue=lead+dict[key]+tail}root.querySelectorAll?.("[placeholder],[aria-label],[title]").forEach(el=>{for(const attr of ["placeholder","aria-label","title"]){const v=el.getAttribute(attr);if(v&&dict[v])el.setAttribute(attr,dict[v])}})}
+const tikoraOriginalText=new WeakMap(),tikoraOriginalAttrs=new WeakMap();
+function tikoraTranslateTree(root=document){
+ const dict=TIKORA_LABELS[tikoraLanguage]||TIKORA_LABELS.tr;
+ const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),nodes=[];
+ while(walker.nextNode())nodes.push(walker.currentNode);
+ for(const node of nodes){
+  if(!tikoraOriginalText.has(node))tikoraOriginalText.set(node,node.nodeValue);
+  const original=tikoraOriginalText.get(node),key=original.trim(),translated=dict[key]||key;
+  const lead=original.match(/^\\s*/)?.[0]||"",tail=original.match(/\\s*$/)?.[0]||"";
+  const next=translated===key?original:lead+translated+tail;
+  if(node.nodeValue!==next)node.nodeValue=next;
+ }
+ const elements=root.nodeType===Node.ELEMENT_NODE?[root,...root.querySelectorAll("[placeholder],[aria-label],[title]")]:root.querySelectorAll?.("[placeholder],[aria-label],[title]")||[];
+ elements.forEach(el=>{
+  let originals=tikoraOriginalAttrs.get(el);
+  if(!originals){originals={};tikoraOriginalAttrs.set(el,originals)}
+  for(const attr of ["placeholder","aria-label","title"]){
+   const value=el.getAttribute(attr);if(value===null)continue;
+   if(!(attr in originals))originals[attr]=value;
+   const original=originals[attr],next=dict[original]||original;
+   if(value!==next)el.setAttribute(attr,next);
+  }
+ });
+}
 function tikoraApplyLanguage(lang){if(!TIKORA_LANGS.includes(lang))lang="tr";tikoraLanguage=lang;try{localStorage.setItem("tikora_language",lang)}catch{}document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";tikoraTranslateTree();document.dispatchEvent(new CustomEvent("tikora-language-changed",{detail:{language:lang}}))}
 document.addEventListener("DOMContentLoaded",()=>{tikoraApplyLanguage(tikoraLanguage);const observer=new MutationObserver(records=>{for(const record of records){if(record.type==="childList")record.addedNodes.forEach(node=>{if(node.nodeType===Node.ELEMENT_NODE)tikoraTranslateTree(node);else if(node.nodeType===Node.TEXT_NODE)tikoraTranslateTree(node.parentElement||document)});else if(record.type==="characterData")tikoraTranslateTree(record.target.parentElement||document)}});observer.observe(document.body,{subtree:true,childList:true,characterData:true});});
 
