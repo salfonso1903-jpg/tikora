@@ -2905,3 +2905,21 @@ dialog.storyComposerDialog.instagramStoryPicker.isEditingStory .storyPreview{
  dialog.storyComposerDialog.instagramStoryPicker.isEditingStory .igStoryEditRail button{width:44px!important;height:44px!important;min-width:44px!important;flex-basis:44px!important}
  dialog.storyComposerDialog.instagramStoryPicker.isEditingStory>.tikoraStoryEffectsHost{right:60px!important;left:8px!important}
 }
+
+/* Fix Explore result overflow on narrow Android screens. */
+#searchResults{width:100%;min-width:0;overflow-x:hidden}
+.userResult{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0;width:100%;max-width:100%;overflow:hidden}
+.userResult>b,.userResult>span{min-width:0;overflow-wrap:anywhere;word-break:break-word}
+.userResult>b{flex:0 1 auto}
+.userResult>span{flex:1 1 90px}
+.userResult>button{flex:0 1 auto;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;padding:10px 12px;font-size:14px}
+.userResult [data-follow]{max-width:150px}
+.otherProfileActions{min-width:0;flex-wrap:wrap}
+.otherProfileActions button{min-width:0;white-space:normal;overflow-wrap:anywhere}
+
+/* Voice-message recording preview and explicit send/discard controls. */
+.voiceDraftActions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:100%;padding:8px 10px;margin:6px 0 0;border:1px solid var(--tikora-border,#34435c);border-radius:16px;background:var(--tikora-surface,#141f32)}
+.voiceDraftActions[hidden]{display:none!important}
+.voiceDraftActions audio{flex:1 1 100%;width:100%;min-width:0;height:42px}
+.voiceDraftActions button{flex:1 1 120px;min-width:0;white-space:normal;font-size:14px;padding:10px 12px}
+.dmComposer #recordVoice:disabled{opacity:.65;cursor:wait}
