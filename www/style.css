@@ -2905,3 +2905,18 @@ dialog.storyComposerDialog.instagramStoryPicker.isEditingStory .storyPreview{
  dialog.storyComposerDialog.instagramStoryPicker.isEditingStory .igStoryEditRail button{width:44px!important;height:44px!important;min-width:44px!important;flex-basis:44px!important}
  dialog.storyComposerDialog.instagramStoryPicker.isEditingStory>.tikoraStoryEffectsHost{right:60px!important;left:8px!important}
 }
+
+
+/* Camera mode rail: real touch targets, not decorative text labels. */
+.instagramStoryPicker .igStoryModeRail button{
+ border:0!important;background:transparent!important;color:#b9bbc0!important;
+ font:inherit!important;letter-spacing:inherit!important;font-weight:700!important;
+ padding:8px 2px!important;min-width:0!important;min-height:34px!important;
+ cursor:pointer!important;touch-action:manipulation!important;
+}
+.instagramStoryPicker .igStoryModeRail button.active{
+ color:#fff!important;font-size:12px!important;
+}
+.instagramStoryPicker .igStoryModeRail button:focus-visible{
+ outline:2px solid #38bdf8!important;outline-offset:2px!important;border-radius:6px!important;
+}
