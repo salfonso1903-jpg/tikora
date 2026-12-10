@@ -1055,7 +1055,7 @@ function openScheduleMessageDialog(){
   btn.disabled=true;status.textContent="Mesaj planlanıyor…";
   try{
    if(!(await canMessagePeer(peer)))throw new Error("Bu kullanıcıya mesaj gönderemezsin");
-   const {data,error}=await client.rpc("tikora_schedule_message",{p_receiver_id:peer,p_body:body,p_scheduled_for:at.toISOString()});
+   const {data,error}=await client.from("scheduled_messages").insert({sender_id:user.id,receiver_id:peer,body,send_at:at.toISOString()}).select("id").single();
    if(error)throw error;
    if(input&&input.value.trim()===body)input.value="";
    toast("Mesaj gönderilmek üzere zamanlandı");dialog.close();await loadScheduledMessages(peer);
@@ -1067,13 +1067,13 @@ async function loadScheduledMessages(peer=activePeer){
  const history=$("chatHistory");if(!history||!user?.id||!peer)return;
  let panel=$("scheduledMessagesPanel");if(!panel){panel=document.createElement("section");panel.id="scheduledMessagesPanel";panel.className="scheduledMessagesPanel";history.parentElement?.insertBefore(panel,history.nextSibling)}
  panel.innerHTML="";
- const {data,error}=await client.from("scheduled_messages").select("id,body,scheduled_for").eq("sender_id",user.id).eq("receiver_id",peer).eq("status","pending").order("scheduled_for",{ascending:true}).limit(30);
+ const {data,error}=await client.from("scheduled_messages").select("id,body,send_at").eq("sender_id",user.id).eq("receiver_id",peer).eq("status","scheduled").order("send_at",{ascending:true}).limit(30);
  if(activePeer!==peer||!panel.isConnected)return;
  if(error){console.warn("Zamanlanmış mesajlar yüklenemedi:",error.message);return}
  if(!data?.length){panel.remove();return}
- panel.innerHTML='<h4>Bekleyen zamanlı mesajlar</h4>'+data.map(m=>'<div class="scheduledMessageItem" data-scheduled-id="'+esc(m.id)+'"><span>'+esc(m.body)+'</span><time>'+new Date(m.scheduled_for).toLocaleString("tr-TR",{dateStyle:"short",timeStyle:"short"})+'</time><button type="button" data-cancel-scheduled="'+esc(m.id)+'">İptal</button></div>').join("");
+ panel.innerHTML='<h4>Bekleyen zamanlı mesajlar</h4>'+data.map(m=>'<div class="scheduledMessageItem" data-scheduled-id="'+esc(m.id)+'"><span>'+esc(m.body)+'</span><time>'+new Date(m.send_at).toLocaleString("tr-TR",{dateStyle:"short",timeStyle:"short"})+'</time><button type="button" data-cancel-scheduled="'+esc(m.id)+'">İptal</button></div>').join("");
  panel.querySelectorAll("[data-cancel-scheduled]").forEach(button=>button.onclick=async()=>{
-  button.disabled=true;const {error}=await client.rpc("tikora_cancel_scheduled_message",{p_message_id:button.dataset.cancelScheduled});
+  button.disabled=true;const {error}=await client.from("scheduled_messages").delete().eq("id",button.dataset.cancelScheduled).eq("sender_id",user.id).eq("status","scheduled");
   if(error){toast(error.message);button.disabled=false;return}
   toast("Zamanlanmış mesaj iptal edildi");await loadScheduledMessages(peer);
  });
