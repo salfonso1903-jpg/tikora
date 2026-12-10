@@ -6,6 +6,7 @@ name: Build TIKORA APK
 # Rebuild with verified minSdk 24 and restored original Play upload certificate.
 # Trigger rebuild after upload-key credential parsing fix.
 # Retry with correctly decoded original Play upload key.
+# Trigger corrected Capacitor minSdk configuration build.
 
 on:
   workflow_dispatch:
