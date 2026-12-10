@@ -53,27 +53,33 @@ for(const lang of Object.keys(TIKORA_EXTRA_LABELS))Object.assign(TIKORA_LABELS[l
 
 function tikoraGetLanguage(){const saved=(()=>{try{return localStorage.getItem("tikora_language")}catch{return null}})();if(saved&&TIKORA_LANGS.includes(saved))return saved;const prefs=navigator.languages||[navigator.language||"tr"];for(const raw of prefs){const code=String(raw).toLowerCase().split("-")[0];if(TIKORA_LANGS.includes(code))return code}return "tr"}
 let tikoraLanguage=tikoraGetLanguage();
-const tikoraOriginalText=new WeakMap(),tikoraOriginalAttrs=new WeakMap();
+const tikoraOriginalText=new WeakMap(),tikoraLastText=new WeakMap(),tikoraOriginalAttrs=new WeakMap(),tikoraLastAttrs=new WeakMap();
 function tikoraTranslateTree(root=document){
  const dict=TIKORA_LABELS[tikoraLanguage]||TIKORA_LABELS.tr;
  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),nodes=[];
  while(walker.nextNode())nodes.push(walker.currentNode);
  for(const node of nodes){
-  if(!tikoraOriginalText.has(node))tikoraOriginalText.set(node,node.nodeValue);
-  const original=tikoraOriginalText.get(node),key=original.trim(),translated=dict[key]||key;
-  const lead=original.match(/^\\s*/)?.[0]||"",tail=original.match(/\\s*$/)?.[0]||"";
+  let original=tikoraOriginalText.get(node);
+  const current=node.nodeValue;
+  const last=tikoraLastText.get(node);
+  if(original===undefined||current!==last){original=current;tikoraOriginalText.set(node,original)}
+  const key=original.trim(),translated=dict[key]||key;
+  const lead=original.match(/^\s*/)?.[0]||"",tail=original.match(/\s*$/)?.[0]||"";
   const next=translated===key?original:lead+translated+tail;
-  if(node.nodeValue!==next)node.nodeValue=next;
+  if(current!==next)node.nodeValue=next;
+  tikoraLastText.set(node,next);
  }
  const elements=root.nodeType===Node.ELEMENT_NODE?[root,...root.querySelectorAll("[placeholder],[aria-label],[title]")]:root.querySelectorAll?.("[placeholder],[aria-label],[title]")||[];
  elements.forEach(el=>{
-  let originals=tikoraOriginalAttrs.get(el);
+  let originals=tikoraOriginalAttrs.get(el),lasts=tikoraLastAttrs.get(el);
   if(!originals){originals={};tikoraOriginalAttrs.set(el,originals)}
+  if(!lasts){lasts={};tikoraLastAttrs.set(el,lasts)}
   for(const attr of ["placeholder","aria-label","title"]){
-   const value=el.getAttribute(attr);if(value===null)continue;
-   if(!(attr in originals))originals[attr]=value;
-   const original=originals[attr],next=dict[original]||original;
-   if(value!==next)el.setAttribute(attr,next);
+   const current=el.getAttribute(attr);if(current===null)continue;
+   if(!(attr in originals)||current!==lasts[attr])originals[attr]=current;
+   const next=dict[originals[attr]]||originals[attr];
+   if(current!==next)el.setAttribute(attr,next);
+   lasts[attr]=next;
   }
  });
 }
