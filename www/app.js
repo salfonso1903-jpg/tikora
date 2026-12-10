@@ -1141,7 +1141,7 @@ async function recordVoiceMessage(){
    if(preview){preview.src=voiceDraftUrl;preview.hidden=false}
    if(actions)actions.hidden=false;
    btn.textContent="🎙";btn.disabled=false;btn.onclick=recordVoiceMessage;
-   toast("Kayıt hazır. Dinleyip sonra gönderebilirsin.");
+   // Ses taslağı kontrolleri görünür; gereksiz toast gösterme.
    const send=$("sendVoiceDraft"),discard=$("discardVoiceDraft");
    if(send)send.onclick=async()=>{
     if(!voiceDraftBlob||send.disabled)return;send.disabled=true;
@@ -1152,7 +1152,7 @@ async function recordVoiceMessage(){
    if(discard)discard.onclick=()=>{resetVoiceRecorderUi();toast("Ses kaydı silindi")};
   };
   recorder.start();btn.disabled=false;btn.textContent="■";btn.onclick=()=>{if(activeVoiceRecorder?.state==="recording"){btn.disabled=true;activeVoiceRecorder.stop()}};
-  toast("Ses kaydediliyor. Bitirmek için ■ tuşuna bas.");
+  // Kayıt durumu kare düğmesiyle gösterilir; toast gösterme.
  }catch(e){resetVoiceRecorderUi();console.warn("Ses kaydı başlatılamadı:",e);toast("Mikrofon izni verilmedi veya kayıt başlatılamadı")}
 }
 async function sendChat(){const input=$("chatText"),body=input?.value.trim(),peer=activePeer;if(!body||!peer||!user)return;if(!(await canMessagePeer(peer)))return;const history=$("chatHistory"),btn=$("sendChat");if(!history||btn?.dataset.sending==="1")return;if(btn)btn.dataset.sending="1";const row=document.createElement("div");row.className="dmMessageRow outgoing";row.innerHTML=`<p class="bubble mine">${esc(body)}</p><time>Gönderiliyor…</time>`;history.appendChild(row);history.scrollTop=history.scrollHeight;input.value="";try{const {error}=await client.from("messages").insert({sender_id:user.id,receiver_id:peer,body});if(error)throw error;const time=row.querySelector("time");if(time)time.textContent=new Date().toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});client.from("notifications").insert({user_id:peer,actor_id:user.id,type:"message",reference_id:user.id}).then(x=>{if(x.error)console.warn("Mesaj bildirimi kaydedilemedi:",x.error.message)});refreshNotificationCount()}catch(e){row.remove();input.value=body;safeErr(e)}finally{if(btn)delete btn.dataset.sending}}
