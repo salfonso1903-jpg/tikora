@@ -41,16 +41,16 @@ jobs:
           from pathlib import Path
           import base64
           values = {}
-          raw = Path("release-artifacts/UPLOAD-KEY-CREDENTIALS.txt").read_text().replace("\n", "\n")
+          raw = Path("release-artifacts/UPLOAD-KEY-CREDENTIALS.txt").read_text().replace(chr(92) + "n", chr(10))
           for line in raw.splitlines():
               key, value = line.split("=", 1)
               values[key] = value
           encoded = base64.b64encode(Path("release-artifacts/tikora-upload-key.jks").read_bytes()).decode()
           with open("/tmp/tikora-key-env", "w") as f:
-              f.write(f"TIKORA_UPLOAD_KEYSTORE_BASE64={encoded}\n")
-              f.write(f"TIKORA_UPLOAD_STORE_PASSWORD={values['STORE_PASSWORD']}\n")
-              f.write(f"TIKORA_UPLOAD_KEY_ALIAS={values['KEY_ALIAS']}\n")
-              f.write(f"TIKORA_UPLOAD_KEY_PASSWORD={values['KEY_PASSWORD']}\n")
+              f.write(f"TIKORA_UPLOAD_KEYSTORE_BASE64={encoded}" + chr(10))
+              f.write(f"TIKORA_UPLOAD_STORE_PASSWORD={values['STORE_PASSWORD']}" + chr(10))
+              f.write(f"TIKORA_UPLOAD_KEY_ALIAS={values['KEY_ALIAS']}" + chr(10))
+              f.write(f"TIKORA_UPLOAD_KEY_PASSWORD={values['KEY_PASSWORD']}" + chr(10))
           PY
           cat /tmp/tikora-key-env >> "$GITHUB_ENV"
           rm -f /tmp/tikora-key-env
