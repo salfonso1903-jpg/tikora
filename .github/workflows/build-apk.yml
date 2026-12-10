@@ -4,6 +4,7 @@ name: Build TIKORA APK
 # Rebuild after safe message delete/unsend feature integration.
 # Build trigger refresh 2026-12-02.
 # Rebuild with verified minSdk 24 and restored original Play upload certificate.
+# Trigger rebuild after upload-key credential parsing fix.
 
 on:
   workflow_dispatch:
