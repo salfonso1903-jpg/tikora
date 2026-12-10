@@ -1708,8 +1708,37 @@ async function openTikoraAdSection(id){
   if(!account){info("Reklam bakiyesi için önce reklam veren başvurusu oluşturmalısın.");button("Reklam veren başvurusu",()=>{d.close();openTikoraAdSection("advertiserApply")});return}
   const balance=ledger.filter(x=>x.status==="posted").reduce((sum,x)=>sum+Number(x.amount||0),0);
   const balanceCard=document.createElement("div");balanceCard.className="adCenterSummary";const label=document.createElement("b");label.textContent="Kullanılabilir reklam bakiyesi";const value=document.createElement("strong");value.textContent=balance.toLocaleString("tr-TR",{minimumFractionDigits:2,maximumFractionDigits:2})+" TL";balanceCard.append(label,value);body.appendChild(balanceCard);
-  info("Kredi paketleri yalnızca etkin Google Play satın alma akışıyla alınabilir. Bu ekranda henüz tahsilat yapılmaz.");
-  (packageResult.data||[]).forEach(p=>{const row=document.createElement("div");row.className="adCampaignRow";const b=document.createElement("b");b.textContent=p.title;const span=document.createElement("span");span.textContent=Number(p.credit_amount).toLocaleString("tr-TR")+" TL kredi · "+Number(p.price_amount).toLocaleString("tr-TR")+" TL";row.append(b,span);body.appendChild(row)});
+  info("Reklam kredileri Google Play üzerinden güvenli şekilde satın alınır. Ödeme Google tarafından doğrulanmadan bakiyene kredi eklenmez.");
+  const billingNote=document.createElement("p");billingNote.className="settingsInfo";billingNote.textContent="Google Play satın alma ürünleri etkinleştirildiğinde paketlerin yanında Satın Al düğmesi görünür.";body.appendChild(billingNote);
+  const billingSupported=await NativePurchases.isBillingSupported().catch(()=>({isBillingSupported:false}));
+  if(!billingSupported?.isBillingSupported)info("Kredi satın almak için Google Play'den yüklenmiş Android uygulamasını kullanmalısın.");
+  (packageResult.data||[]).forEach(p=>{
+   const row=document.createElement("div");row.className="adCampaignRow";
+   const details=document.createElement("div");details.style.display="grid";details.style.gap="4px";
+   const b=document.createElement("b");b.textContent=p.title;
+   const span=document.createElement("span");span.textContent=Number(p.credit_amount).toLocaleString("tr-TR")+" TL reklam kredisi";
+   const price=document.createElement("span");price.className="settingsInfo";price.textContent="Google Play fiyatı yükleniyor…";
+   details.append(b,span,price);row.appendChild(details);
+   const buy=document.createElement("button");buy.type="button";buy.className="settingsSave";buy.textContent="Satın al";buy.disabled=!billingSupported?.isBillingSupported;
+   buy.addEventListener("click",async()=>{
+    if(!user){toast("Önce TIKORA hesabına giriş yap.");return}
+    if(account.status!=="active"){toast("Önce reklam veren hesabın onaylanmalı.");return}
+    buy.disabled=true;buy.textContent="İşleniyor…";
+    try{
+     const product=await NativePurchases.getProduct({productIdentifier:p.google_play_product_id,productType:PURCHASE_TYPE.INAPP});
+     if(!product?.product)throw new Error("Bu Google Play kredi ürünü henüz oluşturulmamış veya etkinleştirilmemiş.");
+     price.textContent=product.product.priceString||"Google Play fiyatı";
+     const transaction=await NativePurchases.purchaseProduct({productIdentifier:p.google_play_product_id,productType:PURCHASE_TYPE.INAPP,quantity:1,autoAcknowledgePurchases:false});
+     if(!transaction?.purchaseToken)throw new Error("Google Play satın alma belirteci alınamadı; kredi eklenmedi.");
+     const {data,error}=await client.functions.invoke("ad-billing-verify",{body:{package_id:p.id,purchase_token:transaction.purchaseToken}});
+     if(error||!data?.success)throw new Error(data?.message||data?.error||error?.message||"Google Play doğrulaması başarısız; kredi eklenmedi.");
+     toast(Number(data.credited||p.credit_amount).toLocaleString("tr-TR")+" TL reklam kredisi yüklendi.");
+     d.close();openTikoraAdSection("adWallet");
+    }catch(error){console.error("TIKORA reklam kredisi satın alma hatası:",error);info(error?.message||"Satın alma tamamlanamadı.");buy.disabled=false;buy.textContent="Tekrar dene"}
+   });
+   row.appendChild(buy);body.appendChild(row);
+   if(billingSupported?.isBillingSupported)NativePurchases.getProduct({productIdentifier:p.google_play_product_id,productType:PURCHASE_TYPE.INAPP}).then(result=>{if(result?.product)price.textContent=result.product.priceString||"Google Play fiyatı"}).catch(()=>{price.textContent="Google Play ürünü henüz hazır değil"});
+  });
   const heading=document.createElement("h3");heading.textContent="Cüzdan hareketleri";body.appendChild(heading);
   if(!ledger.length)info("Henüz reklam cüzdanı hareketi bulunmuyor.");
   const list=document.createElement("div");list.className="adCampaignList";ledger.forEach(x=>{const row=document.createElement("div");row.className="adCampaignRow";const b=document.createElement("b");b.textContent=x.description||({purchase_credit:"Kredi yükleme",campaign_spend:"Kampanya harcaması",refund:"İade",admin_adjustment:"Yönetici düzeltmesi",reversal:"Ters kayıt"}[x.entry_type]||x.entry_type);const span=document.createElement("span");span.textContent=Number(x.amount).toLocaleString("tr-TR",{minimumFractionDigits:2,maximumFractionDigits:2})+" TL · "+(x.status==="posted"?"İşlendi":x.status)+" · "+new Date(x.created_at).toLocaleDateString("tr-TR");row.append(b,span);list.appendChild(row)});body.appendChild(list);
