@@ -39,7 +39,7 @@ jobs:
           from pathlib import Path
           import base64
           values = {}
-          raw = Path("release-artifacts/UPLOAD-KEY-CREDENTIALS.txt").read_text().replace("\\\\n", "\\n")
+          raw = Path("release-artifacts/UPLOAD-KEY-CREDENTIALS.txt").read_text().replace("\\n", "\n")
           for line in raw.splitlines():
               key, value = line.split("=", 1)
               values[key] = value
