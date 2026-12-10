@@ -1415,11 +1415,11 @@ async function loadBlueTickProduct(){
 async function purchaseTikoraBlueTick(){
  const button=$("buyBlueTickBtn"),status=$("blueTickPurchaseStatus");
  if(!user){if(status)status.textContent="Önce TIKORA hesabına giriş yap.";return;}
- const currentProfile=await client.from("profiles").select("is_verified").eq("id",user.id).maybeSingle();
- if(currentProfile.error)throw currentProfile.error;
- if(currentProfile.data?.is_verified){if(status)status.textContent="Hesabın zaten mavi tikli. Yeniden satın alman gerekmiyor.";toast("Hesabın zaten doğrulanmış.");return;}
  if(button)button.disabled=true;
  try{
+  const currentProfile=await client.from("profiles").select("is_verified").eq("id",user.id).maybeSingle();
+  if(currentProfile.error)throw currentProfile.error;
+  if(currentProfile.data?.is_verified){if(status)status.textContent="Hesabın zaten mavi tikli. Yeniden satın alman gerekmiyor.";toast("Hesabın zaten doğrulanmış.");return;}
   if(status)status.textContent="Google Play ürünü kontrol ediliyor…";
   const product= tikoraBlueTickProduct || await loadBlueTickProduct();
   if(!product)throw new Error("Bu cihazda Google Play satın alma kullanılamıyor.");
