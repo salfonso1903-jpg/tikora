@@ -38,7 +38,8 @@ jobs:
           from pathlib import Path
           import base64
           values = {}
-          for line in Path("release-artifacts/UPLOAD-KEY-CREDENTIALS.txt").read_text().splitlines():
+          raw = Path("release-artifacts/UPLOAD-KEY-CREDENTIALS.txt").read_text().replace("\\\\n", "\\n")
+          for line in raw.splitlines():
               key, value = line.split("=", 1)
               values[key] = value
           encoded = base64.b64encode(Path("release-artifacts/tikora-upload-key.jks").read_bytes()).decode()
