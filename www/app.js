@@ -1415,6 +1415,9 @@ async function loadBlueTickProduct(){
 async function purchaseTikoraBlueTick(){
  const button=$("buyBlueTickBtn"),status=$("blueTickPurchaseStatus");
  if(!user){if(status)status.textContent="Önce TIKORA hesabına giriş yap.";return;}
+ const currentProfile=await client.from("profiles").select("is_verified").eq("id",user.id).maybeSingle();
+ if(currentProfile.error)throw currentProfile.error;
+ if(currentProfile.data?.is_verified){if(status)status.textContent="Hesabın zaten mavi tikli. Yeniden satın alman gerekmiyor.";toast("Hesabın zaten doğrulanmış.");return;}
  if(button)button.disabled=true;
  try{
   if(status)status.textContent="Google Play ürünü kontrol ediliyor…";
@@ -1449,6 +1452,30 @@ async function purchaseTikoraBlueTick(){
  }
 }
 $("buyBlueTickBtn")?.addEventListener("click",purchaseTikoraBlueTick);
+async function restoreTikoraBlueTickPurchase(){
+ const button=$("restoreBlueTickBtn"),status=$("blueTickPurchaseStatus");
+ if(!user){if(status)status.textContent="Önce TIKORA hesabına giriş yap.";return;}
+ if(button)button.disabled=true;
+ try{
+  if(status)status.textContent="Google Play satın alma geçmişi kontrol ediliyor…";
+  const {purchases}=await NativePurchases.getPurchases({productType:PURCHASE_TYPE.INAPP});
+  const existing=(purchases||[]).find(item=>item.productIdentifier===TIKORA_BLUE_TICK_PRODUCT_ID&&item.purchaseToken);
+  if(!existing)throw new Error("Bu Google Play hesabında geri yüklenecek mavi tik satın alımı bulunamadı.");
+  const {data,error}=await client.functions.invoke("blue-tick-verify",{
+   body:{product_id:TIKORA_BLUE_TICK_PRODUCT_ID,purchase_token:existing.purchaseToken}
+  });
+  if(error||!data?.success||!data?.verified)throw new Error(data?.message||data?.error||error?.message||"Satın alma doğrulanamadı.");
+  await loadProfile();
+  if(status)status.textContent="Satın alma doğrulandı. Kalıcı mavi tik hesabına tanımlandı.";
+  toast("Mavi tik satın alman doğrulandı.");
+ }catch(error){
+  console.error("TIKORA mavi tik geri yükleme hatası:",error);
+  if(status)status.textContent=error?.message||"Satın alma geri yüklenemedi.";
+  toast(error?.message||"Satın alma doğrulanamadı.");
+ }finally{if(button)button.disabled=false;}
+}
+$("restoreBlueTickBtn")?.addEventListener("click",restoreTikoraBlueTickPurchase);
+
 
 document.querySelectorAll("[data-premium-plan]").forEach(b=>b.addEventListener("click",()=>{
  const plan=b.dataset.premiumPlan==="yearly"?"Yıllık Premium — 799,99 TL":"Aylık Premium — 79,99 TL";
