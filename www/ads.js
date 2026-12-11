@@ -3,8 +3,8 @@ import { Capacitor } from "@capacitor/core";
 
 const ADMOB = Object.freeze({
   appId: "ca-app-pub-9350658714765757~5359460151",
-  bannerId: "ca-app-pub-9350658714765757/8661692176",
-  interstitialId: "ca-app-pub-9350658714765757/8557750399"
+  bannerId: "ca-app-pub-9350658714765757/3923793828",
+  interstitialId: "ca-app-pub-9350658714765757/3596490762"
 });
 
 let initialized = false;
