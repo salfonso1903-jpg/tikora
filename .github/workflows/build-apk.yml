@@ -49,7 +49,7 @@ jobs:
           rm -rf "$APP_DIR/capacitor.config.json"
           cat > "$APP_DIR/capacitor.config.json" <<'EOF'
           {
-            "appId": "com.tikora.app",
+            "appId": "com.alfonso.tikora",
             "appName": "TIKORA",
             "webDir": "www",
             "server": {
