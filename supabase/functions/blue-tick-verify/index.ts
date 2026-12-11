@@ -48,7 +48,7 @@ Deno.serve(async (req) => {
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  const packageName = Deno.env.get("TIKORA_ANDROID_PACKAGE_NAME") || "com.tikora.app";
+  const packageName = Deno.env.get("TIKORA_ANDROID_PACKAGE_NAME") || "com.alfonso.tikora";
   const expectedProductId = Deno.env.get("TIKORA_BLUE_TICK_PRODUCT_ID") || "tikora_blue_tick_lifetime";
   const serviceAccountRaw = Deno.env.get("GOOGLE_PLAY_SERVICE_ACCOUNT_JSON");
   if (!supabaseUrl || !anonKey || !serviceRoleKey || !serviceAccountRaw) {
