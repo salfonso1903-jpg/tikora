@@ -234,3 +234,41 @@ nav button{background:transparent!important;color:#333!important;border:0!import
 .tkStatus{font-size:12px;background:#eee;border-radius:20px;padding:4px 8px;white-space:nowrap}
 .tkTicket blockquote{margin:8px 0;padding:8px;border-left:3px solid #aaa;background:#f7f7f7}
 .tkTicket button{margin-top:8px}
+
+
+/* Reels: always-visible, touch-friendly video upload control */
+#reels .videoUploadBar{
+  display:flex!important;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:18px 14px 12px;
+  background:#101b2d;
+  border-bottom:1px solid #29364b;
+}
+#reels #videoUploadBtn,
+#reels #emptyVideoUploadBtn{
+  display:inline-flex!important;
+  visibility:visible!important;
+  opacity:1!important;
+  align-items:center;
+  justify-content:center;
+  min-height:48px;
+  min-width:190px;
+  padding:13px 22px!important;
+  margin:8px auto 12px!important;
+  border:0!important;
+  border-radius:12px!important;
+  background:#35bd88!important;
+  color:#062116!important;
+  font-size:16px!important;
+  font-weight:800!important;
+  line-height:1.2;
+  box-shadow:0 3px 12px #0004;
+  position:relative;
+  z-index:2;
+  pointer-events:auto!important;
+}
+#reels #videoUploadStatus{margin:4px 0 0;text-align:center}
+#reels .empty{padding:26px 16px!important;text-align:center}
+#reels .empty p{margin:0 0 14px!important;color:#d8e1e9!important;font-size:16px}
