@@ -33,6 +33,33 @@ async function showComments(id){const {data,error}=await client.from("comments")
 async function showLikers(id){const {data,error}=await client.from("likes").select("user_id,profiles(username,avatar_url)").eq("post_id",id);if(error){safeErr(error);return}const d=document.createElement("dialog");d.className="likersDialog";d.innerHTML=`<h2>Beğenenler</h2><div>${(data||[]).map(x=>`<p class="likerRow"><span class="commentAvatar">${esc((x.profiles?.username||"?")[0].toUpperCase())}</span><b>@${esc(x.profiles?.username||"kullanici")}</b></p>`).join("")||"<p class='empty'>Henüz beğeni yok.</p>"}</div><button id="closeLikers">Kapat</button>`;document.body.appendChild(d);d.showModal();d.querySelector("#closeLikers").onclick=()=>d.close();d.addEventListener("close",()=>d.remove())}
 async function sharePost(id){let p=posts.find(x=>String(x.id)===String(id));let text=`${p?.caption||"TIKORA gönderisi"} ${p?.media_url||""}`;try{if(navigator.share)await navigator.share({title:"TIKORA",text});else{await navigator.clipboard.writeText(text);toast("Bağlantı kopyalandı")}}catch(e){if(e.name!=="AbortError")toast("Paylaşım desteklenmiyor")}}
 async function publish(){const file=$("media").files[0],caption=$("caption").value.trim();if(!file&&!caption){toast("Metin veya fotoğraf/video ekle.");return}let media_url=null,media_type=null;if(file){if(file.size>100*1024*1024){toast("Dosya en fazla 100 MB olabilir");return}const ext=(file.name.split(".").pop()||"bin").toLowerCase(),path=`${user.id}/${Date.now()}.${ext}`;const up=await client.storage.from("media").upload(path,file,{upsert:false});if(up.error){toast("Medya yüklenemedi: "+up.error.message);return}media_url=client.storage.from("media").getPublicUrl(path).data.publicUrl;media_type=file.type.startsWith("video")?"video":"image"}const ins=await client.from("posts").insert({user_id:user.id,caption,media_url,media_type});if(ins.error){safeErr(ins.error);return}$("postDialog").close();$("caption").value="";$("media").value="";toast("Gönderin paylaşıldı");loadFeed(true);loadVideos(true)}
+async function uploadVideoFromReels(file){
+ const status=$("videoUploadStatus");
+ const sayStatus=message=>{if(status)status.textContent=message;};
+ if(!user){sayStatus("Video paylaşmak için önce giriş yap.");return}
+ if(!file)return;
+ const ext=(file.name.split(".").pop()||"").toLowerCase();
+ const allowed=["mp4","mov","webm"];
+ if(!file.type.startsWith("video/")&&!allowed.includes(ext)){sayStatus("Lütfen MP4, MOV veya WEBM video seç.");return}
+ if(!allowed.includes(ext)){sayStatus("Şimdilik MP4, MOV veya WEBM formatı destekleniyor.");return}
+ if(file.size>100*1024*1024){sayStatus("Video en fazla 100 MB olabilir.");return}
+ sayStatus("Video yükleniyor… Lütfen uygulamayı kapatma.");
+ const path=user.id+"/videos/"+Date.now()+"."+ext;
+ const contentType=file.type||({mp4:"video/mp4",mov:"video/quicktime",webm:"video/webm"}[ext]);
+ try{
+  const up=await client.storage.from("media").upload(path,file,{upsert:false,contentType});
+  if(up.error)throw up.error;
+  const mediaUrl=client.storage.from("media").getPublicUrl(path).data.publicUrl;
+  const ins=await client.from("posts").insert({user_id:user.id,caption:"",media_url:mediaUrl,media_type:"video"});
+  if(ins.error){await client.storage.from("media").remove([path]);throw ins.error}
+  $("videoUploadInput").value="";
+  sayStatus("Video paylaşıldı.");
+  await loadVideos(true);
+  await loadFeed(true);
+ }catch(error){
+  sayStatus("Video paylaşılamadı: "+(error?.message||"Bilinmeyen hata"));
+ }
+}
 async function loadVideos(force=false){if(loadState.videoPromise)return loadState.videoPromise;loadState.videoPromise=(async()=>{let {data,error}=await client.from("posts").select("id,user_id,caption,media_url,media_type,created_at,profiles(username,avatar_url)").eq("media_type","video").order("created_at",{ascending:false}).limit(50);if(error){$("videoFeed").innerHTML=`<p class="empty">${esc(error.message)}</p>`;return}$("videoFeed").innerHTML=(data||[]).map(p=>`<article class="reel"><video controls playsinline loop preload="metadata" src="${esc(p.media_url)}"></video><p><b>@${esc(p.profiles?.username||"kullanici")}</b><br>${esc(p.caption||"")}<br><button data-like="${p.id}" aria-pressed="false">♡ Beğen</button> <button data-comments="${p.id}">Yorumlar</button></p></article>`).join("")||'<p class="empty">Henüz video yok. + tuşuyla video paylaş.</p>';bindPostActions();await hydrateLikeStates();$("videoFeed").dataset.loaded="1";})().finally(()=>loadState.videoPromise=null);return loadState.videoPromise}
 let searchTimer;
 $("search").addEventListener("input",()=>{clearTimeout(searchTimer);searchTimer=setTimeout(searchUsers,300)});
@@ -128,6 +155,6 @@ function startChatRealtime(peer){
 }
 
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>showScreen(b.dataset.screen));document.querySelectorAll("#accountTools [data-screen]").forEach(b=>b.onclick=()=>showScreen(b.dataset.screen));
-$("addBtn").onclick=()=>user&&$("postDialog").showModal();$("publish").onclick=publish;$("storyAdd").onclick=addStory;if($("likesBtn"))$("likesBtn").onclick=()=>showScreen("home");
+$("addBtn").onclick=()=>user&&$("postDialog").showModal();$("publish").onclick=publish;if($("videoUploadBtn")&&$("videoUploadInput")){$("videoUploadBtn").onclick=()=>{if(!user){toast("Önce giriş yap.");return}$("videoUploadInput").click()};$("videoUploadInput").onchange=()=>uploadVideoFromReels($("videoUploadInput").files?.[0]);}$("storyAdd").onclick=addStory;if($("likesBtn"))$("likesBtn").onclick=()=>showScreen("home");
 $("notificationsBtn").onclick=()=>showScreen("notifications");
 client.auth.getSession().then(async({data})=>{if(data.session){user=data.session.user;await afterAuth()}else authView(false)});
