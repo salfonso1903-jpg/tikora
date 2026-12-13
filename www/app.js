@@ -1162,19 +1162,36 @@ async function addStory(){
  startStoryCamera();
  const cameraModeButtons=[...d.querySelectorAll("[data-camera-mode]")];
  const activateCameraMode=mode=>cameraModeButtons.forEach(button=>{const active=button.dataset.cameraMode===mode;button.classList.toggle("active",active);button.setAttribute("aria-pressed",String(active))});
- cameraModeButtons.forEach(button=>button.addEventListener("click",event=>{
-  const mode=button.dataset.cameraMode;event.preventDefault();
-  if(mode==="story"){activateCameraMode("story");startStoryCamera();return}
-  if(mode==="live"){handleTikoraStoryLiveTap(event);return}
-  const postDialog=$("postDialog"),mediaField=$("media"),captionField=$("caption"),heading=postDialog?.querySelector("h2"),publishButton=$("publish");
-  if(!postDialog||!mediaField||!captionField)return;
-  d.close();
-  const isReel=mode==="reels";postDialog.dataset.mode=isReel?"reels":"post";mediaField.accept=isReel?"video/*":"image/*,video/*";captionField.placeholder=isReel?"Reels açıklaması ekle...":"Aklından neler geçiyor?";
-  if(heading)heading.textContent=isReel?"Yeni Reels":"Yeni gönderi";if(publishButton)publishButton.textContent=isReel?"Reels'i paylaş":"Paylaş";
-  requestAnimationFrame(()=>{if(!postDialog.open)postDialog.showModal()});
-  const restore=()=>{postDialog.dataset.mode="post";mediaField.accept="image/*,video/*";captionField.placeholder="Aklından neler geçiyor?";if(heading)heading.textContent="Yeni gönderi";if(publishButton)publishButton.textContent="Paylaş";postDialog.removeEventListener("close",restore)};
-  postDialog.addEventListener("close",restore);
- }));
+ cameraModeButtons.forEach(button=>{
+  button.type="button";
+  button.style.touchAction="manipulation";
+  button.style.pointerEvents="auto";
+  button.style.position="relative";
+  button.style.zIndex="5";
+  const handleCameraModeTap=event=>{
+   const now=Date.now(),last=Number(button.dataset.cameraModeHandledAt||0);
+   // Android WebView may emit pointerup/touchend without a reliable synthesized click.
+   // A short per-button guard prevents pointer/touch/click from running the action twice.
+   if(last&&now-last<650)return;
+   button.dataset.cameraModeHandledAt=String(now);
+   if(event.cancelable)event.preventDefault();
+   event.stopPropagation();
+   const mode=button.dataset.cameraMode;
+   if(mode==="story"){activateCameraMode("story");startStoryCamera();return}
+   if(mode==="live"){handleTikoraStoryLiveTap(event);return}
+   const postDialog=$("postDialog"),mediaField=$("media"),captionField=$("caption"),heading=postDialog?.querySelector("h2"),publishButton=$("publish");
+   if(!postDialog||!mediaField||!captionField)return;
+   d.close();
+   const isReel=mode==="reels";postDialog.dataset.mode=isReel?"reels":"post";mediaField.accept=isReel?"video/*":"image/*,video/*";captionField.placeholder=isReel?"Reels açıklaması ekle...":"Aklından neler geçiyor?";
+   if(heading)heading.textContent=isReel?"Yeni Reels":"Yeni gönderi";if(publishButton)publishButton.textContent=isReel?"Reels'i paylaş":"Paylaş";
+   requestAnimationFrame(()=>{if(!postDialog.open)postDialog.showModal()});
+   const restore=()=>{postDialog.dataset.mode="post";mediaField.accept="image/*,video/*";captionField.placeholder="Aklından neler geçiyor?";if(heading)heading.textContent="Yeni gönderi";if(publishButton)publishButton.textContent="Paylaş";postDialog.removeEventListener("close",restore)};
+   postDialog.addEventListener("close",restore);
+  };
+  button.addEventListener("pointerup",handleCameraModeTap,{capture:true});
+  button.addEventListener("touchend",handleCameraModeTap,{capture:true,passive:false});
+  button.addEventListener("click",handleCameraModeTap);
+ });
  mediaInput.onchange=()=>useSelectedFile(mediaInput.files?.[0]);cameraInput.onchange=()=>useSelectedFile(cameraInput.files?.[0]);
  d.querySelector("#backToGallery").onclick=()=>{d.classList.remove("isEditingStory");editor.hidden=true;editor.style.removeProperty("display");gallery.hidden=false;d.querySelector(".igGalleryHead").hidden=false;d.querySelector(".igGalleryNotice").hidden=false;d.querySelector("#igStoryExtras").hidden=false};
  d.querySelector("#openStoryMusic").onclick=showMusicSheet;d.querySelector("#changeStoryMusic").onclick=showMusicSheet;d.querySelector("#closeMusicSheet").onclick=hideMusicSheet;
