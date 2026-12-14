@@ -69,11 +69,12 @@ jobs:
           p = Path("android/app/build.gradle")
           if not p.is_file():
               raise SystemExit("Generated app/build.gradle not found")
+          import re
           s = p.read_text()
-          if "versionCode 1" not in s or 'versionName "1.0.0"' not in s:
-              raise SystemExit("Unexpected generated version declarations; refusing unsafe edit")
-          s = s.replace("versionCode 1", "versionCode 2", 1)
-          s = s.replace('versionName "1.0.0"', 'versionName "1.0.1"', 1)
+          s, code_count = re.subn(r"(?m)^(\\s*versionCode\\s+)\\d+\\s*$", r"\\g<1>2", s, count=1)
+          s, name_count = re.subn(r"""(?m)^(\\s*versionName\\s+)[\\"'][^\\"']+[\\"']\\s*$""", r'\\g<1>"1.0.1"', s, count=1)
+          if code_count != 1 or name_count != 1:
+              raise SystemExit(f"Expected one versionCode and versionName; got {code_count}, {name_count}")
           p.write_text(s)
           print("Android versionCode=2, versionName=1.0.1")
           PY
