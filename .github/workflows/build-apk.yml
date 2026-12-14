@@ -73,7 +73,7 @@ jobs:
           marker = "defaultConfig {"
           if marker not in s:
               raise SystemExit("Gradle defaultConfig block not found")
-          s = s.replace(marker, marker + '\\n        versionCode 2\\n        versionName "1.0.1"', 1)
+          s = s.replace(marker, marker + chr(10) + "        versionCode 2" + chr(10) + '        versionName "1.0.1"', 1)
           p.write_text(s)
           print("Android versionCode=2, versionName=1.0.1")
           PY
