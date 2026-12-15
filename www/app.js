@@ -505,7 +505,41 @@ async function publish(){let file=$("media").files[0],caption=$("caption").value
 async function loadVideos(force=false){if(!force&&$("videoFeed")?.dataset.loaded==="1"&&Date.now()-loadState.videoLoadedAt<90000)return;if(loadState.videoPromise)return loadState.videoPromise;loadState.videoPromise=(async()=>{let {data,error}=await client.from("posts").select("id,user_id,caption,media_url,media_type,created_at,profiles(username,avatar_url,is_verified)").eq("media_type","video").order("created_at",{ascending:false}).limit(20);if(error){$("videoFeed").innerHTML=`<p class="empty">${esc(error.message)}</p>`;return}$("videoFeed").innerHTML=(data||[]).filter(p=>!userPrefs.muted_ids.includes(String(p.user_id))&&!userPrefs.archive_ids.includes(String(p.id))).map(p=>`<article class="reel"><video controls playsinline preload="none" src="${esc(p.media_url)}"></video><p><b>@${esc(p.profiles?.username||"kullanici")}</b><br>${esc(p.caption||"")}<br><button data-like="${p.id}" aria-pressed="false">♡ Beğen</button> <button data-comments="${p.id}">Yorumlar</button></p></article>`).join("")||'<div class="empty" style="padding:28px 16px;text-align:center"><p style="margin:0 0 16px">Henüz video yok.</p><button id="emptyVideoUploadBtn" type="button" style="display:inline-flex!important;visibility:visible!important;opacity:1!important;align-items:center;justify-content:center;min-height:48px;padding:13px 22px;background:#35bd88;color:#062116;border:0;border-radius:12px;font-size:16px;font-weight:800">＋ Video paylaş</button></div>';$("videoFeed").querySelector("#emptyVideoUploadBtn")?.addEventListener("click",()=>{if(!user){toast("Önce giriş yap.");return}const dialog=$("postDialog"),media=$("media");if(!dialog||!media)return;dialog.dataset.mode="reels";media.accept="video/*";const heading=dialog.querySelector("h2");if(heading)heading.textContent="Video paylaş";if(!dialog.open)dialog.showModal();dialog.addEventListener("close",()=>{delete dialog.dataset.mode;media.accept="image/*,video/*";if(heading)heading.textContent="Yeni gönderi"},{once:true})});$("videoFeed").querySelectorAll("video").forEach(video=>video.addEventListener("ended",()=>{onTikoraReelCompleted().catch(error=>console.warn("Geçiş reklamı hatası:",error))}));bindPostActions();$("videoFeed").dataset.loaded="1";loadState.videoLoadedAt=Date.now();})().finally(()=>loadState.videoPromise=null);return loadState.videoPromise}
 let searchTimer;
 $("search").addEventListener("input",()=>{clearTimeout(searchTimer);searchTimer=setTimeout(searchUsers,180)});
-async function searchUsers(){let q=$("search").value.trim();if(q.length<2){$("searchResults").innerHTML="";return}const [profileSearch,postSearch]=await Promise.all([client.from("profiles").select("id,username,display_name,bio").ilike("username",`%${q.replace(/^#/,"")}%`).neq("id",user.id).limit(25),client.from("posts").select("id,user_id,caption,media_url,media_type,created_at,profiles(username,avatar_url,is_verified)").ilike("caption",`%${q.replace(/^#/,"")}%`).order("created_at",{ascending:false}).limit(12)]);let {data,error}=profileSearch;if(error){$("searchResults").innerHTML=esc(error.message);return}const postHtml=(postSearch.data||[]).map(p=>postCard(p)).join("");$("searchResults").innerHTML=postHtml+(data||[]).map(p=>`<div class="card userResult"><b>@${esc(p.username||"kullanici")}</b><span>${esc(p.display_name||"")}</span><button data-profile="${p.id}">Profil</button><button data-follow="${p.id}">Takip et</button><button data-message="${p.id}">Mesaj</button></div>`).join("")||'<p class="empty">Kullanıcı bulunamadı.</p>';const followBtns=[...document.querySelectorAll("[data-follow]")];if(followBtns.length){const ids=followBtns.map(b=>b.dataset.follow);const fr=await client.from("follows").select("following_id").eq("follower_id",user.id).in("following_id",ids);if(!fr.error){const followed=new Set((fr.data||[]).map(x=>String(x.following_id)));followBtns.forEach(b=>{const on=followed.has(String(b.dataset.follow));b.textContent=on?"Takip ediliyor":"Takip et";b.dataset.following=String(on)})}}document.querySelectorAll("[data-profile]").forEach(b=>b.onclick=()=>openUser(b.dataset.profile));document.querySelectorAll("[data-follow]").forEach(b=>b.onclick=()=>toggleFollow(b.dataset.follow));document.querySelectorAll("[data-message]").forEach(b=>b.onclick=()=>openChat(b.dataset.message))}
+let searchTimer;
+let searchRequestId=0;
+$("search").addEventListener("input",()=>{clearTimeout(searchTimer);searchTimer=setTimeout(searchUsers,180)});
+async function searchUsers(){
+ const q=$("search").value.trim().replace(/^@/,"").replace(/^#/,"");
+ const requestId=++searchRequestId;
+ if(q.length<2){$("searchResults").innerHTML="";return}
+ $("searchResults").innerHTML='<p class="empty">Kullanıcılar aranıyor…</p>';
+ try{
+  const safe=q.replace(/[,%()]/g," ").trim();
+  const [byUsername,byName,postSearch]=await Promise.all([
+   client.from("profiles").select("id,username,display_name,bio,avatar_url,is_verified").ilike("username",safe).limit(25),
+   client.from("profiles").select("id,username,display_name,bio,avatar_url,is_verified").ilike("display_name",`%${safe}%`).limit(25),
+   client.from("posts").select("id,user_id,caption,media_url,media_type,created_at,profiles(username,avatar_url,is_verified)").ilike("caption",`%${safe}%`).order("created_at",{ascending:false}).limit(12)
+  ]);
+  if(requestId!==searchRequestId)return;
+  if(byUsername.error&&byName.error)throw byUsername.error;
+  const profiles=[...(byUsername.data||[]),...(byName.data||[])];
+  const unique=[...new Map(profiles.filter(p=>p.id!==user?.id).map(p=>[String(p.id),p])).values()]
+   .sort((a,b)=>String(a.username||"").toLocaleLowerCase("tr").indexOf(safe.toLocaleLowerCase("tr"))-String(b.username||"").toLocaleLowerCase("tr").indexOf(safe.toLocaleLowerCase("tr")));
+  const postHtml=(postSearch.data||[]).map(p=>postCard(p)).join("");
+  const peopleHtml=unique.map(p=>`<div class="card userResult"><b>@${esc(p.username||"kullanici")}</b><span>${esc(p.display_name||"")}</span><button type="button" data-profile="${p.id}">Profili aç</button><button type="button" data-follow="${p.id}">Takip et</button><button type="button" data-message="${p.id}">Mesaj</button></div>`).join("");
+  $("searchResults").innerHTML=peopleHtml+postHtml||'<p class="empty">Kullanıcı bulunamadı.</p>';
+  const followBtns=[...$("searchResults").querySelectorAll("[data-follow]")];
+  if(followBtns.length){
+   const ids=followBtns.map(b=>b.dataset.follow);
+   const fr=await client.from("follows").select("following_id").eq("follower_id",user.id).in("following_id",ids);
+   if(!fr.error){const followed=new Set((fr.data||[]).map(x=>String(x.following_id)));followBtns.forEach(b=>{const on=followed.has(String(b.dataset.follow));b.textContent=on?"Takip ediliyor":"Takip et";b.dataset.following=String(on)})}
+  }
+  $("searchResults").querySelectorAll("[data-profile]").forEach(b=>b.onclick=()=>openUser(b.dataset.profile));
+  $("searchResults").querySelectorAll("[data-follow]").forEach(b=>b.onclick=()=>toggleFollow(b.dataset.follow));
+  $("searchResults").querySelectorAll("[data-message]").forEach(b=>b.onclick=()=>openChat(b.dataset.message));
+  bindPostActions();
+ }catch(error){if(requestId===searchRequestId)$("searchResults").innerHTML='<p class="empty">Arama yapılamadı: '+esc(error.message||"Bilinmeyen hata")+'</p>'}
+}
 async function toggleFollow(id){if(!user||id===user.id)return;const buttons=[...document.querySelectorAll(`[data-follow="${CSS.escape(String(id))}"],#followThis`)];buttons.forEach(b=>b.disabled=true);try{let {data,error}=await client.from("follows").select("follower_id").eq("follower_id",user.id).eq("following_id",id).maybeSingle();if(error)throw error;let r=data?await client.from("follows").delete().eq("follower_id",user.id).eq("following_id",id):await client.from("follows").insert({follower_id:user.id,following_id:id});if(r.error)throw r.error;if(!data){const n=await client.from("notifications").insert({user_id:id,actor_id:user.id,type:"follow",reference_id:user.id});if(n.error)console.warn("Takip bildirimi kaydedilemedi",n.error.message)}const label=data?"Takip et":"Takip ediliyor";buttons.forEach(b=>{b.textContent=label;b.dataset.following=String(!data)});toast(data?"Takipten çıkıldı":"Takip edildi")}catch(e){safeErr(e)}finally{buttons.forEach(b=>b.disabled=false)}}
 async function toggleBlockUser(id,isBlocked){
  if(!id||!user||id===user.id)return;
@@ -2023,42 +2057,61 @@ async function openSettingsItem(id){
  if(id==="about"){settingsInfo(d,"TIKORA sosyal paylaşım uygulaması.");settingsInfo(d,"Sürüm: 1.0.0");settingsInfo(d,"Hesap: @"+(profile?.username||"kullanıcı"));return}
  settingsInfo(d,"Bu ayar için TIKORA'da henüz bağlı bir özellik bulunmuyor. Kullanılmayan harici servisleri çalışıyormuş gibi göstermiyoruz.");
 }
+async function openNotificationPost(postId,showCommentsAfter=false){
+ if(!postId){toast("Bu bildirime ait gönderi bağlantısı bulunamadı.");return}
+ const {data,error}=await client.from("posts").select("id,user_id,caption,media_url,media_type,created_at,profiles(username,avatar_url,is_verified)").eq("id",postId).maybeSingle();
+ if(error||!data){toast("Bu gönderi artık bulunamıyor.");if(error)safeErr(error);return}
+ const d=document.createElement("dialog");d.className="notificationPostDialog";
+ d.innerHTML='<div class="notificationPostHead"><b>Bildirim içeriği</b><button type="button" aria-label="Kapat">×</button></div><div class="notificationPostBody">'+postCard(data)+'</div>';
+ document.body.appendChild(d);d.showModal();d.querySelector(".notificationPostHead button").onclick=()=>d.close();
+ d.addEventListener("click",event=>{if(event.target===d)d.close()});
+ d.addEventListener("close",()=>d.remove());
+ bindPostActions();
+ if(showCommentsAfter)await showComments(postId);
+}
 async function loadNotifications(){
- const box=$("notificationList"); if(!box)return;
+ const box=$("notificationList");if(!box||!user?.id)return;
+ box.innerHTML='<p class="empty">Bildirimler yükleniyor…</p>';
  const {data,error}=await client.from("notifications").select("id,type,actor_id,reference_id,is_read,created_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(60);
- if(error){box.innerHTML=`<p>${esc(error.message)}</p>`;return}
- const rows=data||[]; const ids=[...new Set(rows.map(x=>x.actor_id).filter(Boolean))];
- let people=[]; if(ids.length){const r=await client.from("profiles").select("id,username,is_verified").in("id",ids);people=r.data||[]}
- const names=Object.fromEntries(people.map(p=>[p.id,p]));
- box.innerHTML=rows.map(n=>{const actor=names[n.actor_id];const label=n.type==="message"?"sana mesaj gönderdi":n.type==="like"?"gönderini beğendi":n.type==="comment"?"gönderine yorum yaptı":n.type==="follow"?"seni takip etmeye başladı":n.type==="friend_request"?"sana arkadaşlık isteği gönderdi":n.type==="live"?"canlı yayın başlattı":esc(n.type);return `<div class="notificationRow" style="display:flex;align-items:stretch;gap:8px"><button class="card notificationItem" data-notice="${n.id}" data-actor="${n.actor_id}" data-type="${n.type}" data-reference="${esc(n.reference_id||"")}" style="flex:1;min-width:0"><b>@${esc(actor?.username||"TIKORA")} ${verifiedBadge(actor?.is_verified)}${founderBadge(n.actor_id)}</b> ${label} <small>${new Date(n.created_at).toLocaleString("tr-TR")}</small> ${n.is_read?"":"• Yeni"}</button><button type="button" class="notificationDelete" data-delete-notice="${n.id}" aria-label="Bildirimi sil" title="Bildirimi sil" hidden style="align-self:center;flex:0 0 44px;width:44px;height:44px;border:0;border-radius:10px;background:#d92d3a;color:#fff;font-size:20px">🗑</button></div>`}).join("")||'<p class="empty">Henüz bildirimin yok.</p>';
+ if(error){box.innerHTML='<p class="empty">Bildirimler yüklenemedi: '+esc(error.message)+'</p>';return}
+ const rows=data||[],ids=[...new Set(rows.map(x=>x.actor_id).filter(Boolean))];
+ const peopleResults=await Promise.all(ids.map(id=>client.from("profiles").select("id,username,is_verified").eq("id",id).maybeSingle()));
+ const people=peopleResults.filter(x=>!x.error&&x.data).map(x=>x.data);
+ const names=Object.fromEntries(people.map(p=>[String(p.id),p]));
+ const labels={message:"sana mesaj gönderdi",like:"gönderini beğendi",comment:"gönderine yorum yaptı",follow:"seni takip etmeye başladı",friend_request:"sana arkadaşlık isteği gönderdi",live:"canlı yayın başlattı",message_request:"sana mesaj isteği gönderdi"};
+ box.innerHTML=rows.map(n=>{
+  const actor=names[String(n.actor_id)],label=labels[n.type]||"yeni bir etkinlik yaptı";
+  return '<div class="notificationRow" style="display:flex;align-items:stretch;gap:8px"><button type="button" class="card notificationItem" data-notice="'+esc(n.id)+'" data-actor="'+esc(n.actor_id||"")+'" data-type="'+esc(n.type||"")+'" data-reference="'+esc(n.reference_id||"")+'" style="flex:1;min-width:0;cursor:pointer;text-align:left;touch-action:manipulation"><b>@'+esc(actor?.username||"Kullanıcı")+' '+verifiedBadge(actor?.is_verified)+founderBadge(n.actor_id)+'</b> '+label+' <small>'+new Date(n.created_at).toLocaleString("tr-TR")+'</small> '+(n.is_read?"":"• Yeni")+'</button><button type="button" class="notificationDelete" data-delete-notice="'+esc(n.id)+'" aria-label="Bildirimi sil" title="Bildirimi sil" hidden style="align-self:center;flex:0 0 44px;width:44px;height:44px;border:0;border-radius:10px;background:#d92d3a;color:#fff;font-size:20px">🗑</button></div>'
+ }).join("")||'<p class="empty">Henüz bildirimin yok.</p>';
  box.querySelectorAll("[data-notice]").forEach(b=>{
   let holdTimer=null;
   const cancelHold=()=>{if(holdTimer!==null){clearTimeout(holdTimer);holdTimer=null}};
-  b.addEventListener("pointerdown",event=>{
-   if(event.button!==undefined&&event.button!==0)return;
-   cancelHold();
-   holdTimer=setTimeout(()=>{
-    const removeButton=b.parentElement?.querySelector("[data-delete-notice]");
-    if(removeButton){removeButton.hidden=false;b.dataset.longPressed="1";if(navigator.vibrate)navigator.vibrate(25)}
-    holdTimer=null;
-   },550);
-  });
+  b.addEventListener("pointerdown",event=>{if(event.button!==undefined&&event.button!==0)return;cancelHold();holdTimer=setTimeout(()=>{const removeButton=b.parentElement?.querySelector("[data-delete-notice]");if(removeButton){removeButton.hidden=false;b.dataset.longPressed="1";if(navigator.vibrate)navigator.vibrate(25)}holdTimer=null},650)});
   ["pointerup","pointerleave","pointercancel"].forEach(type=>b.addEventListener(type,cancelHold));
   b.addEventListener("contextmenu",event=>event.preventDefault());
-  b.onclick=async event=>{
-   if(b.dataset.longPressed==="1"){event.preventDefault();event.stopPropagation();delete b.dataset.longPressed;return}
-   const {error}=await client.from("notifications").update({is_read:true}).eq("id",b.dataset.notice).eq("user_id",user.id);
-   if(error)safeErr(error);else{refreshNotificationCount();if(b.dataset.type==="message"&&b.dataset.actor)openChat(b.dataset.actor);else if(b.dataset.type==="live"&&b.dataset.reference){openLiveScreen();joinTikoraLive(b.dataset.reference);}else b.classList.add("read")}
-  };
+  b.addEventListener("click",async event=>{
+   event.preventDefault();event.stopPropagation();
+   if(b.dataset.longPressed==="1"){delete b.dataset.longPressed;return}
+   const actorId=b.dataset.actor,type=b.dataset.type,reference=b.dataset.reference;
+   b.disabled=true;
+   try{
+    const updated=await client.from("notifications").update({is_read:true}).eq("id",b.dataset.notice).eq("user_id",user.id);
+    if(updated.error)throw updated.error;
+    b.classList.add("read");refreshNotificationCount();
+    if(type==="message"&&actorId){await openChat(actorId);return}
+    if(type==="live"&&reference){openLiveScreen();await joinTikoraLive(reference);return}
+    if(type==="like"||type==="comment"){await openNotificationPost(reference,type==="comment");return}
+    if(actorId){await openUser(actorId);return}
+    toast("Bu bildirimin açılacağı içerik bulunamadı.");
+   }catch(e){safeErr(e)}finally{b.disabled=false}
+  });
  });
  box.querySelectorAll("[data-delete-notice]").forEach(button=>button.addEventListener("click",async event=>{
   event.preventDefault();event.stopPropagation();button.disabled=true;button.textContent="…";
   const {data,error}=await client.from("notifications").delete().eq("id",button.dataset.deleteNotice).eq("user_id",user.id).select("id");
   if(error){button.disabled=false;button.textContent="🗑";safeErr(error);return}
-  if(!data||data.length===0){button.disabled=false;button.textContent="🗑";toast("Bildirim veritabanından silinemedi. Tekrar dene.");return}
-  const row=button.closest(".notificationRow");if(row)row.remove();
-  if(!box.querySelector("[data-notice]"))box.innerHTML='<p class="empty">Henüz bildirimin yok.</p>';
-  refreshNotificationCount();
+  if(!data||data.length===0){button.disabled=false;button.textContent="🗑";toast("Bildirim silinemedi.");return}
+  button.closest(".notificationRow")?.remove();if(!box.querySelector("[data-notice]"))box.innerHTML='<p class="empty">Henüz bildirimin yok.</p>';refreshNotificationCount();
  }));
 }
 async function refreshNotificationCount(){
