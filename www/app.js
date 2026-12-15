@@ -2104,14 +2104,36 @@ async function loadNotifications(){
     const updated=await client.from("notifications").update({is_read:true}).eq("id",b.dataset.notice).eq("user_id",user.id);
     if(updated.error)throw updated.error;
     b.classList.add("read");refreshNotificationCount();
-    if(type==="message"&&actorId){await openChat(actorId);return}
-    if(type==="message_request"){showMessageRequests();return}
-    if(type==="live"&&reference){openLiveScreen();await joinTikoraLive(reference);return}
-    if(type==="like"||type==="comment"){
-     if(!reference){toast("Bu bildirimin gönderi bağlantısı eksik.");return}
-     await openNotificationPost(reference,type==="comment");return
+    const noticeType=String(type||"").toLowerCase();
+    if(["message","new_message","chat_message"].includes(noticeType)){
+     const peerId=actorId||reference;
+     if(peerId){await openChat(peerId);return}
+     toast("Mesajı gönderen kullanıcı bulunamadı.");return
     }
-    if((type==="follow"||type==="friend_request")&&actorId){await openUser(actorId);return}
+    if(["message_request","dm_request","chat_request"].includes(noticeType)){
+     await showMessageRequests();return
+    }
+    if(["live","live_started","live_stream"].includes(noticeType)){
+     let liveId=reference;
+     if(!liveId&&actorId){
+      const liveLookup=await client.from("live_streams").select("id").eq("user_id",actorId).eq("status","live").order("started_at",{ascending:false}).limit(1).maybeSingle();
+      if(liveLookup.error)throw liveLookup.error;
+      liveId=liveLookup.data?.id||"";
+     }
+     if(!liveId){toast("Bu kullanıcının şu anda katılabileceğin aktif yayını yok.");return}
+     openLiveScreen();
+     await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+     await joinTikoraLive(liveId);return
+    }
+    if(["like","comment","post","mention","reply","tag"].includes(noticeType)){
+     if(reference){await openNotificationPost(reference,["comment","reply"].includes(noticeType));return}
+     if(actorId){await openUser(actorId);return}
+     toast("Bu bildirimin gönderisi artık bulunamıyor.");return
+    }
+    if(["follow","friend_request","follow_request","friend_accepted"].includes(noticeType)){
+     if(actorId){await openUser(actorId);return}
+     toast("Bu bildirimi gönderen profil bulunamadı.");return
+    }
     if(actorId){await openUser(actorId);return}
     toast("Bu bildirimin açılacağı içerik bulunamadı.");
    }catch(e){safeErr(e)}finally{b.disabled=false}
