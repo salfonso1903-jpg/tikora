@@ -13,6 +13,7 @@ on:
 
 permissions:
   contents: write
+  id-token: write
 
 jobs:
   build:
@@ -270,6 +271,26 @@ jobs:
           cd ..
           mkdir -p release-artifacts
           cp "android/$AAB" release-artifacts/TIKORA-release.aab
+
+      - name: Authenticate to Google Cloud with GitHub OIDC
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        id: google_auth
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: tikora-play-publisher
+          workload_identity_provider: projects/1091239350473/locations/global/workloadIdentityPools/tikora-github-pool/providers/github
+          service_account: tikora-play-publisher@tikora-play-publisher.iam.gserviceaccount.com
+
+      - name: Upload AAB to Google Play closed testing
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJson: ${{ steps.google_auth.outputs.credentials_file_path }}
+          packageName: com.alfonso.tikora
+          releaseFiles: android/app/build/outputs/bundle/release/app-release.aab
+          tracks: alpha
+          status: completed
+          releaseName: TIKORA ${{ github.run_number }}
 
       - name: Sign installable APK with the persistent Play upload key when configured
         env:
