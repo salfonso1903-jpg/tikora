@@ -2072,14 +2072,22 @@ async function loadNotifications(){
  box.innerHTML='<p class="empty">Bildirimler yükleniyor…</p>';
  const {data,error}=await client.from("notifications").select("id,type,actor_id,reference_id,is_read,created_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(60);
  if(error){box.innerHTML='<p class="empty">Bildirimler yüklenemedi: '+esc(error.message)+'</p>';return}
- const rows=data||[],ids=[...new Set(rows.map(x=>x.actor_id).filter(Boolean))];
+ // Opening the notifications screen marks every unread notification as read,
+ // so the heart badge is cleared immediately and remains consistent with the list.
+ const [unreadUpdate,nullUpdate]=await Promise.all([
+  client.from("notifications").update({is_read:true}).eq("user_id",user.id).eq("is_read",false),
+  client.from("notifications").update({is_read:true}).eq("user_id",user.id).is("is_read",null)
+ ]);
+ if(unreadUpdate.error||nullUpdate.error)console.warn("Bildirimler açılırken okundu durumu güncellenemedi:",unreadUpdate.error||nullUpdate.error);
+ else { rows.forEach(row=>row.is_read=true); await refreshNotificationCount(); }
+ const rowsUnused=null,ids=[...new Set((data||[]).map(x=>x.actor_id).filter(Boolean))];
  const peopleResults=await Promise.all(ids.map(id=>client.from("profiles").select("id,username,is_verified").eq("id",id).maybeSingle()));
  const people=peopleResults.filter(x=>!x.error&&x.data).map(x=>x.data);
  const names=Object.fromEntries(people.map(p=>[String(p.id),p]));
  const labels={message:"sana mesaj gönderdi",like:"gönderini beğendi",comment:"gönderine yorum yaptı",follow:"seni takip etmeye başladı",friend_request:"sana arkadaşlık isteği gönderdi",live:"canlı yayın başlattı",message_request:"sana mesaj isteği gönderdi"};
  box.innerHTML=rows.map(n=>{
   const actor=names[String(n.actor_id)],label=labels[n.type]||"yeni bir etkinlik yaptı";
-  return '<div class="notificationRow" style="display:flex;align-items:stretch;gap:8px"><button type="button" class="card notificationItem" data-notice="'+esc(n.id)+'" data-actor="'+esc(n.actor_id||"")+'" data-type="'+esc(n.type||"")+'" data-reference="'+esc(n.reference_id||"")+'" style="flex:1;min-width:0;cursor:pointer;text-align:left;touch-action:manipulation"><b>@'+esc(actor?.username||"Kullanıcı")+' '+verifiedBadge(actor?.is_verified)+founderBadge(n.actor_id)+'</b> '+label+' <small>'+new Date(n.created_at).toLocaleString("tr-TR")+'</small> '+(n.is_read?"":"• Yeni")+'</button><button type="button" class="notificationDelete" data-delete-notice="'+esc(n.id)+'" aria-label="Bildirimi sil" title="Bildirimi sil" hidden style="align-self:center;flex:0 0 44px;width:44px;height:44px;border:0;border-radius:10px;background:#d92d3a;color:#fff;font-size:20px">🗑</button></div>'
+  return '<div class="notificationRow" style="display:flex;align-items:stretch;gap:8px"><button type="button" class="card notificationItem" data-notice="'+esc(n.id)+'" data-actor="'+esc(n.actor_id||"")+'" data-type="'+esc(n.type||"")+'" data-reference="'+esc(n.reference_id||"")+'" style="flex:1;min-width:0;cursor:pointer;text-align:left;touch-action:manipulation;color:#202124!important;background:#fff!important;font-size:15px!important;line-height:1.5!important;opacity:1!important"><b style="color:#171717!important;font-weight:700!important">@'+esc(actor?.username||"Kullanıcı")+' '+verifiedBadge(actor?.is_verified)+founderBadge(n.actor_id)+'</b> <span style="color:#262626!important">'+label+'</span> <small style="display:block;color:#555!important;font-size:12px!important;opacity:1!important">'+new Date(n.created_at).toLocaleString("tr-TR")+'</small> '+(n.is_read?"":"• Yeni")+'</button><button type="button" class="notificationDelete" data-delete-notice="'+esc(n.id)+'" aria-label="Bildirimi sil" title="Bildirimi sil" hidden style="align-self:center;flex:0 0 44px;width:44px;height:44px;border:0;border-radius:10px;background:#d92d3a;color:#fff;font-size:20px">🗑</button></div>'
  }).join("")||'<p class="empty">Henüz bildirimin yok.</p>';
  box.querySelectorAll("[data-notice]").forEach(b=>{
   let holdTimer=null;
