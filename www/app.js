@@ -516,7 +516,7 @@ async function searchUsers(){
  try{
   const safe=q.replace(/[,%()]/g," ").trim();
   const [byUsername,byName,postSearch]=await Promise.all([
-   client.from("profiles").select("id,username,display_name,bio,avatar_url,is_verified").ilike("username",safe).limit(25),
+   client.from("profiles").select("id,username,display_name,bio,avatar_url,is_verified").ilike("username",`%${safe}%`).limit(25),
    client.from("profiles").select("id,username,display_name,bio,avatar_url,is_verified").ilike("display_name",`%${safe}%`).limit(25),
    client.from("posts").select("id,user_id,caption,media_url,media_type,created_at,profiles(username,avatar_url,is_verified)").ilike("caption",`%${safe}%`).order("created_at",{ascending:false}).limit(12)
   ]);
