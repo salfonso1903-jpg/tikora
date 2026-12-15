@@ -1455,7 +1455,7 @@ $("signUp").onclick=async()=>{const email=$("email").value.trim(),password=$("pa
 $("verifyEmailOtp").onclick=async()=>{const email=$("email").value.trim(),token=$("emailOtp").value.trim();if(!email||!/^[0-9]{6}$/.test(token)){$("authMsg").textContent="E-posta adresini ve 6 haneli doğrulama kodunu gir.";return}const {data,error}=await client.auth.verifyOtp({email,token,type:"email"});if(error){$("authMsg").textContent=error.message;return}user=data.user;await afterAuth()};
 if($("resetPassword"))$("resetPassword").onclick=resetPassword;
 
-$("notificationsBtn").onclick=()=>showScreen("notifications");
+$("notificationsBtn").onclick=async()=>{if(!user)return;try{const {error}=await client.from("notifications").update({is_read:true}).eq("user_id",user.id).eq("is_read",false);if(error)throw error;await refreshNotificationCount();showScreen("notifications");}catch(e){safeErr(e);showScreen("notifications");}};
 $("friendRequestsFromHeart").onclick=showFriendRequests;
 if($("dmGroupCreate"))$("dmGroupCreate").onclick=createChatGroup;
 if($("dmRequests"))$("dmRequests").onclick=showMessageRequests;
@@ -2113,8 +2113,8 @@ async function loadNotifications(){
  }));
 }
 async function refreshNotificationCount(){
- const [noticeR,requestR]=await Promise.all([client.from("notifications").select("id",{count:"exact",head:true}).eq("user_id",user.id).eq("is_read",false),client.from("friend_requests").select("id",{count:"exact",head:true}).eq("receiver_id",user.id).eq("status","pending")]);
- const count=(noticeR.count||0)+(requestR.count||0);
+ const noticeR=await client.from("notifications").select("id",{count:"exact",head:true}).eq("user_id",user.id).eq("is_read",false);
+ const count=noticeR.count||0;
  if($("notificationCount"))$("notificationCount").textContent=userPrefs.notifications_enabled===false?"":(count?String(count):"");
 }
 function startNotificationRealtime(){
