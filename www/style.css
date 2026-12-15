@@ -2928,3 +2928,8 @@ body:not(.signed-out) #notifications .notificationItem b{color:#ffffff!important
 body:not(.signed-out) #notifications .notificationItem small{display:block!important;color:#bdc8d9!important;-webkit-text-fill-color:#bdc8d9!important;opacity:1!important}
 body:not(.signed-out) #notifications .notificationItem.read{color:#dce4ef!important}
 body:not(.signed-out) #notifications .friendRequestsEntry{color:#f2f4fa!important;-webkit-text-fill-color:#f2f4fa!important}
+
+
+/* Hide the notification badge when the unread count is zero. */
+body.screen-home>header #notificationCount:empty{display:none!important}
+body.screen-home>header #notificationCount:not(:empty){display:inline-flex!important;align-items:center!important;justify-content:center!important}
