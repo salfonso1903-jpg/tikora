@@ -2920,3 +2920,11 @@ dialog.storyComposerDialog.instagramStoryPicker.isEditingStory .storyPreview{
 .instagramStoryPicker .igStoryModeRail button:focus-visible{
  outline:2px solid #38bdf8!important;outline-offset:2px!important;border-radius:6px!important;
 }
+
+
+/* Notification readability: high-contrast text on the dark navy notification panel. */
+body:not(.signed-out) #notifications .notificationItem{background:#172338!important;color:#f2f4fa!important;border:1px solid #34435c!important;border-bottom:1px solid #34435c!important;border-radius:10px!important;opacity:1!important;-webkit-text-fill-color:#f2f4fa!important}
+body:not(.signed-out) #notifications .notificationItem b{color:#ffffff!important;-webkit-text-fill-color:#ffffff!important;font-weight:700!important}
+body:not(.signed-out) #notifications .notificationItem small{display:block!important;color:#bdc8d9!important;-webkit-text-fill-color:#bdc8d9!important;opacity:1!important}
+body:not(.signed-out) #notifications .notificationItem.read{color:#dce4ef!important}
+body:not(.signed-out) #notifications .friendRequestsEntry{color:#f2f4fa!important;-webkit-text-fill-color:#f2f4fa!important}
