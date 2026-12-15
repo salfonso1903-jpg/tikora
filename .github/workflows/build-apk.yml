@@ -328,3 +328,15 @@ jobs:
           files: android/app/build/outputs/apk/debug/app-debug.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Deploy web app to Netlify (when credentials are configured)
+        if: github.event_name == 'push'
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+        run: |
+          if [ -z "$NETLIFY_AUTH_TOKEN" ] || [ -z "$NETLIFY_SITE_ID" ]; then
+            echo "Netlify deploy skipped: add NETLIFY_AUTH_TOKEN and NETLIFY_SITE_ID as GitHub Actions secrets."
+            exit 0
+          fi
+          npx --yes netlify-cli@latest deploy --prod --dir=www --site="$NETLIFY_SITE_ID" --auth="$NETLIFY_AUTH_TOKEN"
