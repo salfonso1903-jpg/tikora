@@ -2097,8 +2097,13 @@ async function loadNotifications(){
     if(updated.error)throw updated.error;
     b.classList.add("read");refreshNotificationCount();
     if(type==="message"&&actorId){await openChat(actorId);return}
+    if(type==="message_request"){showMessageRequests();return}
     if(type==="live"&&reference){openLiveScreen();await joinTikoraLive(reference);return}
-    if(type==="like"||type==="comment"){await openNotificationPost(reference,type==="comment");return}
+    if(type==="like"||type==="comment"){
+     if(!reference){toast("Bu bildirimin gönderi bağlantısı eksik.");return}
+     await openNotificationPost(reference,type==="comment");return
+    }
+    if((type==="follow"||type==="friend_request")&&actorId){await openUser(actorId);return}
     if(actorId){await openUser(actorId);return}
     toast("Bu bildirimin açılacağı içerik bulunamadı.");
    }catch(e){safeErr(e)}finally{b.disabled=false}
