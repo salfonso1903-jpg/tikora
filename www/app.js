@@ -2079,8 +2079,8 @@ async function loadNotifications(){
   client.from("notifications").update({is_read:true}).eq("user_id",user.id).is("is_read",null)
  ]);
  if(unreadUpdate.error||nullUpdate.error)console.warn("Bildirimler açılırken okundu durumu güncellenemedi:",unreadUpdate.error||nullUpdate.error);
- else { rows.forEach(row=>row.is_read=true); await refreshNotificationCount(); }
- const rowsUnused=null,ids=[...new Set((data||[]).map(x=>x.actor_id).filter(Boolean))];
+ else { (data||[]).forEach(row=>row.is_read=true); await refreshNotificationCount(); }
+ const rows=data||[],ids=[...new Set(rows.map(x=>x.actor_id).filter(Boolean))];
  const peopleResults=await Promise.all(ids.map(id=>client.from("profiles").select("id,username,is_verified").eq("id",id).maybeSingle()));
  const people=peopleResults.filter(x=>!x.error&&x.data).map(x=>x.data);
  const names=Object.fromEntries(people.map(p=>[String(p.id),p]));
