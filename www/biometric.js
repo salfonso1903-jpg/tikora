@@ -107,20 +107,8 @@ export async function initTikoraBiometricSecurity(options = {}) {
   callbacks = options;
   if (initialized) return;
   initialized = true;
-  const info = await getBiometry();
-  if (info.isAvailable || info.deviceIsSecure) {
-    try {
-      resumeHandle = await BiometricAuth.addResumeListener(() => {
-        // The native biometric sheet backgrounds/resumes the app itself. Ignore that
-        // resume (and duplicate callbacks immediately after it) to avoid prompting
-        // the user again after a successful fingerprint confirmation.
-        if (authenticationPromptActive || Date.now() - lastAuthenticationPromptFinishedAt < 2500) return;
-        if (biometricEnabled()) guardWithBiometry().catch(error => console.warn("Biyometrik yeniden doğrulama başarısız:", error));
-      });
-    } catch (error) {
-      console.warn("Biyometrik eklenti devam dinleyicisi kaydedilemedi:", error);
-    }
-  }
+  // Biyometrik doğrulamayı yalnızca uygulama ilk açıldığında uygula.
+  // Her ekran/uygulama devam etme olayında tekrar istemek kullanıcı deneyimini bozar.
   if (biometricEnabled()) await guardWithBiometry();
 }
 
