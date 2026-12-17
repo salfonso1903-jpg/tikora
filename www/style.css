@@ -2941,3 +2941,10 @@ body:not(.signed-out) #notifications .notificationItem .notificationActor{displa
 body:not(.signed-out) #notifications .notificationItem .notificationText{color:#e7edf7!important;-webkit-text-fill-color:#e7edf7!important}
 body:not(.signed-out) #notifications .notificationItem .notificationDate{display:block;color:#bdc8d9!important;font-size:12px!important;opacity:1!important;-webkit-text-fill-color:#bdc8d9!important}
 body.screen-home>header #notificationCount:not(:empty){min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#e53955!important;color:#fff!important;font-size:10px!important;font-weight:800!important;line-height:17px!important;box-shadow:0 0 0 2px var(--header-bg,#fff);}
+
+
+/* Notification rows: force readable actor name and date on dark theme. */
+#notifications #notificationList .notificationItem{color:#eef3fb!important;background:#172338!important;border:1px solid #34435c!important;-webkit-text-fill-color:#eef3fb!important}
+#notifications #notificationList .notificationItem .notificationActor{color:#ffffff!important;-webkit-text-fill-color:#ffffff!important;font-weight:800!important}
+#notifications #notificationList .notificationItem .notificationText{color:#e7edf7!important;-webkit-text-fill-color:#e7edf7!important}
+#notifications #notificationList .notificationItem .notificationDate{color:#bdc8d9!important;-webkit-text-fill-color:#bdc8d9!important;opacity:1!important}

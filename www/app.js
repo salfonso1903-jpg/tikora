@@ -2101,10 +2101,12 @@ async function loadNotifications(){
    const actorId=b.dataset.actor,type=b.dataset.type,reference=b.dataset.reference;
    b.disabled=true;
    try{
-    const updated=await client.from("notifications").update({is_read:true}).eq("id",b.dataset.notice).eq("user_id",user.id);
-    if(updated.error)throw updated.error;
-    b.classList.add("read");refreshNotificationCount();
+    // Navigation must never be blocked by a failed read-status update (e.g. RLS/network).
     const noticeType=String(type||"").toLowerCase();
+    client.from("notifications").update({is_read:true}).eq("id",b.dataset.notice).eq("user_id",user.id)
+     .then(updated=>{if(updated.error)console.warn("Bildirim okundu olarak işaretlenemedi:",updated.error.message);else b.classList.add("read");})
+     .catch(error=>console.warn("Bildirim okundu durumu güncellenemedi:",error));
+    refreshNotificationCount();
     if(["message","new_message","chat_message"].includes(noticeType)){
      const peerId=actorId||reference;
      if(peerId){await openChat(peerId);return}
