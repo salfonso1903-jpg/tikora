@@ -64,9 +64,11 @@ jobs:
           # Fail the build if a missing import is compiled into an undefined function call.
           if grep -Eq '\\(void 0\\)\\(\\)' www/app.bundle.js; then echo 'Broken unresolved module import in app.bundle.js'; exit 1; fi
           npx cap add android
-          # Set a higher Android version code for the next Google Play update.
+          # Generate a monotonically increasing Play versionCode from this workflow run.
+          # The +1000 offset avoids reusing the old hard-coded versionCode=2.
           python3 - <<'PY'
           from pathlib import Path
+          import os
           p = Path("android/app/build.gradle")
           if not p.is_file():
               raise SystemExit("Generated app/build.gradle not found")
@@ -74,9 +76,10 @@ jobs:
           marker = "defaultConfig {"
           if marker not in s:
               raise SystemExit("Gradle defaultConfig block not found")
-          s = s.replace(marker, marker + chr(10) + "        versionCode 2" + chr(10) + '        versionName "1.0.1"', 1)
+          version_code = int(os.environ["GITHUB_RUN_NUMBER"]) + 1000
+          s = s.replace(marker, marker + chr(10) + f"        versionCode {version_code}" + chr(10) + '        versionName "1.0.1"', 1)
           p.write_text(s)
-          print("Android versionCode=2, versionName=1.0.1")
+          print(f"Android versionCode={version_code}, versionName=1.0.1")
           PY
 
           # Register the AdMob application ID in the generated Android manifest.
