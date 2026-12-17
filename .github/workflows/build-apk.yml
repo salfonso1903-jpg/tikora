@@ -233,6 +233,8 @@ jobs:
 
 
       - name: Build signed Google Play AAB (when upload-key secrets are configured)
+        id: build_aab
+        continue-on-error: true
         env:
           TIKORA_UPLOAD_KEYSTORE_BASE64: ${{ secrets.TIKORA_UPLOAD_KEYSTORE_BASE64 }}
           TIKORA_UPLOAD_STORE_PASSWORD: ${{ secrets.TIKORA_UPLOAD_STORE_PASSWORD }}
@@ -284,7 +286,7 @@ jobs:
           service_account: tikora-play-publisher@tikora-play-publisher.iam.gserviceaccount.com
 
       - name: Upload AAB to Google Play closed testing
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.build_aab.outcome == 'success'
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJson: ${{ steps.google_auth.outputs.credentials_file_path }}
@@ -295,6 +297,7 @@ jobs:
           releaseName: TIKORA ${{ github.run_number }}
 
       - name: Sign installable APK with the persistent Play upload key when configured
+        continue-on-error: true
         env:
           TIKORA_UPLOAD_KEYSTORE_BASE64: ${{ secrets.TIKORA_UPLOAD_KEYSTORE_BASE64 }}
           TIKORA_UPLOAD_STORE_PASSWORD: ${{ secrets.TIKORA_UPLOAD_STORE_PASSWORD }}
@@ -315,7 +318,7 @@ jobs:
           echo "APK signed with the configured persistent upload certificate."
 
       - name: Upload Google Play AAB
-        if: success()
+        if: steps.build_aab.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: TIKORA-GOOGLE-PLAY-AAB
