@@ -2933,3 +2933,11 @@ body:not(.signed-out) #notifications .friendRequestsEntry{color:#f2f4fa!importan
 /* Hide the notification badge when the unread count is zero. */
 body.screen-home>header #notificationCount:empty{display:none!important}
 body.screen-home>header #notificationCount:not(:empty){display:inline-flex!important;align-items:center!important;justify-content:center!important}
+
+
+/* TIKORA notification contrast: keep actor, message and timestamp readable in dark notification cards. */
+body:not(.signed-out) #notifications .notificationItem{background:#172338!important;color:#f2f4fa!important;border:1px solid #34435c!important;-webkit-text-fill-color:#f2f4fa!important}
+body:not(.signed-out) #notifications .notificationItem .notificationActor{display:inline;color:#fff!important;font-weight:700!important;-webkit-text-fill-color:#fff!important}
+body:not(.signed-out) #notifications .notificationItem .notificationText{color:#e7edf7!important;-webkit-text-fill-color:#e7edf7!important}
+body:not(.signed-out) #notifications .notificationItem .notificationDate{display:block;color:#bdc8d9!important;font-size:12px!important;opacity:1!important;-webkit-text-fill-color:#bdc8d9!important}
+body.screen-home>header #notificationCount:not(:empty){min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#e53955!important;color:#fff!important;font-size:10px!important;font-weight:800!important;line-height:17px!important;box-shadow:0 0 0 2px var(--header-bg,#fff);}
