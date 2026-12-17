@@ -69,11 +69,11 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import os
+          import re
           p = Path("android/app/build.gradle")
           if not p.is_file():
               raise SystemExit("Generated app/build.gradle not found")
           s = p.read_text()
-          import re
           marker = "defaultConfig {"
           if marker not in s:
               raise SystemExit("Gradle defaultConfig block not found")
@@ -88,7 +88,14 @@ jobs:
               block += f"\\n        versionCode {version_code}"
           elif code_count > 1:
               raise SystemExit(f"Found {code_count} versionCode declarations; refusing ambiguous build")
-          block, name_count = re.subn(r'(?m)^\\s*versionName\\s+"[^"]*"\\s*
+          block, name_count = re.subn(r'(?m)^\\s*versionName\\s+"[^"]*"\\s*$', '        versionName "1.0.1"', block)
+          if name_count == 0:
+              block += '\\n        versionName "1.0.1"'
+          elif name_count > 1:
+              raise SystemExit(f"Found {name_count} versionName declarations; refusing ambiguous build")
+          s = s[:block_start] + block + s[block_end:]
+          p.write_text(s)
+          print(f"Android versionCode={version_code}, versionName=1.0.1")
           PY
 
           # Register the AdMob application ID in the generated Android manifest.
