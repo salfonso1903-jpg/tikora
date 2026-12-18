@@ -64,24 +64,6 @@ jobs:
           # Fail the build if a missing import is compiled into an undefined function call.
           if grep -Eq '\\(void 0\\)\\(\\)' www/app.bundle.js; then echo 'Broken unresolved module import in app.bundle.js'; exit 1; fi
           npx cap add android
-          # Generate a monotonically increasing Play versionCode from this workflow run.
-          # The +1000 offset avoids reusing the old hard-coded versionCode=2.
-          python3 - <<'PY'
-          from pathlib import Path
-          import os
-          p = Path("android/app/build.gradle")
-          if not p.is_file():
-              raise SystemExit("Generated app/build.gradle not found")
-          s = p.read_text()
-          marker = "defaultConfig {"
-          if marker not in s:
-              raise SystemExit("Gradle defaultConfig block not found")
-          version_code = int(os.environ["GITHUB_RUN_NUMBER"]) + 1000
-          s = s.replace(marker, marker + chr(10) + f"        versionCode {version_code}" + chr(10) + '        versionName "1.0.1"', 1)
-          p.write_text(s)
-          print(f"Android versionCode={version_code}, versionName=1.0.1")
-          PY
-
           # Register the AdMob application ID in the generated Android manifest.
           # The JavaScript ad-unit IDs alone are not sufficient for Android SDK startup.
           python3 - <<'PY'
@@ -230,6 +212,31 @@ jobs:
           PY
 
           npx cap sync android
+          # Set Play version AFTER cap sync, which can regenerate app/build.gradle.
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          import re
+          p = Path("android/app/build.gradle")
+          if not p.is_file():
+              raise SystemExit("Generated android/app/build.gradle not found after cap sync")
+          s = p.read_text()
+          version_code = int(os.environ["GITHUB_RUN_NUMBER"]) + 1000
+          pattern = r'(defaultConfig\\s*\\{)(.*?)(\\n\\s*\\})'
+          match = re.search(pattern, s, re.S)
+          if not match:
+              raise SystemExit("Gradle defaultConfig block not found after cap sync")
+          block = match.group(2)
+          block = re.sub(r'(?m)^\\s*versionCode\\s+.*\\n?', '', block)
+          block = re.sub(r'(?m)^\\s*versionName\\s+.*\\n?', '', block)
+          block += f'\\n        versionCode {version_code}\\n        versionName "1.0.1"'
+          s = s[:match.start(2)] + block + s[match.end(2):]
+          p.write_text(s)
+          check = re.search(r'defaultConfig\\s*\\{(.*?)\\n\\s*\\}', s, re.S)
+          if not check or len(re.findall(r'(?m)^\\s*versionCode\\s+', check.group(1))) != 1:
+              raise SystemExit("Could not verify exactly one versionCode in defaultConfig")
+          print(f"Verified Android versionCode={version_code}, versionName=1.0.1")
+          PY
           cd android
           chmod +x gradlew
           ./gradlew --no-daemon clean assembleDebug
