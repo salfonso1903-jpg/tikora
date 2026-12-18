@@ -222,18 +222,18 @@ jobs:
               raise SystemExit("Generated android/app/build.gradle not found after cap sync")
           s = p.read_text()
           version_code = int(os.environ["GITHUB_RUN_NUMBER"]) + 1000
-          pattern = r'(defaultConfig\\s*\\{)(.*?)(\\n\\s*\\})'
+          pattern = r'(defaultConfig\s*\{)(.*?)(\n\s*\})'
           match = re.search(pattern, s, re.S)
           if not match:
               raise SystemExit("Gradle defaultConfig block not found after cap sync")
           block = match.group(2)
-          block = re.sub(r'(?m)^\\s*versionCode\\s+.*\\n?', '', block)
-          block = re.sub(r'(?m)^\\s*versionName\\s+.*\\n?', '', block)
-          block += f'\\n        versionCode {version_code}\\n        versionName "1.0.1"'
+          block = re.sub(r'(?m)^\s*versionCode\s+.*\n?', '', block)
+          block = re.sub(r'(?m)^\s*versionName\s+.*\n?', '', block)
+          block += f'\n        versionCode {version_code}\n        versionName "1.0.1"'
           s = s[:match.start(2)] + block + s[match.end(2):]
           p.write_text(s)
-          check = re.search(r'defaultConfig\\s*\\{(.*?)\\n\\s*\\}', s, re.S)
-          if not check or len(re.findall(r'(?m)^\\s*versionCode\\s+', check.group(1))) != 1:
+          check = re.search(r'defaultConfig\s*\{(.*?)\n\s*\}', s, re.S)
+          if not check or len(re.findall(r'(?m)^\s*versionCode\s+', check.group(1))) != 1:
               raise SystemExit("Could not verify exactly one versionCode in defaultConfig")
           print(f"Verified Android versionCode={version_code}, versionName=1.0.1")
           PY
