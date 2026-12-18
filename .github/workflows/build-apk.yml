@@ -69,7 +69,6 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import os
-          import re
           p = Path("android/app/build.gradle")
           if not p.is_file():
               raise SystemExit("Generated app/build.gradle not found")
@@ -78,22 +77,7 @@ jobs:
           if marker not in s:
               raise SystemExit("Gradle defaultConfig block not found")
           version_code = int(os.environ["GITHUB_RUN_NUMBER"]) + 1000
-          block_start = s.index(marker)
-          block_end = s.find("\n    }", block_start)
-          if block_end < 0:
-              raise SystemExit("Gradle defaultConfig block end not found")
-          block = s[block_start:block_end]
-          block, code_count = re.subn(r"(?m)^\s*versionCode\s+\d+\s*$", f"        versionCode {version_code}", block)
-          if code_count == 0:
-              block += f"\n        versionCode {version_code}"
-          elif code_count > 1:
-              raise SystemExit(f"Found {code_count} versionCode declarations; refusing ambiguous build")
-          block, name_count = re.subn(r'(?m)^\s*versionName\s+"[^"]*"\s*$', '        versionName "1.0.1"', block)
-          if name_count == 0:
-              block += '\n        versionName "1.0.1"'
-          elif name_count > 1:
-              raise SystemExit(f"Found {name_count} versionName declarations; refusing ambiguous build")
-          s = s[:block_start] + block + s[block_end:]
+          s = s.replace(marker, marker + chr(10) + f"        versionCode {version_code}" + chr(10) + '        versionName "1.0.1"', 1)
           p.write_text(s)
           print(f"Android versionCode={version_code}, versionName=1.0.1")
           PY
