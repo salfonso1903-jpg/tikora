@@ -2948,3 +2948,35 @@ body.screen-home>header #notificationCount:not(:empty){min-width:17px;height:17p
 #notifications #notificationList .notificationItem .notificationActor{color:#ffffff!important;-webkit-text-fill-color:#ffffff!important;font-weight:800!important}
 #notifications #notificationList .notificationItem .notificationText{color:#e7edf7!important;-webkit-text-fill-color:#e7edf7!important}
 #notifications #notificationList .notificationItem .notificationDate{color:#bdc8d9!important;-webkit-text-fill-color:#bdc8d9!important;opacity:1!important}
+
+
+/* TIKORA notification post preview: pin the close control to the top-right corner. */
+dialog.notificationPostDialog{
+ position:relative!important;
+ box-sizing:border-box!important;
+}
+dialog.notificationPostDialog .notificationPostHead{
+ position:relative!important;
+ display:flex!important;
+ align-items:center!important;
+ justify-content:flex-start!important;
+ min-height:44px!important;
+ padding:0 54px 10px 0!important;
+}
+dialog.notificationPostDialog .notificationPostHead button{
+ position:absolute!important;
+ top:0!important;
+ right:0!important;
+ left:auto!important;
+ transform:none!important;
+ margin:0!important;
+ width:44px!important;
+ height:44px!important;
+ min-width:44px!important;
+ border:0!important;
+ border-radius:12px!important;
+ display:grid!important;
+ place-items:center!important;
+ z-index:5!important;
+ cursor:pointer!important;
+}
