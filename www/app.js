@@ -2070,20 +2070,30 @@ async function openNotificationPost(postId,showCommentsAfter=false){
 async function loadNotifications(){
  const box=$("notificationList");if(!box||!user?.id)return;
  box.innerHTML='<p class="empty">Bildirimler yükleniyor…</p>';
- const {data,error}=await client.from("notifications").select("id,type,actor_id,reference_id,is_read,created_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(60);
+ const currentUserId=user.id;
+ const {data,error}=await client.from("notifications").select("id,type,actor_id,reference_id,is_read,created_at").eq("user_id",currentUserId).order("created_at",{ascending:false}).limit(60);
  if(error){box.innerHTML='<p class="empty">Bildirimler yüklenemedi: '+esc(error.message)+'</p>';return}
- // Opening the notifications screen marks every unread notification as read,
- // so the heart badge is cleared immediately and remains consistent with the list.
- const [unreadUpdate,nullUpdate]=await Promise.all([
-  client.from("notifications").update({is_read:true}).eq("user_id",user.id).eq("is_read",false),
-  client.from("notifications").update({is_read:true}).eq("user_id",user.id).is("is_read",null)
- ]);
- if(unreadUpdate.error||nullUpdate.error)console.warn("Bildirimler açılırken okundu durumu güncellenemedi:",unreadUpdate.error||nullUpdate.error);
- else { (data||[]).forEach(row=>row.is_read=true); await refreshNotificationCount(); }
- const rows=data||[],ids=[...new Set(rows.map(x=>x.actor_id).filter(Boolean))];
- const peopleResults=await Promise.all(ids.map(id=>client.from("profiles").select("id,username,is_verified").eq("id",id).maybeSingle()));
- const people=peopleResults.filter(x=>!x.error&&x.data).map(x=>x.data);
- const names=Object.fromEntries(people.map(p=>[String(p.id),p]));
+ // Collapse repeated like events from the same account on the same post.
+ // Keep the newest row so the existing tap/delete actions still use a real notification ID.
+ const seenLikes=new Set();
+ const rows=(data||[]).filter(n=>{
+  if(String(n.type||"").toLowerCase()!=="like")return true;
+  const key=[n.actor_id||"",n.reference_id||""].join(":");
+  if(seenLikes.has(key))return false;
+  seenLikes.add(key);return true;
+ });
+ const ids=[...new Set(rows.map(x=>x.actor_id).filter(Boolean))];
+ // Fetch all actor profiles in one request instead of one request per notification.
+ const peopleResult=ids.length?await client.from("profiles").select("id,username,is_verified").in("id",ids):{data:[],error:null};
+ if(peopleResult.error)console.warn("Bildirim gönderenleri alınamadı:",peopleResult.error.message);
+ const names=Object.fromEntries((peopleResult.data||[]).map(p=>[String(p.id),p]));
+ // Render as soon as the notification data and one batched profile query are ready.
+ // Read-status writes run in the background and cannot delay the page.
+ const markRead=client.from("notifications").update({is_read:true}).eq("user_id",currentUserId).eq("is_read",false)
+  .then(result=>{if(result.error)console.warn("Bildirimler okundu olarak işaretlenemedi:",result.error.message);else refreshNotificationCount();})
+  .catch(err=>console.warn("Bildirim okundu durumu güncellenemedi:",err));
+ rows.forEach(row=>{if(row.is_read===false||row.is_read==null)row.is_read=true;});
+
  const labels={message:"sana mesaj gönderdi",like:"gönderini beğendi",comment:"gönderine yorum yaptı",follow:"seni takip etmeye başladı",friend_request:"sana arkadaşlık isteği gönderdi",live:"canlı yayın başlattı",message_request:"sana mesaj isteği gönderdi"};
  box.innerHTML=rows.map(n=>{
   const actor=names[String(n.actor_id)],label=labels[n.type]||"yeni bir etkinlik yaptı";
