@@ -69,7 +69,7 @@ window.addEventListener("unhandledrejection",event=>{
 let user=null,profile=null,activePeer=null,posts=[];
 let userPrefs={archive_ids:[],favorite_ids:[],muted_ids:[],restricted_ids:[],close_friend_ids:[],hide_like_counts:false,notifications_enabled:true,live_notifications_enabled:true,reduce_motion:false,large_text:false,high_contrast:false,data_saver:false,auto_save_media:false,quiet_notifications:false,story_replies:true,allow_tags:'everyone',allow_mentions:'everyone',comment_filter:false,hidden_words:'',language:'tr',daily_limit_minutes:0};
 const loadState={feedPromise:null,videoPromise:null,inboxPromise:null,storiesPromise:null,feedLoadedAt:0,feedCacheKey:"",videoLoadedAt:0,inboxLoadedAt:0,storiesLoadedAt:0,profileLoadedAt:0,profileCacheUserId:"",settingsLoadedAt:0,settingsCacheUserId:""};
-window.tikoraPlayController=initTikoraPlay(client,{getUser:()=>user,onBack:()=>showScreen("profile"),onOpenProfile:id=>openUser(id),onComments:id=>showComments(id),onJoinLive:id=>joinTikoraLive(id),onOpenLive:()=>showScreen("live"),onUpload:()=>openTikoraVideoUpload()});
+window.tikoraPlayController=initTikoraPlay(client,{getUser:()=>user,onBack:()=>showScreen("profile"),onOpenProfile:id=>openUser(id),onComments:id=>showComments(id),onJoinLive:id=>joinTikoraLive(id),onOpenLive:()=>{if(window.tikoraLiveJoined)showScreen("live");else prepareTikoraLiveScreen()},onUpload:()=>openTikoraVideoUpload()});
 window.tikoraFeedMode=window.tikoraFeedMode||"forYou";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function chatBodyHtml(body){const m=String(body||"").match(/^\[TIKORA_MEDIA:(image|video|audio)\](https?:\/\/\S+)$/);if(!m)return esc(body).replace(/\n/g,"<br>");const url=esc(m[2]);return m[1]==="image"?`<img class="dmMedia" src="${url}" alt="Paylaşılan fotoğraf">`:m[1]==="video"?`<video class="dmMedia" controls playsinline src="${url}"></video>`:`<audio controls src="${url}"></audio>`;}
@@ -178,8 +178,9 @@ function showScreen(name,opts={}){
  runWhenIdle(()=>{if(window.tikoraCurrentScreen===name)updateTikoraAdsForScreen(name).catch(error=>console.warn("Reklam ekranı güncellenemedi:",error))},900);
  document.body.classList.toggle("screen-home",name==="home");
  document.body.classList.toggle("screen-profile",name==="profile");
+ document.body.classList.toggle("screen-play",name==="tikoraPlay");
  const activeNav=document.querySelector("#nav button.active");
- const nextNav=document.querySelector(`#nav [data-screen="${CSS.escape(name)}"]`);
+ const nextNav=document.querySelector(`#nav [data-screen="${CSS.escape(name==="tikoraPlay"?"reels":name)}"]`);
  if(activeNav&&activeNav!==nextNav)activeNav.classList.remove("active");
  if(nextNav)nextNav.classList.add("active");
  // Let the browser paint the destination before starting network-heavy screen loading.
