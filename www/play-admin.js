@@ -184,11 +184,25 @@ export function initTikoraPlayAdmin(client, options = {}) {
   async function decideReport(id, decision) {
     const user = getUser();
     if (!user?.id || !(await checkAccess())) throw new Error("Yönetici yetkisi doğrulanamadı.");
-    const note = window.prompt("İnceleme notu (isteğe bağlı):", "") || "";
+    const note = window.prompt("İnceleme notu (en az 12 karakter):", "") || "";
+    if (note.trim().length < 12) throw new Error("En az 12 karakterlik inceleme notu gerekli.");
+    const reportLookup = await client.from("reports").select("id,post_id,report_type").eq("id", id).maybeSingle();
+    if (reportLookup.error) throw reportLookup.error;
+    const report = reportLookup.data;
+    if (!report) throw new Error("Bildirim bulunamadı.");
+    if (decision === "dismiss" && report.report_type === "copyright" && report.post_id) {
+      const restored = await client.functions.invoke("tikora-play-scan", {
+        body: { action: "restore-report", post_id: report.post_id, report_id: id, review_note: note.trim() }
+      });
+      if (restored.error) throw restored.error;
+      if (!restored.data?.ok) throw new Error(restored.data?.error || "İçerik güvenli biçimde geri yüklenemedi.");
+      await load();
+      return;
+    }
     const status = decision === "resolve" ? "resolved" : "dismissed";
     const { error } = await client.from("reports").update({
       status,
-      resolution: note || (decision === "resolve" ? "İncelendi." : "Geçersiz bildirim olarak kapatıldı."),
+      resolution: note,
       reviewed_at: new Date().toISOString(),
       reviewed_by: user.id
     }).eq("id", id);
