@@ -6,9 +6,10 @@ export function initTikoraPlay(client,options={}){
  const getUser=()=>options.getUser?.()||null;
  const empty=text=>"<div class='playEmpty'><span>▶</span><b>"+esc(text)+"</b></div>";
  const userProfile=id=>state.profiles.get(String(id))||{};
+ const rightsOf=post=>{const value=post?.tikora_play_rights;return Array.isArray(value)?value[0]||null:value||null};
  function cardVideo(post){
   const p=userProfile(post.user_id),name=p.username||"kullanici";
-  return "<article class='playVideoCard'><button type='button' class='playVideoThumb' data-play-video='"+esc(post.id)+"'><span class='playVideoGlyph'>"+(post.media_type==="audio"?"♫":"▶")+"</span><span class='playVideoType'>"+(post.media_type==="audio"?"MÜZİK":String(post.tikora_play_rights?.[0]?.content_kind||"video").toLocaleUpperCase("tr"))+"</span></button><div class='playVideoMeta'><button type='button' class='playChannelAvatar' data-play-channel='"+esc(post.user_id)+"'>"+(p.avatar_url?"<img loading='lazy' src='"+esc(p.avatar_url)+"' alt=''>":esc(name.slice(0,1).toUpperCase()))+"</button><div class='playVideoText'><b>"+esc(post.caption||"Yeni video")+"</b><small>@"+esc(name)+(p.is_verified?" ✓":"")+"</small></div><button type='button' class='playMore' data-play-video='"+esc(post.id)+"'>⋮</button></div></article>";
+  return "<article class='playVideoCard'><button type='button' class='playVideoThumb' data-play-video='"+esc(post.id)+"'><span class='playVideoGlyph'>"+(post.media_type==="audio"?"♫":"▶")+"</span><span class='playVideoType'>"+(post.media_type==="audio"?"MÜZİK":String(rightsOf(post)?.content_kind||"video").toLocaleUpperCase("tr"))+"</span></button><div class='playVideoMeta'><button type='button' class='playChannelAvatar' data-play-channel='"+esc(post.user_id)+"'>"+(p.avatar_url?"<img loading='lazy' src='"+esc(p.avatar_url)+"' alt=''>":esc(name.slice(0,1).toUpperCase()))+"</button><div class='playVideoText'><b>"+esc(post.caption||"Yeni video")+"</b><small>@"+esc(name)+(p.is_verified?" ✓":"")+"</small></div><button type='button' class='playMore' data-play-video='"+esc(post.id)+"'>⋮</button></div></article>";
  }
  function cardLive(live){
   const p=userProfile(live.user_id),own=String(live.user_id)===String(getUser()?.id);
@@ -53,7 +54,7 @@ export function initTikoraPlay(client,options={}){
  function licensedPage(kind){
   const labels={music:["♫","Müzik","Kullanıcıların yüklediği ve yayınlama hakkına sahip oldukları müzikler."],movies:["▧","Filmler & Diziler","Bağımsız yapımlar ve yayın izni alınmış film/dizi içerikleri."],cartoon:["🎨","Çizgi Filmler","Animasyon ve çizgi film içerikleri."],documentary:["◈","Belgeseller","Belgesel içerikleri."],sports:["⚽","Spor","Spor videoları."],gaming:["⌘","Oyun","Oyun videoları ve yayınları."]};
   const [icon,label,description]=labels[kind]||labels.movies;
-  const rows=state.videos.filter(p=>(p.tikora_play_rights?.[0]?.content_kind||"video")===kind);
+  const rows=state.videos.filter(p=>(rightsOf(p)?.content_kind||"video")===kind);
   return "<section class='playKindPage'><div class='playLicensedIcon'>"+icon+"</div><span class='playEyebrow'>TIKORA PLAY</span><h1>"+label+"</h1><p>"+description+"</p><button type='button' class='playPrimaryAction' data-play-upload>＋ İçerik yükle</button></section><div class='playVideoGrid'>"+(rows.map(cardVideo).join("")||empty("Bu kategoride henüz içerik yok. İlk içeriği sen yükle."))+"</div>";
  }
  function renderChannels(){
@@ -83,7 +84,7 @@ export function initTikoraPlay(client,options={}){
     client.from("live_streams").select("id,title,stream_url,status,started_at,user_id").eq("status","live").gte("started_at",cutoff).order("started_at",{ascending:false}).limit(20)
    ]);
    const videoResult=results[0],liveResult=results[1];
-   state.videos=videoResult.error?[]:(videoResult.data||[]).filter(p=>p.media_url&&options.isVideoVisible?.(p)!==false&&(!p.tikora_play_rights?.[0]||p.tikora_play_rights[0].status==="active"));
+   state.videos=videoResult.error?[]:(videoResult.data||[]).filter(p=>p.media_url&&options.isVideoVisible?.(p)!==false&&(!!rightsOf(p)||rightsOf(p).status==="active"));
    state.lives=liveResult.error?[]:(liveResult.data||[]);
    state.profiles=new Map();
    for(const post of state.videos){if(post.profiles)state.profiles.set(String(post.user_id),post.profiles);}
