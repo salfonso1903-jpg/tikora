@@ -81,3 +81,13 @@ Configure these values only in Supabase Edge Function Secrets (never in the app 
 Hive receives uploaded video URLs for asynchronous visual moderation. Its frame analysis can identify supported risk classes, but predictions are probabilistic and require platform thresholds and human review. ACRCloud scans stand-alone uploaded audio files against the configured audio fingerprint catalogue. The current adapter does not extract the audio soundtrack from a video file. It also does not contain a full visual fingerprint catalogue for feature films/TV episodes, so film/series rights still require manual evidence and approval.
 
 Without these provider credentials/configuration, the Edge Function reports `provider_setup_required` and leaves each upload hidden in the review queue. This fail-closed behavior is intentional; it does not pretend that an unconfigured scan ran. A provider match is a review signal, not conclusive proof of infringement, and a no-match is not proof that the uploader owns the work.
+
+
+## Gerçek sağlayıcı taraması – Hive ve ACRCloud
+
+- Supabase Edge Function `tikora-play-scan` video yüklemelerinde Hive için `visual,audio,text,ocr` modellerini; yalnız ses yüklemelerinde `audio,text` modellerini ister. Model listesi `HIVE_MODELS` ile özelleştirilebilir. Hive projesinde istenen modellerin ayrıca etkin olması ve `HIVE_VISUAL_API_KEY` veya `HIVE_API_KEY` gizlisinin Supabase Function Secrets bölümünde bulunması gerekir.
+- Hive'ın ses moderasyonu transkripsiyon ve konuşma moderasyonu yapar. Resmî belgelerde listelenen diller arasında Türkçe bulunmadığından Türkçe konuşma denetimi garanti edilmez.
+- ACRCloud File Scanning, `ACRCLOUD_API_TOKEN`, `ACRCLOUD_FS_CONTAINER_ID`, doğru `ACRCLOUD_REGION` ve lisanslı/referans ses kataloğu ister. Ses yüklemeleri `audio_url` ile taranır.
+- Video içindeki müzik telifini ACRCloud ile karşılaştırmak için MP4 içinden ses akışını çıkaran bir medya işçisi gereklidir. Mevcut Edge Function bunu yapmaz ve bu adım tamamlanmış gibi gösterilmez.
+- Sağlayıcı anahtarı/modeli bulunmadığında tarama sonucu `provider_setup_required` / `not_configured` olarak kalır; içerik herkese açılmaz. Sağlayıcıdan temiz sonuç gelmesi de lisans veya telif hakkı sahipliğinin hukuki kanıtı değildir.
+- ACRCloud container engine 1/3 ile fingerprint/cover song algılama, traverse/points policy ve lisanslı referans bucket yapılandırması gerektirir.
