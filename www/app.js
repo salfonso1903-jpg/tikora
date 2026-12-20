@@ -567,14 +567,14 @@ function openTikoraVideoUpload(){
  const dialog=$("postDialog"),media=$("media"),form=$("postForm");
  if(!dialog||!media||!form||dialog.open)return;
  dialog.dataset.mode="play";media.accept="video/*";media.setAttribute("capture","environment");
- const heading=form.querySelector("h2"),intro=$("playUploadIntro"),picker=$("playUploadPicker"),caption=$("caption");
+ const heading=form.querySelector("h2"),intro=$("playUploadIntro"),picker=$("playUploadPicker"),caption=$("caption"),actions=form.querySelector(".actions");
  if(heading)heading.textContent="TIKORA PLAY";
  if(intro)intro.hidden=false;if(picker)picker.hidden=false;
- if(caption)caption.placeholder="Videona bir başlık veya açıklama ekle";
- const choose=mode=>{dialog.dataset.mode=mode;if(intro)intro.hidden=true;if(picker)picker.hidden=true;if(heading)heading.textContent=mode==="shorts"?"Shorts videosu oluştur":"Video yükle";media.accept="video/*";media.click()};
- $("playUploadVideo")?.addEventListener("click",()=>choose("video"),{once:true});
- $("playUploadShorts")?.addEventListener("click",()=>choose("shorts"),{once:true});
- $("playUploadLive")?.addEventListener("click",()=>{dialog.close();prepareTikoraLiveScreen()},{once:true});
+ if(caption){caption.placeholder="Videona bir başlık veya açıklama ekle";caption.hidden=true}media.hidden=true;if(actions)actions.hidden=true;
+ const choose=mode=>{dialog.dataset.mode=mode;if(intro)intro.hidden=true;if(picker)picker.hidden=true;if(heading)heading.textContent=mode==="shorts"?"Shorts videosu oluştur":"Video yükle";if(caption)caption.hidden=false;media.hidden=false;if(actions)actions.hidden=false;media.accept="video/*";media.click()};
+ const videoChoice=$("playUploadVideo"),shortsChoice=$("playUploadShorts"),liveChoice=$("playUploadLive");if(videoChoice)videoChoice.onclick=()=>choose("video");
+ if(shortsChoice)shortsChoice.onclick=()=>choose("shorts");
+ if(liveChoice)liveChoice.onclick=()=>{dialog.close();prepareTikoraLiveScreen()};
  dialog.addEventListener("close",()=>{delete dialog.dataset.mode;media.accept="image/*,video/*";media.removeAttribute("capture");if(heading)heading.textContent="Yeni gönderi";if(intro)intro.hidden=true;if(picker)picker.hidden=true;if(caption)caption.placeholder="Aklından neler geçiyor?"},{once:true});
  dialog.showModal();
 }
