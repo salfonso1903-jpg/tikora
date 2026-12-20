@@ -1,3 +1,21 @@
+-- Create the canonical table on fresh installs; preserve existing installations via additive ALTERs below.
+create table if not exists public.blue_tick_google_play_subscriptions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  product_id text not null,
+  base_plan_id text,
+  purchase_token_sha256 text not null unique,
+  order_id text,
+  subscription_state text not null,
+  expiry_time timestamptz,
+  auto_renew_enabled boolean not null default false,
+  auto_renewing boolean not null default false,
+  verified_at timestamptz not null default now(),
+  acknowledged_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
 -- Align subscription persistence with the pre-existing production table without deleting rows.
 alter table public.blue_tick_google_play_subscriptions
   drop constraint if exists blue_tick_google_play_subscriptions_product_id_check;
