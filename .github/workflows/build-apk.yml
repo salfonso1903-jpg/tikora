@@ -433,7 +433,7 @@ jobs:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ steps.google_auth.outputs.credentials_file_path }}
         run: |
           set -euo pipefail
-          TOKEN="$(gcloud auth print-access-token)"
+          TOKEN="$(gcloud auth application-default print-access-token --scopes=https://www.googleapis.com/auth/cloud-platform,https://www.googleapis.com/auth/androidpublisher)"
           BASE="https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.alfonso.tikora"
           TMP="$(mktemp -d)"
           trap 'rm -rf "$TMP"' EXIT
