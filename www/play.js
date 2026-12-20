@@ -132,7 +132,17 @@ export function initTikoraPlay(client,options={}){
   if(hero){const action=hero.dataset.playHeroAction;state.tab=action==="video"?"videos":action;render();if(action==="video"&&state.videos[0])openVideo(state.videos[0].id);}
  });
  root.addEventListener("input",event=>{
-  if(event.target.id==="playSearchInput"){state.search=event.target.value;const cursor=event.target.selectionStart;render();const input=$("playSearchInput");if(input){input.focus();input.setSelectionRange(cursor,cursor)}}
+  if(event.target.id==="playSearchInput"){
+   state.search=event.target.value;
+   // Update only the results grid. Re-rendering the whole PLAY page on every
+   // keystroke recreated the input and every video card, causing avoidable
+   // layout work and focus/caret jumps on slower Android devices.
+   const grid=root.querySelector(".playVideoGrid");
+   if(grid&&state.tab==="videos"){
+    const rows=filterVideos();
+    grid.innerHTML=rows.map(cardVideo).join("")||empty("Henüz video yok. İlk videoyu sen paylaş.");
+   }
+  }
  });
  $("tikoraPlayBack")?.addEventListener("click",()=>options.onBack?.());
  $("playRefresh")?.addEventListener("click",()=>load(true));

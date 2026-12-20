@@ -75,6 +75,7 @@ jobs:
           cd "$APP_DIR"
           npm install
           npx esbuild www/app.js --bundle --format=esm --outfile=www/app.bundle.js
+          node scripts/qa-smoke.mjs
           # Fail the build if a missing import is compiled into an undefined function call.
           if grep -Eq '\\(void 0\\)\\(\\)' www/app.bundle.js; then echo 'Broken unresolved module import in app.bundle.js'; exit 1; fi
           npx cap add android
