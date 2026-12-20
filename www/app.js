@@ -495,15 +495,11 @@ async function reportPost(kind,id){
  const {data:inserted,error}=await client.from("reports").insert(payload).select("id").single();
  if(error){safeErr(error);return}
  if(reportType==="copyright"&&kind==="post"){
-  const {data:rights,error:rightsError}=await client.from("tikora_play_rights").select("post_id").eq("post_id",id).maybeSingle();
-  if(rightsError){toast("Telif bildirimi kaydedildi; içerik karantina durumu ayrıca doğrulanamadı.");return}
-  if(rights){
-   const result=await client.functions.invoke("tikora-play-scan",{body:{action:"quarantine-report",post_id:id,report_id:inserted.id}});
-   if(result.error||!result.data?.ok){toast("Telif bildirimi kaydedildi; dosyanın karantinaya alınması tamamlanamadı. Yönetici incelemesi gerekiyor.");return}
-   toast("Telif bildirimi alındı. İçerik özel incelemeye alındı.");
-   window.tikoraPlayController?.refresh().catch(()=>{});
-   return;
-  }
+  const result=await client.functions.invoke("tikora-play-scan",{body:{action:"quarantine-report",post_id:id,report_id:inserted.id}});
+  if(result.error||!result.data?.ok){toast("Telif bildirimi kaydedildi; dosya karantinası doğrulanamadı. Yönetici incelemesi gerekiyor.");return}
+  toast(result.data.status==="not_tikora_play_content"?"Telif bildirimi alındı.":"Telif bildirimi alındı. İçerik özel incelemeye alındı.");
+  window.tikoraPlayController?.refresh().catch(()=>{});
+  return;
  }
  toast("Şikâyetin alındı");
 }
