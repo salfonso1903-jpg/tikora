@@ -61,7 +61,7 @@ Deno.serve(async (req: Request) => {
 
   try {
     const body = await req.json();
-    const action = body?.action === "refresh" ? "refresh" : body?.action === "status" ? "status" : "scan";
+    const action = ["refresh", "status", "approve", "remove"].includes(String(body?.action)) ? String(body.action) : "scan";
     if (action === "status") {
       const { data: adminUser } = await admin.from("tikora_admins").select("user_id").eq("user_id", user.id).maybeSingle();
       if (!adminUser) return json({ error: "Yalnızca TIKORA yöneticileri sağlayıcı durumunu görebilir." }, 403);
@@ -95,6 +95,15 @@ Deno.serve(async (req: Request) => {
       .eq("id", postId)
       .maybeSingle();
     if (postError || !post) return json({ error: "İçerik bulunamadı." }, 404);
+    let scanMediaUrl = String(post.media_url || "");
+    if (scanMediaUrl.startsWith("quarantine://")) {
+      const quarantinePath = scanMediaUrl.slice("quarantine://".length);
+      const signed = await admin.storage.from("tikora-play-quarantine").createSignedUrl(quarantinePath, 1800);
+      if (signed.error || !signed.data?.signedUrl) {
+        return json({ error: "Karantinadaki medya için güvenli tarama bağlantısı oluşturulamadı." }, 503);
+      }
+      scanMediaUrl = signed.data.signedUrl;
+    }
 
     const { data: adminUser } = await admin
       .from("tikora_admins")
@@ -104,6 +113,92 @@ Deno.serve(async (req: Request) => {
     const isUploader = rights.uploader_id === user.id;
     const isAdmin = !!adminUser;
     if (!isUploader && !isAdmin) return json({ error: "Bu içerik için tarama yetkin yok." }, 403);
+
+    if (action === "approve" || action === "remove") {
+      if (!isAdmin) return json({ error: "Yayın kararı yalnızca yetkili moderatör tarafından verilebilir." }, 403);
+      if (rights.status !== "under_review") return json({ error: "İçerik artık inceleme kuyruğunda değil." }, 409);
+      const note = typeof body?.review_note === "string" ? body.review_note.trim() : "";
+      if (note.length < 12) return json({ error: "En az 12 karakterlik gerekçeli inceleme notu gerekli." }, 400);
+      const rawUrl = String(post.media_url || "");
+      const quarantinePrefix = "quarantine://";
+      if (!rawUrl.startsWith(quarantinePrefix)) {
+        return json({ error: "İçerik özel karantina alanında değil. Güvenli yayınlama doğrulanamadı." }, 409);
+      }
+      const objectPath = rawUrl.slice(quarantinePrefix.length);
+      if (!objectPath || objectPath.startsWith("/") || objectPath.split("/")[0] !== rights.uploader_id || objectPath.split("/").some(part => part === "..")) {
+        return json({ error: "Karantina dosyasının sahibi/yolu doğrulanamadı." }, 400);
+      }
+
+      if (action === "remove") {
+        const removed = await admin.from("tikora_play_rights").update({
+          status: "removed",
+          review_reason: note,
+          reviewed_at: new Date().toISOString(),
+          reviewed_by: user.id
+        }).eq("id", rights.id).eq("status", "under_review");
+        if (removed.error) return json({ error: "İçerik reddedilemedi." }, 500);
+        await admin.storage.from("tikora-play-quarantine").remove([objectPath]);
+        return json({ ok: true, action: "remove", status: "removed" });
+      }
+
+      const basis = String(rights.rights_basis || "");
+      if (basis === "authorized" && (!rights.evidence_storage_path || !String(rights.rights_details || "").trim() || !String(rights.attribution || "").trim())) {
+        return json({ error: "Hak sahibinden yazılı izin belgesi, hak sahibi adı ve izin kapsamı doğrulanmadan yayınlanamaz." }, 409);
+      }
+      if (basis === "creative_commons" && (!rights.license_url || !rights.rights_details)) {
+        return json({ error: "Creative Commons lisans bağlantısı ve kapsamı doğrulanmadan yayınlanamaz." }, 409);
+      }
+      if (basis === "public_domain" && (!rights.license_url || !rights.rights_details)) {
+        return json({ error: "Kamu malı iddiası için eser/ülke bilgisi ve güvenilir kaynak doğrulanmadan yayınlanamaz." }, 409);
+      }
+      const providers = rights.moderation_providers && typeof rights.moderation_providers === "object" ? rights.moderation_providers as Record<string, any> : {};
+      const findings = Array.isArray(rights.moderation_findings) ? rights.moderation_findings : [];
+      if (findings.some((item: any) => ["hive_visual", "hive_audio", "hive_text"].includes(String(item.provider)))) {
+        return json({ error: "Güvenlik taramasında risk bulgusu var. İçerik yayınlanamaz; önce uzman incelemesi gerekir." }, 409);
+      }
+      if (providers.hive?.status !== "processed") {
+        return json({ error: "Hive güvenlik taraması tamamlanmadı. Sağlayıcı bağlantısı ve sonuç doğrulanmadan yayın yapılamaz." }, 409);
+      }
+      if (post.media_type === "video") {
+        if (providers.video_audio_fingerprint?.status !== "clear") {
+          return json({ error: "Video içindeki müzik/ses için parmak izi işçisi henüz bağlı değil. Bu video güvenli biçimde telif taramasından geçmediği için yayın onayı kapalı." }, 409);
+        }
+      } else if (post.media_type === "audio") {
+        const audioStatus = providers.acrcloud?.status;
+        if (!["no_match_in_configured_catalogue", "matched"].includes(String(audioStatus || ""))) {
+          return json({ error: "Ses dosyası ACRCloud referans kataloğunda taranmadı. Tarama tamamlanmadan yayın yapılamaz." }, 409);
+        }
+        if (audioStatus === "matched" && (basis !== "authorized" || !rights.evidence_storage_path)) {
+          return json({ error: "Telif eşleşmesi bulundu. Hak sahibinin yazılı izni doğrulanmadığı için yayın engellendi." }, 409);
+        }
+      }
+
+      const copied = await (admin.storage.from("tikora-play-quarantine") as any).copy(objectPath, objectPath, { destinationBucket: "tikora-play-media" });
+      if (copied.error) {
+        console.error("TIKORA PLAY quarantine promotion failed:", copied.error.message);
+        return json({ error: "Dosya güvenli yayın alanına taşınamadı; içerik karantinada kaldı." }, 502);
+      }
+      const publicUrl = admin.storage.from("tikora-play-media").getPublicUrl(objectPath).data.publicUrl;
+      const postUpdate = await admin.from("posts").update({ media_url: publicUrl }).eq("id", postId).eq("user_id", rights.uploader_id);
+      if (postUpdate.error) {
+        await admin.storage.from("tikora-play-media").remove([objectPath]);
+        return json({ error: "Yayın bağlantısı kaydedilemedi; içerik karantinada kaldı." }, 500);
+      }
+      const rightsUpdate = await admin.from("tikora_play_rights").update({
+        status: "active",
+        review_reason: note,
+        reviewed_at: new Date().toISOString(),
+        reviewed_by: user.id
+      }).eq("id", rights.id).eq("status", "under_review");
+      if (rightsUpdate.error) {
+        await admin.from("posts").update({ media_url: rawUrl }).eq("id", postId);
+        await admin.storage.from("tikora-play-media").remove([objectPath]);
+        return json({ error: "Yayın kararı kaydedilemedi; dosya karantinada tutuldu." }, 500);
+      }
+      await admin.storage.from("tikora-play-quarantine").remove([objectPath]);
+      return json({ ok: true, action: "approve", status: "active" });
+    }
+
     if (["removed", "rejected"].includes(String(rights.status))) {
       return json({ error: "Kaldırılmış içerik yeniden taranamaz." }, 409);
     }
@@ -133,7 +228,7 @@ Deno.serve(async (req: Request) => {
       if (action === "scan" && !hiveTaskId) {
         const requestBody: Record<string, unknown> = {
           post_id: postId,
-          url: post.media_url,
+          url: scanMediaUrl,
           metadata: JSON.stringify({ tikora_post_id: postId }),
         };
         requestBody.models = hiveApplicableModels;
@@ -185,7 +280,7 @@ Deno.serve(async (req: Request) => {
         const response = await fetch(base, {
           method: "POST",
           headers: { Authorization: `Bearer ${acrToken}`, Accept: "application/json", "Content-Type": "application/json" },
-          body: JSON.stringify({ data_type: "audio_url", url: post.media_url, name: "tikora-" + postId }),
+          body: JSON.stringify({ data_type: "audio_url", url: scanMediaUrl, name: "tikora-" + postId }),
         });
         const payload = await response.json().catch(() => ({}));
         if (!response.ok) {
