@@ -109,7 +109,7 @@ export function initTikoraPlay(client,options={}){
     client.from("live_streams").select("id,title,stream_url,status,started_at,user_id").eq("status","live").gte("started_at",cutoff).order("started_at",{ascending:false}).limit(20)
    ]);
    const videoResult=results[0],liveResult=results[1];
-   state.videos=videoResult.error?[]:(videoResult.data||[]).filter(p=>p.media_url&&options.isVideoVisible?.(p)!==false&&(!rightsOf(p)||rightsOf(p).status==="active"));
+   state.videos=videoResult.error?[]:(videoResult.data||[]).filter(p=>p.media_url&&!!rightsOf(p)&&rightsOf(p).status==="active"&&options.isVideoVisible?.(p)!==false);
    state.lives=liveResult.error?[]:(liveResult.data||[]);
    state.profiles=new Map();
    for(const post of state.videos){if(post.profiles)state.profiles.set(String(post.user_id),post.profiles);}
