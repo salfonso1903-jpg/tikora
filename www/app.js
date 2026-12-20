@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { registerPlugin, Capacitor } from "@capacitor/core";
 import { App } from "@capacitor/app";
 import { Share } from "@capacitor/share";
 import { Clipboard } from "@capacitor/clipboard";
@@ -16,6 +17,7 @@ if(!cfg.supabaseUrl || !cfg.supabaseAnonKey) {
   throw new Error("TIKORA Supabase config missing");
 }
 const client=createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);
+const TikoraIntegrity = registerPlugin("TikoraIntegrity");
 // Start the Supabase TLS connection before the first authenticated data request.
 try{
  const link=document.createElement("link");
@@ -353,6 +355,7 @@ async function afterAuth(){
  $("auth").hidden=true;$("auth").style.display="none";
  $("app").hidden=false;$("app").style.display="block";
  runWhenIdle(()=>refreshTikoraSubscriptionEntitlement().finally(()=>initializeTikoraAds().catch(error=>console.warn("AdMob başlatılamadı:",error))),350);
+ runWhenIdle(()=>refreshTikoraAppIntegrity(),1200);
  initTikoraBiometricSecurity({onPasswordFallback:async()=>{await client.auth.signOut();user=null;authView(false);}}).catch(error=>console.warn("Biyometrik güvenlik başlatılamadı:",error));
  const nav=$("nav");
  if(nav){nav.hidden=false;nav.removeAttribute("hidden");nav.style.setProperty("display","flex","important");}
@@ -1880,6 +1883,26 @@ async function restoreTikoraBlueTickPurchase(){
  }catch(error){if(status)status.textContent=error?.message||"Geri yükleme başarısız.";toast(error?.message||"Abonelik doğrulanamadı.");}finally{if(button)button.disabled=false;}
 }
 $("restoreBlueTickBtn")?.addEventListener("click",restoreTikoraBlueTickPurchase);
+async function refreshTikoraAppIntegrity(){
+ if(!user?.id||Capacitor.getPlatform()!=="android")return;
+ try{
+  const challenge=await client.functions.invoke("tikora-app-integrity",{body:{action:"challenge"}});
+  if(challenge.error||!challenge.data?.nonce)throw new Error(challenge.data?.error||challenge.error?.message||"Bütünlük doğrulama isteği alınamadı.");
+  const proof=await TikoraIntegrity.requestIntegrityToken({nonce:challenge.data.nonce});
+  if(!proof?.token)throw new Error("Google Play bütünlük belirteci alınamadı.");
+  const info=await App.getInfo().catch(()=>({version:""}));
+  const result=await client.functions.invoke("tikora-app-integrity",{
+   body:{action:"verify",nonce:challenge.data.nonce,integrity_token:proof.token,app_version:info?.version||""}
+  });
+  if(result.error||!result.data?.success)throw new Error(result.data?.error||result.error?.message||"Uygulama bütünlüğü doğrulanamadı.");
+  window.tikoraAppIntegrity= result.data;
+  if(!result.data.trusted)console.warn("TIKORA güvenlik uyarısı:",result.data.event,result.data.app_recognition,result.data.device_integrity);
+ }catch(error){
+  // Keep the social app usable while the server records/diagnoses Play Integrity setup failures.
+  console.warn("TIKORA cihaz bütünlüğü doğrulaması tamamlanamadı:",error?.message||error);
+ }
+}
+
 async function refreshTikoraSubscriptionEntitlement(){
  if(!user?.id)return;
  try{
