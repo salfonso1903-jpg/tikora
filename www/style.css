@@ -3349,3 +3349,39 @@ body.screen-play #app{padding-top:0!important}
 #postDialog #postForm .actions button{min-height:48px;border-radius:14px;flex:1}
 #postDialog #postForm small{color:#aaa}
 @media(max-width:520px){#postDialog:has(#playUploadIntro){width:calc(100vw - 24px);border-radius:24px}#postDialog #postForm{padding:22px 18px 18px}}
+
+/* TIKORA PLAY working catalogues */
+.playMusicPage,.playMoviesPage{padding:0 0 28px}
+.playMusicSearch{display:flex;align-items:center;gap:10px;min-height:48px;margin:8px 0 12px;padding:0 14px;border:1px solid #343047;border-radius:14px;background:#141421;color:#aaa}
+.playMusicSearch span{font-size:23px}
+.playMusicSearch input{width:100%;min-width:0;border:0!important;outline:0;background:transparent!important;color:#fff!important;font-size:15px!important;padding:10px 0!important}
+.playMusicDisclaimer,.playMovieDisclaimer{margin:8px 0 18px;padding:12px 14px;border:1px solid #44305b;border-radius:13px;background:#191426;color:#b9b0c8;font-size:12px;line-height:1.5}
+.playMusicList{display:flex;flex-direction:column;gap:9px}
+.playMusicRow{display:grid;grid-template-columns:52px minmax(0,1fr) 42px auto;align-items:center;gap:10px;padding:10px;border:1px solid #28263a;border-radius:15px;background:#111522;min-width:0}
+.playMusicCover{width:52px;height:52px;border-radius:10px;display:grid;place-items:center;overflow:hidden;background:#28203d;color:#e3b6ff;font-size:25px}
+.playMusicCover img{width:100%;height:100%;object-fit:cover}
+.playMusicMeta{display:flex;min-width:0;flex-direction:column;gap:3px}
+.playMusicMeta b,.playMusicMeta small,.playMusicMeta span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.playMusicMeta b{color:#f8f7ff;font-size:14px}
+.playMusicMeta small{color:#aaa6b7;font-size:11px}
+.playMusicMeta span{color:#bd88ff;font-size:11px}
+.playMusicPlay{width:40px;height:40px;border:0;border-radius:50%;background:#8148dc;color:white;font-size:17px;font-weight:800}
+.playMusicSource{font-size:11px;color:#d4b6ff;text-decoration:none;white-space:nowrap}
+.playMusicSource:active,.playMovieMeta a:active{text-decoration:underline}
+.playMovieGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.playMovieCard{overflow:hidden;border:1px solid #302c43;border-radius:16px;background:#121522;min-width:0}
+.playMoviePoster{position:relative;aspect-ratio:3/4;background:#211b30;overflow:hidden}
+.playMoviePoster img{width:100%;height:100%;object-fit:cover}
+.playMoviePoster span{position:absolute;left:7px;right:7px;bottom:7px;padding:5px 6px;border-radius:7px;background:#101018d9;color:#d8c0ff;font-size:9px;text-align:center;font-weight:800}
+.playMovieMeta{display:flex;flex-direction:column;gap:8px;padding:11px}
+.playMovieMeta b{font-size:13px;color:#fff;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.playMovieMeta small{font-size:11px;color:#aaa6b7}
+.playMovieMeta button{min-height:38px;border:0;border-radius:10px;background:#804be0;color:#fff;font-weight:800}
+.playMovieMeta a{font-size:11px;color:#d1b1ff;text-align:center;text-decoration:none}
+.playMovieDialog{width:min(94vw,760px);max-height:92dvh;overflow:auto;padding:18px;border:1px solid #39334b;border-radius:20px;background:#11131f;color:#fff}
+.playMovieDialog::backdrop{background:#000d;backdrop-filter:blur(6px)}
+.playMovieDialog h2{font-size:18px;line-height:1.35;margin:6px 42px 14px 0}
+.playMovieDialog video{display:block;width:100%;max-height:68dvh;background:#000;border-radius:12px}
+.playMovieDialog>a{display:inline-block;margin-top:12px;color:#d5baff;font-size:13px}
+.playMovieDialog .playDialogClose{float:right;width:36px;height:36px;border:0;border-radius:50%;background:#272333;color:#fff;font-size:24px}
+@media(max-width:390px){.playMusicRow{grid-template-columns:44px minmax(0,1fr) 36px auto;gap:7px;padding:8px}.playMusicCover{width:44px;height:44px}.playMusicMeta b{font-size:12px}.playMusicSource{font-size:10px}}
