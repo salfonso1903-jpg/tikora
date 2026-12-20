@@ -3426,3 +3426,18 @@ body.screen-play #playBottomNav{display:grid!important}
   padding:max(env(safe-area-inset-top, 0px), 28px) 2px 5px!important;
   scroll-margin-top:0!important;
 }
+
+
+/* Reserve the native AdMob banner area so it never covers either tab bar. */
+body.tikora-ad-banner-visible #nav.instagramNav{
+  bottom:var(--tikora-ad-banner-height,50px)!important;
+}
+body.tikora-ad-banner-visible #playBottomNav{
+  bottom:var(--tikora-ad-banner-height,50px)!important;
+}
+body.tikora-ad-banner-visible .tikoraPlayScreen{
+  padding-bottom:calc(76px + env(safe-area-inset-bottom) + var(--tikora-ad-banner-height,50px))!important;
+}
+body.tikora-ad-banner-visible .screen#reels{
+  height:calc(100dvh - 145px - var(--tikora-ad-banner-height,50px))!important;
+}
