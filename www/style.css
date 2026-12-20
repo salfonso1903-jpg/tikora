@@ -3363,7 +3363,40 @@ body.screen-play #app{padding-top:0!important}
 .playRightsHint{margin:0;color:#c4b5d6;font-size:12px;line-height:1.45}
 @media(max-width:420px){.playUploadPicker{grid-template-columns:1fr}}
 
-/* TIKORA PLAY hero swipe affordance */
-.playHero{touch-action:pan-y;user-select:none;-webkit-user-select:none}
-.playHeroDots i.active{width:18px;border-radius:8px;background:#e879f9;box-shadow:0 0 9px #d946efaa}
-.playHeroDots i{transition:width .18s ease,background .18s ease}
+
+/* TIKORA PLAY: real swipe carousel with independent slide history */
+.playHero{
+ display:block!important;
+ min-height:0!important;
+ padding:0!important;
+ overflow:hidden!important;
+ touch-action:pan-y;
+}
+.playHeroViewport{width:100%;overflow:hidden;border-radius:inherit;touch-action:pan-y}
+.playHeroTrack{display:flex;width:100%;transition:transform .38s cubic-bezier(.22,.72,.22,1);will-change:transform}
+.playHeroSlide{
+ position:relative;flex:0 0 100%;width:100%;min-height:224px;box-sizing:border-box;
+ display:flex;align-items:center;overflow:hidden;padding:22px 18px;
+ background:radial-gradient(circle at 82% 30%,#52206d 0,transparent 35%),linear-gradient(115deg,#11172e 0%,#17102e 48%,#080b1c 100%);
+}
+.playHeroSlide:nth-child(2){background:radial-gradient(circle at 82% 30%,#3f256d 0,transparent 35%),linear-gradient(115deg,#10192e 0%,#211038 48%,#080b1c 100%)}
+.playHeroSlide:nth-child(3){background:radial-gradient(circle at 82% 30%,#53245d 0,transparent 35%),linear-gradient(115deg,#12142c 0%,#24102e 48%,#080b1c 100%)}
+.playHeroSlide .playHeroGlow{top:20px;right:-20px}
+.playHeroSlide .playHeroCopy{max-width:72%;min-width:0}
+.playHeroSlide .playHeroOrb{top:50%;transform:translateY(-50%)}
+.playHeroSlide .playHeroCopy button{white-space:nowrap;max-width:100%;font-size:14px!important}
+.playHeroDots{bottom:10px;z-index:4;pointer-events:auto}
+.playHeroDots button{
+ width:8px;height:8px;min-width:8px;min-height:8px;padding:0!important;
+ border:0!important;border-radius:50%!important;background:#ffffff66!important;
+ box-shadow:none!important;transition:all .18s ease;
+}
+.playHeroDots button.active{width:20px;min-width:20px;border-radius:9px!important;background:#e879f9!important}
+.playHeroDots button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+@media(max-width:390px){
+ .playHeroSlide{min-height:208px;padding:18px 14px}
+ .playHeroSlide .playHeroOrb{right:12px;width:70px;height:70px;font-size:27px}
+ .playHeroSlide .playHeroCopy{max-width:75%}
+ .playHeroSlide .playHeroCopy button{font-size:12px!important;padding:8px 11px!important}
+}
+@media(prefers-reduced-motion:reduce){.playHeroTrack,.playHeroDots button{transition:none!important}}
