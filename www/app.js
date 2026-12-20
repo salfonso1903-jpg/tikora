@@ -42,7 +42,7 @@ document.querySelectorAll('#nav [data-screen]').forEach(button=>{
   document.body.classList.toggle('screen-home',name==='home');
   document.body.classList.toggle('screen-profile',name==='profile');
   document.querySelectorAll('#nav button').forEach(item=>item.classList.toggle('active',item===button));
-  window.tikoraCurrentScreen=name;
+  // Let showScreen capture the previous screen before it updates route history.
   try{showScreen(name)}catch(error){console.error('Ekran geçişi hatası:',error)}
  },{capture:true});
 });
