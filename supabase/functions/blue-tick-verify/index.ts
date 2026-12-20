@@ -81,10 +81,35 @@ Deno.serve(async (req) => {
   try {
     const account = JSON.parse(serviceAccountRaw);
     const accessToken = await googleAccessToken(account);
-    const purchaseUrl = `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${encodeURIComponent(packageName)}/purchases/products/${encodeURIComponent(productId)}/tokens/${encodeURIComponent(purchaseToken)}`;
-    const googleResponse = await fetch(purchaseUrl, { headers: { Authorization: `Bearer ${accessToken}` } });
-    const purchase = await googleResponse.json();
-    if (!googleResponse.ok || purchase.purchaseState !== 0 || purchase.productId !== expectedProductId) {
+    // Prefer Google's current ProductPurchaseV2 API for modern one-time products.
+    const purchaseV2Url = `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${encodeURIComponent(packageName)}/purchases/productsv2/tokens/${encodeURIComponent(purchaseToken)}`;
+    let googleResponse = await fetch(purchaseV2Url, { headers: { Authorization: `Bearer ${accessToken}` } });
+    let purchase = await googleResponse.json();
+    let purchaseIsValid = false;
+    let orderId: string | null = purchase.orderId || null;
+    let purchasedAt: string | null = purchase.purchaseCompletionTime
+      ? new Date(purchase.purchaseCompletionTime).toISOString()
+      : null;
+    let acknowledged = purchase.acknowledgementState === "ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED";
+
+    if (googleResponse.ok) {
+      const hasExpectedProduct = Array.isArray(purchase.productLineItem) &&
+        purchase.productLineItem.some((item: { productId?: string }) => item.productId === expectedProductId);
+      purchaseIsValid = purchase.purchaseStateContext?.purchaseState === "PURCHASED" && hasExpectedProduct;
+    } else if (googleResponse.status === 404) {
+      // Older legacy-managed products can still be checked with purchases.products.get.
+      const legacyUrl = `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${encodeURIComponent(packageName)}/purchases/products/${encodeURIComponent(productId)}/tokens/${encodeURIComponent(purchaseToken)}`;
+      googleResponse = await fetch(legacyUrl, { headers: { Authorization: `Bearer ${accessToken}` } });
+      purchase = await googleResponse.json();
+      purchaseIsValid = googleResponse.ok && purchase.purchaseState === 0 && purchase.productId === expectedProductId;
+      orderId = purchase.orderId || null;
+      purchasedAt = purchase.purchaseTimeMillis
+        ? new Date(Number(purchase.purchaseTimeMillis)).toISOString()
+        : null;
+      acknowledged = purchase.acknowledgementState === 1;
+    }
+
+    if (!googleResponse.ok || !purchaseIsValid) {
       return json({ error: "google_purchase_not_verified" }, 402);
     }
 
@@ -107,9 +132,9 @@ Deno.serve(async (req) => {
         user_id: userData.user.id,
         product_id: expectedProductId,
         purchase_token_sha256: tokenHash,
-        order_id: purchase.orderId || null,
+        order_id: orderId,
         purchase_state: "active",
-        purchased_at: purchase.purchaseTimeMillis ? new Date(Number(purchase.purchaseTimeMillis)).toISOString() : null,
+        purchased_at: purchasedAt,
         verified_at: new Date().toISOString(),
       });
       if (insertError) {
@@ -132,7 +157,7 @@ Deno.serve(async (req) => {
     if (profileError) throw new Error("Doğrulanan satın alma mavi tik hesabına işlenemedi.");
 
     // Acknowledge non-consumable purchases server-side after granting the entitlement.
-    let acknowledged = purchase.acknowledgementState === 1;
+    // acknowledgement state was normalized from ProductPurchaseV2 or the legacy API.
     if (!acknowledged) {
       const ackUrl = `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${encodeURIComponent(packageName)}/purchases/products/${encodeURIComponent(productId)}/tokens/${encodeURIComponent(purchaseToken)}:acknowledge`;
       const ackResponse = await fetch(ackUrl, {
