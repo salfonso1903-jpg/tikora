@@ -706,7 +706,8 @@ function openTikoraVideoUpload(){
   dialog.dataset.mode="play";if(intro)intro.hidden=true;if(picker)picker.hidden=true;
   if(heading)heading.textContent="TIKORA PLAY · "+button.querySelector("b")?.textContent;
   if(caption)caption.hidden=false;media.hidden=false;if(actions)actions.hidden=false;if(rights)rights.hidden=false;
-  media.accept=kind==="music"?"audio/*":"video/*";
+  media.accept=["music","podcast"].includes(kind)?"audio/*":"video/*";
+  if($("playRightsEvidence"))$("playRightsEvidence").value="";
   media.click();
  };
  picker?.querySelectorAll("[data-play-kind]").forEach(button=>button.onclick=()=>choose(button));
@@ -715,6 +716,7 @@ function openTikoraVideoUpload(){
   delete dialog.dataset.mode;media.accept="image/*,video/*";media.removeAttribute("capture");
   if(heading)heading.textContent="Yeni gönderi";if(intro)intro.hidden=true;if(picker)picker.hidden=true;if(rights)rights.hidden=true;
   if(caption){caption.placeholder="Aklından neler geçiyor?";caption.hidden=false}
+  if($("playRightsEvidence"))$("playRightsEvidence").value="";
   media.hidden=false;if(actions)actions.hidden=false;
  },{once:true});
  dialog.showModal();
