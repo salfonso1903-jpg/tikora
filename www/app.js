@@ -246,6 +246,7 @@ function initTikoraBackNavigation(){
    const openDialogs=Array.from(document.querySelectorAll("dialog[open]"));
    if(openDialogs.length){openDialogs[openDialogs.length-1].close();return;}
    const current=window.tikoraCurrentScreen||"home";
+   if(current==="tikoraPlay"&&history.state?.tikoraPlayTab){history.back();return;}
    if(current!=="home"&&history.state&&!history.state.tikoraRoot){history.back();return;}
    if(current!=="home"){showScreen("home",{fromPop:true});history.replaceState({tikoraScreen:"home",tikoraRoot:true},"",location.pathname+location.search);}
    // At the home screen, consume the back action instead of closing the app.
@@ -274,6 +275,10 @@ function initTikoraBackNavigation(){
    top.__tikoraClosingFromPop=true;
    top.close();
    top.__tikoraClosingFromPop=false;
+   return;
+  }
+  if(event.state?.tikoraPlayTab&&document.getElementById("tikoraPlay")){
+   window.tikoraPlayController?.setTab(event.state.tikoraPlayTab);
    return;
   }
   const target=event.state&&event.state.tikoraScreen?event.state.tikoraScreen:"home";
