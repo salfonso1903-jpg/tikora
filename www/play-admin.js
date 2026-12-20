@@ -12,6 +12,7 @@ export function initTikoraPlayAdmin(client, options = {}) {
   const root = document.getElementById("tikoraPlayAdminPanel");
   const getUser = () => options.getUser?.() || null;
   let busy = false;
+  let providerHealth = null;
 
   async function checkAccess() {
     const user = getUser();
@@ -83,6 +84,8 @@ export function initTikoraPlayAdmin(client, options = {}) {
         root.innerHTML = '<div class="playAdminEmpty"><b>Bu alana erişim iznin yok.</b><p>Yalnızca yetkili TIKORA yöneticileri inceleme yapabilir.</p><button type="button" id="playAdminBack">Profile dön</button></div>';
         return;
       }
+      const providerCheck = await client.functions.invoke("tikora-play-scan", { body: { action: "status" } });
+      providerHealth = providerCheck.error ? { error: providerCheck.error.message } : providerCheck.data?.providers || null;
       const [rightsResult, reportsResult] = await Promise.all([
         client.from("tikora_play_rights").select("*").eq("status", "under_review").order("created_at", { ascending: true }).limit(100),
         client.from("reports").select("*").order("created_at", { ascending: false }).limit(100)
@@ -110,7 +113,11 @@ export function initTikoraPlayAdmin(client, options = {}) {
       root.innerHTML =
         '<div class="playAdminHeader"><div><span class="playAdminEyebrow">TIKORA PLAY · GÜVEN & HAKLAR</span><h2>İnceleme merkezi</h2><p>Şüpheli yüklemeleri ve kullanıcı bildirimlerini buradan değerlendir.</p></div><div class="playAdminToolbar"><button type="button" id="playAdminRefresh">Yenile</button><button type="button" id="playAdminScanRefresh">Dış tarama sonuçlarını kontrol et</button><button type="button" class="secondary" id="playAdminBack">Geri</button></div></div>' +
         '<div class="playAdminStats"><div><b>' + rights.length + '</b><span>İnceleme bekleyen içerik</span></div><div><b>' + reports.length + '</b><span>Açık bildirim</span></div></div>' +
-        '<div class="playAdminNotice"><b>Dış tarama hizmetleri:</b> Hive, anahtarı ve ilgili modeller hesabınızda etkinse videoların görüntü karelerini, sesini ve konuşmasını; ses dosyalarının da ses/konuşma içeriğini tarayabilir. Hive ses moderasyonunun belgelenmiş dil kapsamı Türkçeyi içermiyor; Türkçe konuşma için tek başına yeterli değildir. ACRCloud, API anahtarı, File Scanning konteyneri ve müzik referans kataloğu tanımlandığında ses dosyalarını parmak iziyle eşleştirir. Video sesinin ACRCloud için ayrı ses dosyasına dönüştürülmesi gerekir; bu dönüşüm işçisi bu sürümde bağlı değildir. Film/dizi görüntülerine ait küresel bir hak kataloğu da bağlı değil. Temiz sonuç telif hakkı kanıtı değildir ve tüm içerikler yönetici hak incelemesi bitene kadar bekler. Servis anahtarları/modeller yoksa durum burada açıkça görünür.</div>' +
+        '<div class="playAdminNotice"><b>Gerçek tarama sağlayıcılarının bağlantı durumu:</b> ' +
+        (providerHealth?.error ? 'Durum sorgulanamadı: ' + esc(providerHealth.error) :
+          providerHealth ? 'Hive: ' + (providerHealth.hive?.configured ? 'API anahtarı tanımlı' : 'API anahtarı eksik') + ' · Modeller: ' + esc((providerHealth.hive?.models || []).join(', ')) + ' · ACRCloud: ' + (providerHealth.acrcloud?.configured ? 'API anahtarı ve konteyner tanımlı' : 'API anahtarı veya konteyner eksik') + ' · Video ses parmak izi: ' + (providerHealth.video_audio_fingerprint?.configured ? 'etkin' : 'etkin değil') :
+          'Sağlayıcı durumu henüz alınamadı.') +
+        '<p>Hive görsel kare, ses ve konuşma moderasyonu yapabilir; belgelenmiş konuşma dilleri arasında Türkçe yoktur. ACRCloud ses dosyalarını lisanslı referans kataloğuyla eşleştirir. Video içindeki müziğin ACRCloud ile eşleştirilmesi için ayrıca ses çıkarma işçisi gerekir. Film/dizi görüntülerine ait küresel hak kataloğu bağlı değildir. Temiz tarama sonucu telif hakkı kanıtı değildir; tüm içerikler yönetici hak incelemesi bitene kadar bekler.</p></div>' +
         '<h3>Şüpheli / lisans doğrulaması bekleyen yüklemeler</h3>' +
         (rights.length ? rights.map(r => rightsCard(r, posts.get(String(r.post_id)), profiles.get(String(r.uploader_id)))).join("") : '<div class="playAdminEmpty">Bekleyen içerik yok.</div>') +
         '<h3>Kullanıcı şikâyetleri ve telif bildirimleri</h3>' +
