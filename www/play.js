@@ -2,7 +2,7 @@ const esc=value=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt
 export function initTikoraPlay(client,options={}){
  const $=id=>document.getElementById(id),root=$("tikoraPlay");
  if(!root)return {load:async()=>{}};
- const state={tab:"home",videos:[],lives:[],profiles:new Map(),loadedAt:0,loading:null,search:""};
+ const state={tab:"home",heroIndex:0,heroTouchX:null,videos:[],lives:[],profiles:new Map(),loadedAt:0,loading:null,search:""};
  const getUser=()=>options.getUser?.()||null;
  const empty=text=>"<div class='playEmpty'><span>▶</span><b>"+esc(text)+"</b></div>";
  const userProfile=id=>state.profiles.get(String(id))||{};
@@ -31,8 +31,13 @@ export function initTikoraPlay(client,options={}){
   return "<div class='playCategoryGrid'>"+rows.map(x=>"<button type='button' class='playCategory "+x[3]+"' data-play-tab='"+x[0]+"'><span>"+x[1]+"</span><b>"+x[2]+"</b></button>").join("")+"</div>";
  }
  function hero(){
-  const p=state.videos[0],title=p?"Sıradaki video seni bekliyor":"Kendi dünyanı keşfet";
-  return "<section class='playHero'><div class='playHeroGlow'></div><div class='playHeroCopy'><span class='playEyebrow'>TIKORA <b>▶ PLAY</b></span><small>İZLE · KEŞFET · PAYLAŞ</small><h1>"+title+"</h1><p>"+(p?esc(p.caption||"TIKORA topluluğundan yeni video"):"Videolar, canlı yayınlar ve içerik üreticileri tek yerde.")+"</p><button type='button' data-play-hero-action='"+(p?"video":"videos")+"'>"+(p?"▶ Şimdi izle":"Videoları keşfet")+"</button></div><div class='playHeroOrb'><span>▶</span></div><div class='playHeroDots'><i></i><i></i><i></i></div></section>";
+  const slides=[
+   {eyebrow:"İZLE · KEŞFET · PAYLAŞ",title:"Kendi dünyanı keşfet",description:"Videolar, canlı yayınlar ve içerik üreticileri tek yerde.",action:"videos",button:"Videoları keşfet"},
+   {eyebrow:"CANLI · ETKİLEŞİM · TOPLULUK",title:"Canlı yayınlara katıl",description:"İçerik üreticilerini izle, topluluğunla aynı anda buluş.",action:"live",button:"Canlı yayınları gör"},
+   {eyebrow:"MÜZİK · FİLM · DİZİ",title:"Yeni içerikler keşfet",description:"Hakları doğrulanmış müzik, film ve dizi içeriklerini keşfet.",action:"movies",button:"İçerikleri keşfet"}
+  ];
+  const slide=slides[state.heroIndex%slides.length];
+  return "<section class='playHero' aria-label='Kaydırılabilir tanıtım alanı' data-play-hero><div class='playHeroGlow'></div><div class='playHeroCopy'><span class='playEyebrow'>TIKORA <b>▶ PLAY</b></span><small>"+slide.eyebrow+"</small><h1>"+slide.title+"</h1><p>"+slide.description+"</p><button type='button' data-play-hero-action='"+slide.action+"'>"+slide.button+"</button></div><div class='playHeroOrb'><span>▶</span></div><div class='playHeroDots'>"+slides.map((_,i)=>"<i class='"+(i===state.heroIndex?"active":"")+"' aria-label='Tanıtım "+(i+1)+"'></i>").join("")+"</div></section>";
  }
  function filterVideos(){
   const q=state.search.trim().toLocaleLowerCase("tr");
@@ -151,7 +156,7 @@ export function initTikoraPlay(client,options={}){
  }
  root.addEventListener("click",event=>{
   const tab=event.target.closest("[data-play-tab]");
-  if(tab){state.tab=tab.dataset.playTab;render();return}
+  if(tab){const nextTab=tab.dataset.playTab;if(nextTab!==state.tab){history.pushState({tikoraScreen:"tikoraPlay",tikoraPlayTab:nextTab},"",location.pathname+location.search+"#play-"+nextTab);state.tab=nextTab;render();}return}
   const video=event.target.closest("[data-play-video]");
   if(video){openVideo(video.dataset.playVideo);return}
   const live=event.target.closest("[data-play-live]");
@@ -161,7 +166,7 @@ export function initTikoraPlay(client,options={}){
   if(event.target.closest("[data-play-upload]")){options.onUpload?.();return}
   if(event.target.closest("[data-play-open-live]")){options.onOpenLive?.();return}
   const hero=event.target.closest("[data-play-hero-action]");
-  if(hero){const action=hero.dataset.playHeroAction;state.tab=action==="video"?"videos":action;render();if(action==="video"&&state.videos[0])openVideo(state.videos[0].id);}
+  if(hero){const action=hero.dataset.playHeroAction;if(action!==state.tab){history.pushState({tikoraScreen:"tikoraPlay",tikoraPlayTab:action},"",location.pathname+location.search+"#play-"+action);}state.tab=action;render();}
  });
  root.addEventListener("input",event=>{
   if(event.target.id==="playSearchInput"){
@@ -176,6 +181,8 @@ export function initTikoraPlay(client,options={}){
    }
   }
  });
+ root.addEventListener("touchstart",event=>{const hero=event.target.closest("[data-play-hero]");if(hero&&event.touches?.length===1)state.heroTouchX=event.touches[0].clientX;},{passive:true});
+ root.addEventListener("touchend",event=>{if(state.heroTouchX===null)return;const delta=event.changedTouches?.[0]?.clientX-state.heroTouchX;state.heroTouchX=null;if(Math.abs(delta||0)>45){state.heroIndex=(state.heroIndex+(delta<0?1:2))%3;render();}},{passive:true});
  $("tikoraPlayBack")?.addEventListener("click",()=>options.onBack?.());
  $("playRefresh")?.addEventListener("click",()=>load(true));
  return {load,refresh:()=>load(true),setTab(tab){state.tab=tab;render()},getState:()=>({...state})};
