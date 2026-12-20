@@ -3110,23 +3110,23 @@ dialog.commentsDialog button,dialog.likersDialog button{
 }
 
 
-/* Bottom navigation: every selected tab uses the same purple active state. */
+/* Bottom navigation: match the vivid magenta-purple accent in the supplied TIKORA reference. */
 #nav.instagramNav button{
  position:relative!important;
  transition:color .16s ease,filter .16s ease,transform .16s ease!important;
  -webkit-tap-highlight-color:transparent;
 }
 #nav.instagramNav button.active{
- color:#a855f7!important;
- filter:drop-shadow(0 0 6px rgba(168,85,247,.58))!important;
+ color:#d946ef!important;
+ filter:drop-shadow(0 0 6px rgba(217,70,239,.62))!important;
 }
 #nav.instagramNav button.active::after{
  content:"";
  position:absolute;
  left:24%;right:24%;bottom:-3px;
  height:3px;border-radius:3px;
- background:#a855f7;
- box-shadow:0 0 9px rgba(168,85,247,.78);
+ background:#d946ef;
+ box-shadow:0 0 9px rgba(217,70,239,.82);
 }
 #nav.instagramNav button.active svg{stroke-width:2.8!important}
 #nav.instagramNav button:active{transform:scale(.94)!important}
