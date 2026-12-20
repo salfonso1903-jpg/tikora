@@ -13,7 +13,7 @@ const checks=[
  ["PLAY search updates only result grid",play.includes('root.querySelector(".playVideoGrid")')&&!/if\(event\.target\.id==="playSearchInput"\)\{[\s\S]{0,250}?render\(\)/.test(play)],
  ["live back button is wired",app.includes('getElementById("liveBackBtn")?.addEventListener("click"')],
  ["live back remembers entry screen",app.includes("window.tikoraLiveReturnScreen=window.tikoraCurrentScreen||\"profile\"")],
- ["profile action buttons are wired",["savedBtn","friendRequestsBtn","settingsBtn","blockedBtn"].every(id=>app.includes('$("#'+id+'")'))],
+ ["profile action buttons are wired",["savedBtn","friendRequestsBtn","settingsBtn","blockedBtn"].every(id=>app.includes('$("'+id+'")'))],
  ["home feed has cache and request deduplication",app.includes('loadState.feedPromise')&&app.includes('loadState.feedLoadedAt')],
  ["home feed has timeout/retry path",app.includes('Akış sunucudan zamanında yanıt vermedi')&&app.includes('id="retryFeed"')],
  ["story list has request deduplication",app.includes('loadState.storiesPromise')],
