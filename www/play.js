@@ -109,9 +109,10 @@ export function initTikoraPlay(client,options={}){
   const title=document.createElement("h2");title.textContent=post.caption||"TIKORA videosu";
   const channel=document.createElement("p");channel.className="playDialogChannel";channel.textContent="@"+(p.username||"kullanici");
   const actions=document.createElement("div");actions.className="playDialogActions";
+  const likeButton=document.createElement("button");likeButton.type="button";likeButton.textContent="♡ Beğen";likeButton.dataset.like=String(post.id);likeButton.setAttribute("aria-pressed","false");likeButton.onclick=()=>options.onLike?.(post.id);
   const profileButton=document.createElement("button");profileButton.type="button";profileButton.textContent="Kanalı aç";profileButton.onclick=()=>{dialog.close();options.onOpenProfile?.(post.user_id)};
   const commentButton=document.createElement("button");commentButton.type="button";commentButton.textContent="Yorumlar";commentButton.onclick=()=>options.onComments?.(post.id);
-  actions.append(profileButton,commentButton);dialog.append(close,video,title,channel,actions);document.body.append(dialog);
+  actions.append(likeButton,profileButton,commentButton);dialog.append(close,video,title,channel,actions);document.body.append(dialog);
   close.onclick=()=>dialog.close();dialog.addEventListener("click",event=>{if(event.target===dialog)dialog.close()});
   dialog.addEventListener("close",()=>{video.pause();video.removeAttribute("src");dialog.remove()});
   dialog.showModal();video.play().catch(()=>{});
