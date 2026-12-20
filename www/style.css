@@ -3322,3 +3322,7 @@ dialog.commentsDialog button,dialog.likersDialog button{
  .playCategory b{font-size:9px!important}
  .playVideoGrid,.playLiveGrid{gap:7px}
 }
+
+/* The Play hub replaces the global account header with its own branded top bar. */
+body.screen-play>header{display:none!important}
+body.screen-play #app{padding-top:0!important}
