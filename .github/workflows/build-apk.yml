@@ -438,8 +438,10 @@ jobs:
           TMP="$(mktemp -d)"
           trap 'rm -rf "$TMP"' EXIT
           AUTH=(-H "Authorization: Bearer $TOKEN")
-          curl -fsS "${AUTH[@]}" -H "Content-Type: application/json" -d '{"price":{"currencyCode":"TRY","units":"99","nanos":990000000}}' "$BASE/pricing:convertRegionPrices" > "$TMP/monthly-prices.json"
-          curl -fsS "${AUTH[@]}" -H "Content-Type: application/json" -d '{"price":{"currencyCode":"TRY","units":"999","nanos":990000000}}' "$BASE/pricing:convertRegionPrices" > "$TMP/yearly-prices.json"
+          MONTHLY_HTTP="$(curl -sS "${AUTH[@]}" -H "Content-Type: application/json" -d '{"price":{"currencyCode":"TRY","units":"99","nanos":990000000}}' -o "$TMP/monthly-prices.json" -w '%{http_code}' "$BASE/pricing:convertRegionPrices")"
+          if [ "$MONTHLY_HTTP" != "200" ]; then echo "Google Play regional price conversion (monthly) failed: HTTP $MONTHLY_HTTP"; cat "$TMP/monthly-prices.json"; exit 1; fi
+          YEARLY_HTTP="$(curl -sS "${AUTH[@]}" -H "Content-Type: application/json" -d '{"price":{"currencyCode":"TRY","units":"999","nanos":990000000}}' -o "$TMP/yearly-prices.json" -w '%{http_code}' "$BASE/pricing:convertRegionPrices")"
+          if [ "$YEARLY_HTTP" != "200" ]; then echo "Google Play regional price conversion (yearly) failed: HTTP $YEARLY_HTTP"; cat "$TMP/yearly-prices.json"; exit 1; fi
           python3 - "$TMP" <<'PY'
           import json, pathlib, sys
           root=pathlib.Path(sys.argv[1])
@@ -478,7 +480,12 @@ jobs:
           HTTP="$(curl -sS "${AUTH[@]}" -o "$TMP/existing.json" -w '%{http_code}' "$PRODUCT_URL")"
           if [ "$HTTP" = "404" ]; then
             VER="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["regionVersion"]["version"])' "$TMP/monthly-prices.json")"
-            curl -fsS -X POST "${AUTH[@]}" -H "Content-Type: application/json" --data-binary "@$TMP/create.json" "$BASE/subscriptions?productId=tikora_blue_tick&regionsVersion.version=${VER//\//%2F}" > "$TMP/created.json"
+            CREATE_HTTP="$(curl -sS -X POST "${AUTH[@]}" -H "Content-Type: application/json" --data-binary "@$TMP/create.json" -o "$TMP/created.json" -w '%{http_code}' "$BASE/subscriptions?productId=tikora_blue_tick&regionsVersion.version=${VER//\//%2F}")"
+            if [ "$CREATE_HTTP" != "200" ] && [ "$CREATE_HTTP" != "201" ]; then
+              echo "Google Play subscription creation failed: HTTP $CREATE_HTTP"
+              cat "$TMP/created.json"
+              exit 1
+            fi
             echo "Created subscription product tikora_blue_tick."
           elif [ "$HTTP" = "200" ]; then
             python3 - "$TMP" <<'PY'
