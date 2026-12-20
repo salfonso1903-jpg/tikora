@@ -327,6 +327,63 @@ jobs:
           workload_identity_provider: projects/1091239350473/locations/global/workloadIdentityPools/tikora-github-pool/providers/github
           service_account: tikora-play-publisher@tikora-play-publisher.iam.gserviceaccount.com
 
+
+      - name: Check and activate the TIKORA lifetime blue tick purchase option
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ steps.google_auth.outputs.credentials_file_path }}
+        run: |
+          set -euo pipefail
+          TOKEN="$(gcloud auth print-access-token)"
+          BASE="https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.alfonso.tikora"
+          BODY="$(mktemp)"
+          CODE="$(curl -sS -o "$BODY" -w '%{http_code}' -H "Authorization: Bearer $TOKEN" "$BASE/oneTimeProducts/tikora_blue_tick_lifetime")"
+
+          if [ "$CODE" = "200" ]; then
+            echo "Found the TIKORA lifetime blue tick product in Google Play."
+            DRAFT_IDS="$(python3 - "$BODY" <<'PY'
+          import json,sys
+          data=json.load(open(sys.argv[1]))
+          print("\n".join(p["purchaseOptionId"] for p in data.get("purchaseOptions",[]) if p.get("state")=="DRAFT"))
+          PY
+          )"
+            if [ -n "$DRAFT_IDS" ]; then
+              echo "Activating configured draft purchase option(s)."
+              REQUESTS="$(python3 - "$DRAFT_IDS" <<'PY'
+          import json,sys
+          package="com.alfonso.tikora"
+          product="tikora_blue_tick_lifetime"
+          ids=[x for x in sys.argv[1].splitlines() if x]
+          print(json.dumps({"requests":[{"activatePurchaseOptionRequest":{"packageName":package,"productId":product,"purchaseOptionId":x}} for x in ids]}))
+          PY
+          )"
+              curl -fsS -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+                -d "$REQUESTS" "$BASE/oneTimeProducts/tikora_blue_tick_lifetime/purchaseOptions:batchUpdateStates" > /tmp/tikora-blue-tick-activated.json
+              echo "Google Play accepted the blue tick purchase-option activation request."
+            else
+              echo "No draft purchase options were found; checking active state."
+            fi
+            python3 - "$BODY" <<'PY'
+          import json,sys
+          data=json.load(open(sys.argv[1]))
+          options=data.get("purchaseOptions",[])
+          active=[x.get("purchaseOptionId") for x in options if x.get("state")=="ACTIVE"]
+          print("Active blue tick purchase options:", len(active))
+          if not active:
+              raise SystemExit("No ACTIVE blue tick purchase option exists in Google Play.")
+          PY
+          else
+            LEGACY_CODE="$(curl -sS -o /tmp/tikora-blue-tick-legacy.json -w '%{http_code}' -H "Authorization: Bearer $TOKEN" "$BASE/inappproducts/tikora_blue_tick_lifetime")"
+            if [ "$LEGACY_CODE" = "200" ]; then
+              echo "Found the legacy in-app blue tick product in Google Play; see its Console status before testing purchases."
+            else
+              echo "::warning::TIKORA blue tick product was not found in Google Play (new API HTTP $CODE; legacy API HTTP $LEGACY_CODE). Create/activate product ID tikora_blue_tick_lifetime in Play Console."
+              cat "$BODY"
+              exit 1
+            fi
+          fi
+
       - name: Upload AAB to Google Play closed testing
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.build_aab.outcome == 'success'
         continue-on-error: true
