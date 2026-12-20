@@ -9,9 +9,6 @@ create table if not exists public.tikora_admins (
 );
 alter table public.tikora_admins enable row level security;
 grant select on public.tikora_admins to authenticated;
-drop policy if exists tikora_admins_read_admins on public.tikora_admins;
-create policy tikora_admins_read_admins on public.tikora_admins
-  for select to authenticated using (private.tikora_is_admin());
 
 create or replace function private.tikora_is_admin()
 returns boolean
@@ -28,6 +25,10 @@ $$;
 revoke all on function private.tikora_is_admin() from public, anon, authenticated;
 grant usage on schema private to authenticated;
 grant execute on function private.tikora_is_admin() to authenticated;
+
+drop policy if exists tikora_admins_read_admins on public.tikora_admins;
+create policy tikora_admins_read_admins on public.tikora_admins
+  for select to authenticated using (private.tikora_is_admin());
 
 create or replace function public.tikora_is_admin()
 returns boolean
