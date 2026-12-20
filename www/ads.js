@@ -12,23 +12,28 @@ let initialization = null;
 let bannerVisible = false;
 let interstitialReady = false;
 let completedReels = 0;
-let lastScreen = "";
 
 export async function initializeTikoraAds() {
   if (!Capacitor.isNativePlatform()) return false;
   if (initialized) return true;
   if (initialization) return initialization;
+
   initialization = (async () => {
     try {
       let consent = await AdMob.requestConsentInfo();
       if (consent.isConsentFormAvailable && consent.status === AdmobConsentStatus.REQUIRED) {
         consent = await AdMob.showConsentForm();
       }
-      if (!consent.canRequestAds) return false;
+      if (!consent.canRequestAds) {
+        console.info("TIKORA reklamları kullanıcı izni tamamlanana kadar beklemede.");
+        return false;
+      }
+
       await AdMob.initialize();
       initialized = true;
       await prepareInterstitial();
-      await updateTikoraAdsForScreen(document.querySelector(".screen:not([hidden])")?.id || "home");
+      const initialScreen = document.querySelector(".screen:not([hidden])")?.id || "home";
+      await updateTikoraAdsForScreen(initialScreen);
       return true;
     } catch (error) {
       console.warn("TIKORA AdMob başlatılamadı:", error);
@@ -37,6 +42,7 @@ export async function initializeTikoraAds() {
       initialization = null;
     }
   })();
+
   return initialization;
 }
 
@@ -51,21 +57,43 @@ async function prepareInterstitial() {
   }
 }
 
+function clearBannerSpace() {
+  document.body.classList.remove("tikora-ad-banner-visible");
+  document.documentElement.style.removeProperty("--tikora-ad-banner-height");
+}
+
 export async function updateTikoraAdsForScreen(screen) {
   if (!Capacitor.isNativePlatform()) return;
-  lastScreen = screen;
   if (!initialized) return;
-  const shouldShowBanner = screen === "home" || screen === "reels";
+
+  // Keep a banner visible across the three main content surfaces.
+  const shouldShowBanner = screen === "home" || screen === "reels" || screen === "tikoraPlay";
   if (!shouldShowBanner) {
     if (bannerVisible) {
-      try { await AdMob.hideBanner(); } catch (error) { console.warn("Banner kapatılamadı:", error); }
+      try {
+        await AdMob.hideBanner();
+      } catch (error) {
+        console.warn("Banner kapatılamadı:", error);
+      }
       bannerVisible = false;
-      document.body.classList.remove("tikora-ad-banner-visible");
     }
+    clearBannerSpace();
     return;
   }
+
   if (bannerVisible) return;
+
   try {
+    let height = 50;
+    try {
+      const size = await AdMob.getAdaptiveBannerSize();
+      if (Number.isFinite(Number(size?.height)) && Number(size.height) > 0) {
+        height = Math.ceil(Number(size.height));
+      }
+    } catch (sizeError) {
+      console.warn("Adaptif reklam yüksekliği alınamadı; güvenli varsayılan kullanılacak.", sizeError);
+    }
+
     await AdMob.showBanner({
       adId: ADMOB.bannerId,
       adSize: BannerAdSize.ADAPTIVE_BANNER,
@@ -73,9 +101,13 @@ export async function updateTikoraAdsForScreen(screen) {
       margin: 0,
       isTesting: false
     });
-    bannerVisible = true;
+
+    document.documentElement.style.setProperty("--tikora-ad-banner-height", `${height}px`);
     document.body.classList.add("tikora-ad-banner-visible");
+    bannerVisible = true;
   } catch (error) {
+    bannerVisible = false;
+    clearBannerSpace();
     console.warn("TIKORA banner reklamı yüklenemedi:", error);
   }
 }
@@ -84,6 +116,7 @@ export async function onTikoraReelCompleted() {
   if (!Capacitor.isNativePlatform() || !initialized) return;
   completedReels += 1;
   if (completedReels % 6 !== 0) return;
+
   try {
     if (!interstitialReady) await prepareInterstitial();
     if (!interstitialReady) return;
