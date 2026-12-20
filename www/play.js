@@ -89,6 +89,11 @@ export function initTikoraPlay(client,options={}){
  function render(){
   const tabs=$("playTabs");
   if(tabs)tabs.innerHTML=[sectionTab("home","Ana Sayfa","⌂"),sectionTab("videos","Videolar","▷"),sectionTab("live","Canlı Yayın","◉"),sectionTab("music","Müzik","♫"),sectionTab("movies","Filmler & Diziler","▧"),sectionTab("channels","Kanallar","▣")].join("");
+  root.querySelectorAll("#playBottomNav [data-play-tab]").forEach(button=>{
+   const active=button.dataset.playTab===state.tab;
+   button.classList.toggle("active",active);
+   if(active)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");
+  });
   const content=$("playContent");if(!content)return;
   if(state.tab==="home")content.innerHTML=renderHome();
   else if(state.tab==="videos")content.innerHTML=renderVideos();
