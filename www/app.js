@@ -216,6 +216,12 @@ function showScreen(name,opts={}){
 function returnToScreen(destination){
  const target=document.getElementById(destination)?destination:"profile";
  document.body.classList.remove("tikora-live-mode");
+ // PLAY and Live are opened through showScreen(), which pushes a route entry.
+ // Pop that entry instead of replacing it; this keeps Android back history clean.
+ if(window.tikoraBackReady&&history.state?.tikoraScreen===window.tikoraCurrentScreen&&!history.state?.tikoraRoot){
+  history.back();
+  return;
+ }
  showScreen(target,{fromPop:true});
  if(window.tikoraBackReady){
   try{history.replaceState({tikoraScreen:target,tikoraRoot:target==="home"},"",location.pathname+location.search)}catch(error){console.warn("Geri gezinme geçmişi güncellenemedi:",error)}
