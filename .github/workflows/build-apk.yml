@@ -297,6 +297,7 @@ jobs:
 
       - name: Upload AAB to Google Play closed testing
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.build_aab.outcome == 'success'
+        continue-on-error: true
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJson: ${{ steps.google_auth.outputs.credentials_file_path }}
