@@ -228,6 +228,7 @@ export function initTikoraPlay(client,options={}){
   }
  });
  $("tikoraPlayBack")?.addEventListener("click",()=>{if(history.state?.tikoraScreen==="tikoraPlay"&&!history.state?.tikoraRoot){history.back();return}options.onBack?.()});
+ $("tikoraPlayReturnHome")?.addEventListener("click",()=>options.onReturnToTikoraHome?.());
  $("playRefresh")?.addEventListener("click",()=>load(true));
  return {load,refresh:()=>load(true),setTab(tab,opts={}){navigateTab(tab,{fromPop:!!opts.fromPop})},getState:()=>({...state})};
 }
