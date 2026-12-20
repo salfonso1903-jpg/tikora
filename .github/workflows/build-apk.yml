@@ -361,6 +361,7 @@ jobs:
               curl -fsS -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
                 -d "$REQUESTS" "$BASE/oneTimeProducts/tikora_blue_tick_lifetime/purchaseOptions:batchUpdateStates" > /tmp/tikora-blue-tick-activated.json
               echo "Google Play accepted the blue tick purchase-option activation request."
+              curl -fsS -o "$BODY" -H "Authorization: Bearer $TOKEN" "$BASE/oneTimeProducts/tikora_blue_tick_lifetime"
             else
               echo "No draft purchase options were found; checking active state."
             fi
