@@ -84,7 +84,7 @@ export function initTikoraPlay(client,options={}){
     client.from("live_streams").select("id,title,stream_url,status,started_at,user_id").eq("status","live").gte("started_at",cutoff).order("started_at",{ascending:false}).limit(20)
    ]);
    const videoResult=results[0],liveResult=results[1];
-   state.videos=videoResult.error?[]:(videoResult.data||[]).filter(p=>p.media_url&&options.isVideoVisible?.(p)!==false&&(!!rightsOf(p)||rightsOf(p).status==="active"));
+   state.videos=videoResult.error?[]:(videoResult.data||[]).filter(p=>p.media_url&&options.isVideoVisible?.(p)!==false&&(!rightsOf(p)||rightsOf(p).status==="active"));
    state.lives=liveResult.error?[]:(liveResult.data||[]);
    state.profiles=new Map();
    for(const post of state.videos){if(post.profiles)state.profiles.set(String(post.user_id),post.profiles);}
@@ -109,7 +109,7 @@ export function initTikoraPlay(client,options={}){
   const close=document.createElement("button");close.className="playDialogClose";close.type="button";close.textContent="×";close.setAttribute("aria-label","Kapat");
   const video=document.createElement(post.media_type==="audio"?"audio":"video");video.controls=true;if(post.media_type!=="audio")video.playsInline=true;video.preload="metadata";video.src=post.media_url;
   const title=document.createElement("h2");title.textContent=post.caption||"TIKORA videosu";
-  const channel=document.createElement("p");channel.className="playDialogChannel";channel.textContent="@"+(p.username||"kullanici");const rightsInfo=post.tikora_play_rights?.[0];if(rightsInfo?.attribution){const credit=document.createElement("p");credit.className="playDialogChannel";credit.textContent="Eser sahibi: "+rightsInfo.attribution;dialog.append(credit)}
+  const channel=document.createElement("p");channel.className="playDialogChannel";channel.textContent="@"+(p.username||"kullanici");const rightsInfo=rightsOf(post);if(rightsInfo?.attribution){const credit=document.createElement("p");credit.className="playDialogChannel";credit.textContent="Eser sahibi: "+rightsInfo.attribution;dialog.append(credit)}
   const actions=document.createElement("div");actions.className="playDialogActions";
   const likeButton=document.createElement("button");likeButton.type="button";likeButton.textContent="♡ Beğen";likeButton.dataset.like=String(post.id);likeButton.setAttribute("aria-pressed","false");likeButton.onclick=()=>options.onLike?.(post.id);
   const profileButton=document.createElement("button");profileButton.type="button";profileButton.textContent="Kanalı aç";profileButton.onclick=()=>{dialog.close();options.onOpenProfile?.(post.user_id)};
