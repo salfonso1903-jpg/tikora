@@ -75,7 +75,7 @@ function assessClasses(classes: HiveClass[]) {
   const flags: string[] = [];
   for (const item of classes) {
     const label = item.name;
-    if (item.score < 0.70) continue;
+    if (item.score < 0.70 || /^(no_|not_|none|safe|clean)|_not_/.test(label)) continue;
     if (/minor|child.*sexual|sexual.*child|csam|child.*abuse/.test(label) && item.score >= 0.80) {
       flags.push("possible_child_safety_violation");
     } else if (/general_nsfw|porn|nudity|sexual|explicit|suggestive/.test(label)) {
@@ -245,6 +245,48 @@ async function submitHive(post: any) {
   if (!response.ok) throw new Error("Hive içerik güvenliği taraması başlatılamadı (" + response.status + ").");
   return { state: "pending", taskId: String(payload?.task_id ?? payload?.task_ids?.[0] ?? payload?.id ?? payload?.task?.id ?? ""), response: payload };
 }
+async function fetchHiveSummary(postId: string) {
+  const key = env("HIVE_API_KEY");
+  if (!key) throw new Error("Hive API anahtarı ayarlı değil.");
+  const response = await fetch("https://api.hivemoderation.com/api/v1/task/posts/" + encodeURIComponent(postId) + "?expand=model_response", {
+    headers: { Authorization: "Token " + key, Accept: "application/json" },
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error("Hive tarama özeti alınamadı (" + response.status + ").");
+  return payload;
+}
+async function persistHiveAssessment(postId: string, mediaType: string, payload: unknown) {
+  const assessment = assessHive(payload, mediaType);
+  if (assessment.state === "error") {
+    const patch: Record<string, unknown> = {
+      scan_error: "Hive sonucu eksik veya okunamayan model çıktıları içeriyor.",
+      scan_provider_results: { hive: { missing: assessment.missing, failed: assessment.failed, unparsed: assessment.unparsed, modelStates: assessment.modelStates } },
+    };
+    if (assessment.modelStates?.visual) patch.visual_safety_status = assessment.modelStates.visual;
+    if (assessment.modelStates?.audio) patch.audio_safety_status = assessment.modelStates.audio;
+    if (assessment.modelStates?.ocr || assessment.modelStates?.text) patch.text_safety_status = assessment.modelStates.text || assessment.modelStates.ocr;
+    await service.from("tikora_play_rights").update(patch).eq("post_id", postId);
+    await holdForReview(postId, assessment.flags, "Hive içerik analizi eksik/okunamayan sonuç döndürdü; otomatik yayın durduruldu.");
+    return assessment;
+  }
+  const modelStates = assessment.modelStates || {};
+  const visual = mediaType === "audio" ? "clear" : (modelStates.visual || "not_started");
+  const audio = modelStates.audio || "not_started";
+  const text = mediaType === "audio"
+    ? (modelStates.text || "not_started")
+    : (modelStates.text === "clear" && modelStates.ocr === "clear" ? "clear"
+      : modelStates.text === "flagged" || modelStates.ocr === "flagged" ? "flagged" : "not_started");
+  await service.from("tikora_play_rights").update({
+    visual_safety_status: visual,
+    audio_safety_status: audio,
+    text_safety_status: text,
+    scan_provider_results: { hive: { flags: assessment.flags, classes: assessment.classes, modelStates } },
+  }).eq("post_id", postId);
+  if (assessment.flags.length) {
+    await holdForReview(postId, assessment.flags, "Hive görsel/ses/metin analizinde yönetici incelemesi gerektiren içerik işaretlendi.");
+  }
+  return assessment;
+}
 async function checkAcrCloud(rights: any) {
   const token = env("ACRCLOUD_BEARER_TOKEN");
   const container = env("ACRCLOUD_CONTAINER_ID");
@@ -333,37 +375,13 @@ async function hiveCallback(req: Request, url: URL) {
   let diff = token.length ^ expected.length;
   for (let i = 0; i < Math.max(token.length, expected.length); i++) diff |= (token.charCodeAt(i) || 0) ^ (expected.charCodeAt(i) || 0);
   if (diff !== 0) return json({ error: "Invalid callback token." }, 401);
-  const body = await req.json().catch(() => ({}));
+  const callbackBody = await req.json().catch(() => ({}));
   const { post } = await loadPost(postId);
-  const assessment = assessHive(body, post.media_type);
-  if (assessment.state === "error") {
-    const patch: Record<string, unknown> = {
-      scan_error: "Hive sonucu eksik veya okunamayan model çıktıları içeriyor.",
-      scan_provider_results: { hive: { missing: assessment.missing, failed: assessment.failed, unparsed: assessment.unparsed, modelStates: assessment.modelStates } },
-    };
-    if (assessment.modelStates?.visual) patch.visual_safety_status = assessment.modelStates.visual;
-    if (assessment.modelStates?.audio) patch.audio_safety_status = assessment.modelStates.audio;
-    if (assessment.modelStates?.ocr || assessment.modelStates?.text) patch.text_safety_status = assessment.modelStates.text || assessment.modelStates.ocr;
-    await service.from("tikora_play_rights").update(patch).eq("post_id", postId);
-    await holdForReview(postId, assessment.flags, "Hive içerik analizi eksik/okunamayan sonuç döndürdü; otomatik yayın durduruldu.");
-  } else {
-    const modelStates = assessment.modelStates || {};
-    const visual = post.media_type === "audio" ? "clear" : (modelStates.visual || "not_started");
-    const audio = modelStates.audio || "not_started";
-    const text = post.media_type === "audio"
-      ? (modelStates.text || "not_started")
-      : (modelStates.text === "clear" && modelStates.ocr === "clear" ? "clear"
-        : modelStates.text === "flagged" || modelStates.ocr === "flagged" ? "flagged" : "not_started");
-    await service.from("tikora_play_rights").update({
-      visual_safety_status: visual,
-      audio_safety_status: audio,
-      text_safety_status: text,
-      scan_provider_results: { hive: { flags: assessment.flags, classes: assessment.classes, modelStates } },
-    }).eq("post_id", postId);
-    if (assessment.flags.length) {
-      await holdForReview(postId, assessment.flags, "Hive görsel/ses/metin analizinde yönetici incelemesi gerektiren içerik işaretlendi.");
-    }
+  let source = callbackBody;
+  try { source = await fetchHiveSummary(postId); } catch (error) {
+    console.warn("Hive callback alındı; özet API şu anda erişilebilir değil, callback payload kullanılacak:", (error as Error).message);
   }
+  const assessment = await persistHiveAssessment(postId, post.media_type, source);
   const result = await maybePublishClean(postId).catch(error => ({ published: false, error: error.message }));
   return json({ accepted: true, assessment: assessment.state, result });
 }
