@@ -60,8 +60,25 @@ Deno.serve(async (req: Request) => {
 
   try {
     const body = await req.json();
+    const action = body?.action === "refresh" ? "refresh" : body?.action === "status" ? "status" : "scan";
+    if (action === "status") {
+      const { data: adminUser } = await admin.from("tikora_admins").select("user_id").eq("user_id", user.id).maybeSingle();
+      if (!adminUser) return json({ error: "Yalnızca TIKORA yöneticileri sağlayıcı durumunu görebilir." }, 403);
+      const hiveKey = !!(Deno.env.get("HIVE_VISUAL_API_KEY") || Deno.env.get("HIVE_API_KEY"));
+      const hiveModels = (Deno.env.get("HIVE_MODELS") || Deno.env.get("HIVE_VISUAL_MODELS") || "visual,audio,text,ocr").split(",").map(x => x.trim()).filter(Boolean);
+      const acrToken = !!Deno.env.get("ACRCLOUD_API_TOKEN");
+      const acrContainer = !!Deno.env.get("ACRCLOUD_FS_CONTAINER_ID");
+      return json({
+        ok: true,
+        providers: {
+          hive: { configured: hiveKey, models: hiveModels, video: hiveKey && hiveModels.includes("visual"), video_audio_safety: hiveKey && hiveModels.includes("audio"), speech_safety: hiveKey && hiveModels.includes("text"), ocr: hiveKey && hiveModels.includes("ocr") },
+          acrcloud: { configured: acrToken && acrContainer, token_configured: acrToken, container_configured: acrContainer, audio_fingerprint: acrToken && acrContainer },
+          video_audio_fingerprint: { configured: false, reason: "MP4 audio extraction worker is not deployed; do not treat video audio as fingerprint-scanned." },
+        },
+        language_note: "Hive speech moderation documented languages currently exclude Turkish; do not rely on it as Turkish speech safety coverage."
+      });
+    }
     const postId = typeof body?.post_id === "string" ? body.post_id : "";
-    const action = body?.action === "refresh" ? "refresh" : "scan";
     if (!postId) return json({ error: "post_id gerekli." }, 400);
 
     const { data: rights, error: rightsError } = await admin
