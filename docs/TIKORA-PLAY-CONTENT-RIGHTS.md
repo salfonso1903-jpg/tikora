@@ -33,3 +33,29 @@ Hak sahibi veya yetkili temsilci; içerik bağlantısı, hak sahipliği açıkla
 
 ## Kapsam dışı
 Bu taslak, TIKORA'ya üçüncü taraf kataloglarının haklarını vermez. Büyük plak şirketlerinin kayıtları, stüdyo filmleri, televizyon dizileri ve çizgi filmler ancak hak sahiplerinden uygun izin alınırsa yayımlanabilir.
+
+
+## Moderasyon uygulama notları – 20 Aralık 2026
+
+### Yükleme ve otomatik ön kontrol
+- Kategoriler: video, Shorts, film, dizi/bölüm, çizgi film/animasyon, müzik, müzik videosu, podcast, fragman, belgesel, spor, oyun, eğitim ve diğer.
+- Canlı yayın mevcut canlı yayın akışını kullanır; normal dosya yüklemesi değildir.
+- Büyük medya transferleri için TUS ile parça parça ve tekrar denenebilir yükleme kullanılır.
+- Mevcut `media` bucket sınırı 100 MiB'dir. Bu sınır artırılmadıkça tam uzunlukta yüksek kaliteli filmler çoğunlukla yüklenemez. Supabase Storage global dosya sınırı ve plan kotası ayrıca geçerlidir.
+- Otomatik ön kontrol dosya türü/ boyutu, hak beyanı, başlık/açıklama/dosya adı metinlerindeki risk terimleri ve içerik kategorisini değerlendirir.
+- Üçüncü kişi izni, Creative Commons, kamu malı beyanı ve yüksek telif riski taşıyan müzik/film/dizi/çizgi film/fragman/podcast türleri yönetici kuyruğuna gider.
+- Temiz metaveri kontrolü telif eşleşmesi veya zararlı görüntü/ses analizi değildir. Bu kaynak kodunda ticari müzik/film parmak izi veri tabanı veya görsel-işitsel AI moderasyon servisi bağlı değildir. Bu nedenle kullanıcı tarafından gizlenen/başlıkta belirtilmeyen zararlı görüntüyü ya da hak sahibi kaydındaki ses/video eşleşmesini yüzde yüz yakaladığı iddia edilmez.
+
+### Belge ve yönetici incelemesi
+- Hak sahibinden yazılı izin seçeneği, PDF/JPG/PNG/WebP belge yüklemesini zorunlu tutar. Kanıtlar herkese açık medya klasöründe değil, özel `tikora-rights-evidence` bucket'ında saklanır.
+- Bu kanıtlara yalnızca yükleyen hesap ve yetkili TIKORA yöneticileri erişebilir.
+- `s.alfonso1903@gmail.com` adresi mevcut Auth hesabıyla eşleştirilerek owner yönetici olarak kaydedilir.
+- Yönetici paneli, bekleyen telif kayıtlarını ve kullanıcı şikâyetlerini listeler; içerik onaylama, reddetme/kaldırma ve bildirimleri kapatma işlemlerini kaydeder.
+- Onaylanmamış veya kaldırılmış TIKORA PLAY gönderileri diğer kullanıcıların akışından veritabanı RLS kuralıyla gizlenir. Yükleyen kendi gönderisini inceleme süresince görmeye devam edebilir.
+
+### Kaldırma ve şikâyet
+- Oynatıcıdan telif, uygunsuz/cinsel içerik, şiddet/nefret, çocuk güvenliği, yasa dışı faaliyet ve diğer başlıklarında bildirim gönderilebilir.
+- Bildirim; bildiren hesabı, içerik kaydını, açıklamayı, hak iddia edilen eser adını ve isteğe bağlı kanıt bağlantısını tutar.
+- Raporları yalnızca yönetici rolü inceleyebilir ve çözüm notunu kaydedebilir.
+
+Bu uygulama teknik bir koruma katmanıdır; hukuki uygunluk garantisi değildir. Kamu malı, bölgesel lisans, müzik bestesi/kaydı/icrası ve film/dizi dağıtım hakları ayrı ayrı doğrulanmalıdır. Yayına geçmeden önce Türkiye'de fikrî mülkiyet ve internet hukuku alanında çalışan avukatın politika ve kaldırma prosedürünü incelemesi gerekir.
