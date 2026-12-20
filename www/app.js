@@ -2180,7 +2180,7 @@ async function loadNotifications(){
  box.querySelectorAll("[data-notice]").forEach(b=>{
   let holdTimer=null;
   const cancelHold=()=>{if(holdTimer!==null){clearTimeout(holdTimer);holdTimer=null}};
-  b.addEventListener("pointerdown",event=>{if(event.button!==undefined&&event.button!==0)return;cancelHold();holdTimer=setTimeout(()=>{const removeButton=b.parentElement?.querySelector("[data-delete-notice]");if(removeButton){removeButton.hidden=false;b.dataset.longPressed="1";if(navigator.vibrate)navigator.vibrate(25)}holdTimer=null},650)});
+  b.addEventListener("pointerdown",event=>{if(event.button!==undefined&&event.button!==0)return;cancelHold();holdTimer=setTimeout(()=>{const removeButton=b.closest(".notificationRow")?.querySelector("[data-delete-notice]");if(removeButton){removeButton.hidden=false;b.dataset.longPressed="1";if(navigator.vibrate)navigator.vibrate(25)}holdTimer=null},650)});
   ["pointerup","pointerleave","pointercancel"].forEach(type=>b.addEventListener(type,cancelHold));
   b.addEventListener("contextmenu",event=>event.preventDefault());
   b.addEventListener("click",async event=>{
