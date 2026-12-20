@@ -71,10 +71,9 @@ Deno.serve(async (req) => {
   }
 
   const productId = String(body.product_id || "");
-  const basePlanId = String(body.base_plan_id || "");
   const purchaseToken = String(body.purchase_token || "");
-  if (productId !== "tikora_blue_tick" || !["monthly", "yearly"].includes(basePlanId) ||
-      purchaseToken.length < 20 || purchaseToken.length > 8192) return json({ error: "invalid_purchase" }, 400);
+  if (productId !== "tikora_blue_tick" || purchaseToken.length < 20 || purchaseToken.length > 8192)
+    return json({ error: "invalid_purchase" }, 400);
   if (!serviceAccountRaw) return json({ error: "billing_not_configured", message: "Google Play sunucu doğrulaması henüz yapılandırılmamış." }, 503);
   try {
     const account = JSON.parse(serviceAccountRaw);
@@ -84,8 +83,10 @@ Deno.serve(async (req) => {
     const purchase = await response.json();
     if (!response.ok) return json({ error: "google_purchase_not_verified", google_status: response.status }, 402);
     const line = Array.isArray(purchase.lineItems) ? purchase.lineItems.find((x: any) =>
-      x.productId === productId && x.offerDetails?.basePlanId === basePlanId) : null;
+      x.productId === productId && ["monthly", "yearly"].includes(x.offerDetails?.basePlanId)) : null;
     if (!line) return json({ error: "subscription_plan_mismatch" }, 402);
+    // The Google Play response is authoritative; never trust the client-supplied plan.
+    const verifiedBasePlanId = String(line.offerDetails.basePlanId);
     const state = String(purchase.subscriptionState || "");
     const expiry = line.expiryTime ? new Date(line.expiryTime) : null;
     const now = new Date();
@@ -96,7 +97,7 @@ Deno.serve(async (req) => {
       .select("id,user_id").eq("purchase_token_sha256", tokenHash).maybeSingle();
     if (lookupError) throw new Error("Abonelik kaydı okunamadı.");
     if (previous && previous.user_id !== userData.user.id) return json({ error: "purchase_token_already_used" }, 409);
-    const row = { user_id: userData.user.id, product_id: productId, base_plan_id: basePlanId,
+    const row = { user_id: userData.user.id, product_id: productId, base_plan_id: verifiedBasePlanId,
       purchase_token_sha256: tokenHash, order_id: line.latestSuccessfulOrderId || purchase.latestOrderId || null,
       subscription_state: state, expiry_time: expiry?.toISOString() || null,
       auto_renewing: line.autoRenewingPlan?.autoRenewEnabled ?? false, verified_at: now.toISOString() };
@@ -120,7 +121,7 @@ Deno.serve(async (req) => {
     const { error: profileError } = await admin.from("profiles").update({ is_verified: verified }).eq("id", userData.user.id);
     if (profileError) throw new Error("Mavi tik yetkisi güncellenemedi.");
     return json({ success: true, verified: true, active, ad_free: active, is_verified: verified,
-      expiry_time: expiry?.toISOString() || null, subscription_state: state, acknowledged });
+      expiry_time: expiry?.toISOString() || null, subscription_state: state, base_plan_id: verifiedBasePlanId, acknowledged });
   } catch (error) {
     console.error("blue-tick-subscription-verify:", error instanceof Error ? error.message : "unknown_error");
     return json({ error: "subscription_verification_failed" }, 500);
