@@ -132,7 +132,41 @@ export function initTikoraPlayAdmin(client, options = {}) {
   async function decideRight(id, decision) {
     const user = getUser();
     if (!user?.id || !(await checkAccess())) throw new Error("Yönetici yetkisi doğrulanamadı.");
-    const note = window.prompt(decision === "approve" ? "Onay notu (isteğe bağlı):" : "Reddetme/kaldırma gerekçesi:", "") || "";
+    const lookup = await client.from("tikora_play_rights").select("*").eq("id", id).eq("status", "under_review").maybeSingle();
+    if (lookup.error) throw lookup.error;
+    const row = lookup.data;
+    if (!row) throw new Error("Kayıt artık incelemede değil. Listeyi yenile.");
+    const note = window.prompt(decision === "approve" ? "Hak sahipliği kontrol notu (zorunlu):" : "Reddetme/kaldırma gerekçesi:", "") || "";
+    if (decision === "approve") {
+      const basis = String(row.rights_basis || "");
+      const details = String(row.rights_details || "").trim();
+      const license = String(row.license_url || "").trim();
+      const evidence = String(row.evidence_storage_path || "").trim();
+      if (note.trim().length < 12) throw new Error("Yayın onayı için en az 12 karakterlik inceleme notu yazılmalı.");
+      if (["authorized", "creative_commons", "public_domain"].includes(basis) && !details) {
+        throw new Error("Üçüncü taraf içerikte hak sahibi ve lisans/kamu malı açıklaması olmadan yayın onayı verilemez.");
+      }
+      if (basis === "authorized" && !evidence) {
+        throw new Error("İzinli içerik için yazılı izin belgesi yüklenmeden yayın onayı verilemez.");
+      }
+      if (basis === "creative_commons" && !license) {
+        throw new Error("Creative Commons içeriğinde tam lisans bağlantısı olmadan yayın onayı verilemez.");
+      }
+      if (basis === "public_domain" && !license) {
+        throw new Error("Kamu malı iddiası için ülke/eser bilgisi içeren doğrulanabilir kaynak bağlantısı olmadan onay verilemez.");
+      }
+      const providers = row.moderation_providers && typeof row.moderation_providers === "object" ? row.moderation_providers : {};
+      const matched = Object.entries(providers).some(([name, state]) =>
+        (name === "acrcloud" || name === "audio_fingerprint") && ["matched", "flagged"].includes(String(state?.status || ""))
+      );
+      if (matched && (!evidence || note.trim().length < 30)) {
+        throw new Error("Ses eşleşmesi var. Hak sahibinden yazılı izin belgesi ve en az 30 karakterlik gerekçeli inceleme notu olmadan onay verilemez.");
+      }
+      const flags = Array.isArray(row.auto_flags) ? row.auto_flags : [];
+      if (flags.includes("third_party_rights_require_human_verification") && basis === "original" && note.trim().length < 30) {
+        throw new Error("Üçüncü taraf hak riski işaretlenmiş. Orijinal eser sahipliğini doğrulayan ayrıntılı inceleme notu gerekli.");
+      }
+    }
     const status = decision === "approve" ? "active" : "removed";
     const { error } = await client.from("tikora_play_rights").update({
       status,
