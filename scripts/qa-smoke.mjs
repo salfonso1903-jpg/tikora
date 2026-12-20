@@ -17,7 +17,12 @@ const checks=[
  ["home feed has cache and request deduplication",app.includes('loadState.feedPromise')&&app.includes('loadState.feedLoadedAt')],
  ["home feed has timeout/retry path",app.includes('Akış sunucudan zamanında yanıt vermedi')&&app.includes('id="retryFeed"')],
  ["story list has request deduplication",app.includes('loadState.storiesPromise')],
- ["no literal escaped newline remains in upload modal",!html.includes('>\\n<div id="postMediaEditor">')]
+ ["no literal escaped newline remains in upload modal",!html.includes('>\\n<div id="postMediaEditor">')],
+ ["PLAY rights declaration UI exists",["playContentKind","playRightsBasis","playRightsAgree","playLicenseUrl"].every(id=>html.includes('id="'+id+'"'))],
+ ["PLAY uploads persist rights metadata",app.includes('from("tikora_play_rights").insert')],
+ ["PLAY audio uploads are supported",app.includes('file.type.startsWith("audio/")?"audio"')],
+ ["PLAY copyright report action exists",play.includes("Telif / hak ihlali bildir")&&play.includes('reason:"Telif hakkı / izinsiz yayın bildirimi"')],
+ ["PLAY categories include movies series cartoons music",["movie","series","cartoon","music"].every(kind=>html.includes('data-play-kind="'+kind+'"'))]
 ];
 for(const [name,ok] of checks){console.log((ok?"PASS ":"FAIL ")+name);if(!ok)process.exitCode=1;}
 assert.equal(checks.every(x=>x[1]),true,"TIKORA smoke checks failed");
