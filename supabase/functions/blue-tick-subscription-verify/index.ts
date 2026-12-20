@@ -55,7 +55,7 @@ Deno.serve(async (req) => {
       .order("expiry_time", { ascending: false, nullsFirst: false }).limit(1).maybeSingle();
     if (subscriptionError) return json({ error: "subscription_status_unavailable" }, 500);
     const expiry = latest?.expiry_time ? new Date(latest.expiry_time) : null;
-    const active = !!latest && ["SUBSCRIPTION_STATE_ACTIVE", "SUBSCRIPTION_STATE_IN_GRACE_PERIOD"].includes(latest.subscription_state) &&
+    const active = !!latest && ["SUBSCRIPTION_STATE_ACTIVE", "SUBSCRIPTION_STATE_IN_GRACE_PERIOD", "SUBSCRIPTION_STATE_CANCELED"].includes(latest.subscription_state) &&
       !!expiry && Number.isFinite(expiry.getTime()) && expiry.getTime() > now.getTime();
     const { data: legacy, error: legacyError } = await admin.from("blue_tick_google_play_purchases")
       .select("id").eq("user_id", userData.user.id).in("purchase_state", ["active", "verified"]).limit(1);
@@ -99,7 +99,7 @@ Deno.serve(async (req) => {
     const state = String(purchase.subscriptionState || "");
     const expiry = line.expiryTime ? new Date(line.expiryTime) : null;
     const now = new Date();
-    const active = ["SUBSCRIPTION_STATE_ACTIVE", "SUBSCRIPTION_STATE_IN_GRACE_PERIOD"].includes(state) &&
+    const active = ["SUBSCRIPTION_STATE_ACTIVE", "SUBSCRIPTION_STATE_IN_GRACE_PERIOD", "SUBSCRIPTION_STATE_CANCELED"].includes(state) &&
       !!expiry && Number.isFinite(expiry.getTime()) && expiry.getTime() > now.getTime();
     const tokenHash = await sha256(purchaseToken);
     const { data: previous, error: lookupError } = await admin.from("blue_tick_google_play_subscriptions")
