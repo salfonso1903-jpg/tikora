@@ -26,6 +26,42 @@ revoke all on function private.tikora_is_admin() from public, anon, authenticate
 grant usage on schema private to authenticated;
 grant execute on function private.tikora_is_admin() to authenticated;
 
+-- Keep license evidence private: only the uploader and TIKORA administrators can read it.
+insert into storage.buckets(id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'tikora-rights-evidence',
+  'tikora-rights-evidence',
+  false,
+  10485760,
+  array['application/pdf','image/jpeg','image/png','image/webp']::text[]
+)
+on conflict (id) do nothing;
+
+drop policy if exists tikora_rights_evidence_insert_own on storage.objects;
+create policy tikora_rights_evidence_insert_own on storage.objects
+  for insert to authenticated
+  with check (
+    bucket_id = 'tikora-rights-evidence'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+  );
+drop policy if exists tikora_rights_evidence_read_own_or_admin on storage.objects;
+create policy tikora_rights_evidence_read_own_or_admin on storage.objects
+  for select to authenticated
+  using (
+    bucket_id = 'tikora-rights-evidence'
+    and (
+      (storage.foldername(name))[1] = (select auth.uid())::text
+      or private.tikora_is_admin()
+    )
+  );
+drop policy if exists tikora_rights_evidence_delete_own on storage.objects;
+create policy tikora_rights_evidence_delete_own on storage.objects
+  for delete to authenticated
+  using (
+    bucket_id = 'tikora-rights-evidence'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+  );
+
 drop policy if exists tikora_admins_read_admins on public.tikora_admins;
 create policy tikora_admins_read_admins on public.tikora_admins
   for select to authenticated using (private.tikora_is_admin());
@@ -64,7 +100,8 @@ alter table public.tikora_play_rights
   add column if not exists auto_flags text[] not null default '{}',
   add column if not exists review_reason text,
   add column if not exists reviewed_at timestamptz,
-  add column if not exists reviewed_by uuid references auth.users(id) on delete set null;
+  add column if not exists reviewed_by uuid references auth.users(id) on delete set null,
+  add column if not exists evidence_storage_path text;
 create index if not exists tikora_play_rights_review_queue_idx
   on public.tikora_play_rights(status, created_at desc);
 
