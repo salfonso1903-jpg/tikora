@@ -471,7 +471,42 @@ const doubleLikeGuard=new WeakMap();
 function doubleTapLike(id,mediaEl){if(!user||!mediaEl)return;const now=Date.now(),last=doubleLikeGuard.get(mediaEl)||0;if(now-last<500)return;doubleLikeGuard.set(mediaEl,now);const post=mediaEl.closest(".post,.reel");if(post){let heart=post.querySelector(".doubleLikeHeart");if(!heart){heart=document.createElement("div");heart.className="doubleLikeHeart";heart.textContent="♥";post.appendChild(heart)}heart.classList.remove("show");void heart.offsetWidth;heart.classList.add("show");setTimeout(()=>heart.classList.remove("show"),850)}void toggleLike(id)}
 async function editPost(id){const {data:p,error}=await client.from("posts").select("caption").eq("id",id).eq("user_id",user.id).maybeSingle();if(error||!p){safeErr(error||{message:"Gönderi bulunamadı"});return}const caption=prompt("Gönderi açıklamasını düzenle:",p.caption||"");if(caption===null)return;const r=await client.from("posts").update({caption}).eq("id",id).eq("user_id",user.id);if(r.error){safeErr(r.error);return}toast("Gönderi güncellendi");await loadFeed(true);if($("ownPosts"))loadProfile()}
 async function deletePost(id){if(!confirm("Bu gönderiyi kalıcı olarak silmek istiyor musun?"))return;const {error}=await client.from("posts").delete().eq("id",id).eq("user_id",user.id);if(error){safeErr(error);return}toast("Gönderi silindi");await loadFeed(true);if($("ownPosts"))loadProfile()}
-async function reportPost(kind,id){if(!user?.id)return;const reason=prompt("Şikâyet nedenini yaz:");if(!reason?.trim())return;const payload={reporter_id:user.id,reason:reason.trim()};if(kind==="user")payload.reported_user_id=id;else payload.post_id=id;const {error}=await client.from("reports").insert(payload);if(error){safeErr(error);return}toast("Şikâyetin alındı")}
+async function reportPost(kind,id){
+ if(!user?.id)return;
+ const typeChoice=prompt("Bildirim türü:\n1 - Genel şikâyet\n2 - Telif hakkı ihlali\n3 - Çocuk güvenliği\n4 - Cinsel içerik\n5 - Şiddet / nefret\n6 - Yasa dışı faaliyet","1");
+ if(typeChoice===null)return;
+ const reportTypes={"1":"general","2":"copyright","3":"child_safety","4":"sexual_content","5":"violence_hate","6":"illegal_activity"};
+ const reportType=reportTypes[typeChoice.trim()];
+ if(!reportType){toast("Geçerli bildirim türü seçilmedi.");return}
+ const reason=prompt(reportType==="copyright"?"Telif ihlalinin açık açıklaması (hak sahibi olduğunu ve ihlali anlat):":"Şikâyet nedenini açıkça yaz:");
+ if(!reason?.trim())return;
+ const payload={reporter_id:user.id,reason:reason.trim(),report_type:reportType};
+ if(kind==="user")payload.reported_user_id=id;else payload.post_id=id;
+ if(reportType==="copyright"){
+  const claimantEmail=prompt("Hak sahibinin iletişim e-postası:");
+  if(!claimantEmail||!/^\\S+@\\S+\\.\\S+$/.test(claimantEmail.trim())){toast("Geçerli hak sahibi e-postası gerekli.");return}
+  const workTitle=prompt("İhlal edildiği iddia edilen eser/film/müzik adı:");
+  if(!workTitle?.trim()){toast("Eser adı gerekli.");return}
+  const evidenceUrl=prompt("Hak sahipliği kanıtı veya yetkili kaynak bağlantısı (https:// ile başlamalı):");
+  try{const parsed=new URL(evidenceUrl);if(parsed.protocol!=="https:")throw new Error("HTTPS gerekli");payload.evidence_url=parsed.toString()}catch{toast("Geçerli HTTPS kanıt bağlantısı gerekli.");return}
+  payload.claimant_email=claimantEmail.trim();
+  payload.work_title=workTitle.trim();
+ }
+ const {data:inserted,error}=await client.from("reports").insert(payload).select("id").single();
+ if(error){safeErr(error);return}
+ if(reportType==="copyright"&&kind==="post"){
+  const {data:rights,error:rightsError}=await client.from("tikora_play_rights").select("post_id").eq("post_id",id).maybeSingle();
+  if(rightsError){toast("Telif bildirimi kaydedildi; içerik karantina durumu ayrıca doğrulanamadı.");return}
+  if(rights){
+   const result=await client.functions.invoke("tikora-play-scan",{body:{action:"quarantine-report",post_id:id,report_id:inserted.id}});
+   if(result.error||!result.data?.ok){toast("Telif bildirimi kaydedildi; dosyanın karantinaya alınması tamamlanamadı. Yönetici incelemesi gerekiyor.");return}
+   toast("Telif bildirimi alındı. İçerik özel incelemeye alındı.");
+   window.tikoraPlayController?.refresh().catch(()=>{});
+   return;
+  }
+ }
+ toast("Şikâyetin alındı");
+}
 async function resetPassword(){let email=$("email").value.trim();if(!email.includes("@"))email=prompt("Şifre sıfırlama bağlantısı için kayıtlı e-posta adresini yaz:")?.trim()||"";if(!email||!email.includes("@")){toast("Geçerli e-posta adresini gir");return}const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:location.origin});if(error)safeErr(error);else toast("Şifre sıfırlama bağlantısı e-postana gönderildi")}
 function syncSavedButtons(id,on){const key=String(id);document.querySelectorAll(`[data-save="${CSS.escape(key)}"]`).forEach(b=>{b.classList.toggle("saved",on);b.setAttribute("aria-pressed",String(on));b.textContent=on?"★ Kaydedildi":"☆ Kaydet"})}
 async function hydrateSavedStates(){const buttons=[...document.querySelectorAll("[data-save]")];if(!user||!buttons.length)return;const ids=[...new Set(buttons.map(b=>String(b.dataset.save)))];const {data,error}=await client.from("saved_posts").select("post_id").eq("user_id",user.id).in("post_id",ids);if(error){console.warn("Kaydedilen gönderi durumları yüklenemedi",error);return}const saved=new Set((data||[]).map(x=>String(x.post_id)));ids.forEach(id=>syncSavedButtons(id,saved.has(id)))}
