@@ -631,6 +631,7 @@ async function publish(){
  const dialog=$("postDialog"),isPlay=dialog?.dataset.mode==="play";
  const kind=$("playContentKind")?.value||"video",basis=$("playRightsBasis")?.value||"";
  const rightsDetails=$("playRightsDetails")?.value.trim()||"",attribution=$("playAttribution")?.value.trim()||"",licenseUrl=$("playLicenseUrl")?.value.trim()||"";
+ const evidenceFile=$("playRightsEvidence")?.files?.[0]||null;
  const autoFlags=isPlay?inspectTikoraPlayUpload(file,caption,kind,basis,rightsDetails,attribution):[];
  const initialRightsStatus=autoFlags.length?"under_review":"active";
  if(["reels","video","shorts"].includes(dialog?.dataset.mode)&&(!file||!file.type.startsWith("video/"))){toast("Video paylaşmak için bir video seç.");return}
@@ -643,12 +644,15 @@ async function publish(){
   if(!basis){toast("Telif kullanım hakkının dayanağını seç.");return}
   if(!$("playRightsAgree")?.checked){toast("Telif ve yayın izni beyanını onaylamalısın.");return}
   if(["authorized","creative_commons","public_domain"].includes(basis)&&!rightsDetails&&!licenseUrl){toast("İzin, lisans veya kamu malı kaynağı bilgisi eklemelisin.");return}
+  if(basis==="authorized"&&!evidenceFile){toast("Yazılı yayın izni belgesini PDF veya görsel olarak eklemelisin.");return}
+  if(evidenceFile&&evidenceFile.size>10*1024*1024){toast("Telif kanıt dosyası en fazla 10 MB olabilir.");return}
+  if(evidenceFile&&!["application/pdf","image/jpeg","image/png","image/webp"].includes(evidenceFile.type)){toast("Telif kanıtı PDF, JPG, PNG veya WebP olmalı.");return}
   if(basis==="creative_commons"&&!licenseUrl){toast("Creative Commons lisans bağlantısını eklemelisin.");return}
  }
  if(userPrefs.daily_post_limit>0){const start=new Date();start.setHours(0,0,0,0);const count=await client.from("posts").select("id",{count:"exact",head:true}).eq("user_id",user.id).gte("created_at",start.toISOString());if(count.error){safeErr(count.error);return}if((count.count||0)>=userPrefs.daily_post_limit){toast("Günlük gönderi paylaşma sınırına ulaştın");return}}
  if(!file&&!caption){toast("Metin veya fotoğraf/video ekle.");return}
  if(file&&file.size>100*1024*1024){toast("Dosya en fazla 100 MB olabilir");return}
- let media_url=null,media_type=null,path=null,postId=null;
+ let media_url=null,media_type=null,path=null,evidencePath=null,postId=null;
  try{
   if(file){
    if(file.type.startsWith("image/")){try{file=await tikoraRenderImage(file,window.__tikoraPostEditorState||{})}catch(e){safeErr(e);return}}
@@ -662,20 +666,28 @@ async function publish(){
    media_url=client.storage.from("media").getPublicUrl(path).data.publicUrl;
    media_type=file.type.startsWith("audio/")?"audio":file.type.startsWith("video/")?"video":"image";
   }
+  if(isPlay&&evidenceFile){
+   const evidenceExt=(evidenceFile.name.split(".").pop()||"pdf").toLowerCase();
+   evidencePath=user.id+"/"+Date.now()+"-rights."+evidenceExt;
+   const evidenceUpload=await client.storage.from("tikora-rights-evidence").upload(evidencePath,evidenceFile,{upsert:false,contentType:evidenceFile.type});
+   if(evidenceUpload.error)throw new Error("Telif belgesi güvenli alana yüklenemedi: "+evidenceUpload.error.message);
+  }
   const ins=await client.from("posts").insert({user_id:user.id,caption,media_url,media_type}).select("id").single();
   if(ins.error)throw ins.error;postId=ins.data.id;
   if(isPlay){
-   const rights=await client.from("tikora_play_rights").insert({post_id:postId,uploader_id:user.id,content_kind:kind,rights_basis:basis,rights_details:rightsDetails||null,attribution:attribution||null,license_url:licenseUrl||null,status:initialRightsStatus,auto_flags:autoFlags,review_reason:autoFlags.length?"Otomatik ön kontrol şüpheli içerik veya doğrulanması gereken hak belgesi işaretledi.":"Otomatik metadata ön kontrolü tamamlandı; parmak izi taraması değildir."});
+   const rights=await client.from("tikora_play_rights").insert({post_id:postId,uploader_id:user.id,content_kind:kind,rights_basis:basis,rights_details:rightsDetails||null,attribution:attribution||null,license_url:licenseUrl||null,status:initialRightsStatus,auto_flags:autoFlags,evidence_storage_path:evidencePath,review_reason:autoFlags.length?"Otomatik ön kontrol şüpheli içerik veya doğrulanması gereken hak belgesi işaretledi.":"Otomatik metadata ön kontrolü tamamlandı; parmak izi taraması değildir."});
    if(rights.error)throw new Error("Telif kayıt bilgisi kaydedilemedi; içerik yayınlanmadı: "+rights.error.message);
   }
   dialog.close();$("caption").value="";$("media").value="";
   ["playRightsDetails","playAttribution","playLicenseUrl"].forEach(id=>{if($(id))$(id).value=""});
+  if($("playRightsEvidence"))$("playRightsEvidence").value="";
   if($("playRightsAgree"))$("playRightsAgree").checked=false;
   toast(isPlay?(initialRightsStatus==="under_review"?"İçeriğin yönetici incelemesine alındı; onaylanana kadar diğer kullanıcılara görünmez.":"Ön kontrol tamamlandı; içeriğin yayınlandı."):"Gönderin paylaşıldı");
   loadFeed(true);loadVideos(true);window.tikoraPlayController?.refresh().catch(error=>console.warn("TIKORA PLAY yenilenemedi:",error));
  }catch(error){
   if(postId)await client.from("posts").delete().eq("id",postId).eq("user_id",user.id);
   if(path)await client.storage.from("media").remove([path]);
+  if(evidencePath)await client.storage.from("tikora-rights-evidence").remove([evidencePath]);
   safeErr(error);
  }
 }
