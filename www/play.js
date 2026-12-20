@@ -108,7 +108,7 @@ export function initTikoraPlay(client,options={}){
   const close=document.createElement("button");close.className="playDialogClose";close.type="button";close.textContent="×";close.setAttribute("aria-label","Kapat");
   const video=document.createElement(post.media_type==="audio"?"audio":"video");video.controls=true;if(post.media_type!=="audio")video.playsInline=true;video.preload="metadata";video.src=post.media_url;
   const title=document.createElement("h2");title.textContent=post.caption||"TIKORA videosu";
-  const channel=document.createElement("p");channel.className="playDialogChannel";channel.textContent="@"+(p.username||"kullanici");
+  const channel=document.createElement("p");channel.className="playDialogChannel";channel.textContent="@"+(p.username||"kullanici");const rightsInfo=post.tikora_play_rights?.[0];if(rightsInfo?.attribution){const credit=document.createElement("p");credit.className="playDialogChannel";credit.textContent="Eser sahibi: "+rightsInfo.attribution;dialog.append(credit)}
   const actions=document.createElement("div");actions.className="playDialogActions";
   const likeButton=document.createElement("button");likeButton.type="button";likeButton.textContent="♡ Beğen";likeButton.dataset.like=String(post.id);likeButton.setAttribute("aria-pressed","false");likeButton.onclick=()=>options.onLike?.(post.id);
   const profileButton=document.createElement("button");profileButton.type="button";profileButton.textContent="Kanalı aç";profileButton.onclick=()=>{dialog.close();options.onOpenProfile?.(post.user_id)};
