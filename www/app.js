@@ -617,7 +617,7 @@ async function uploadTikoraPlayMediaResumable(file,path){
    uploadDataDuringCreation:true,
    removeFingerprintOnSuccess:true,
    chunkSize:6*1024*1024,
-   metadata:{bucketName:"tikora-play-media",objectName:path,contentType:file.type||"application/octet-stream",cacheControl:"3600"},
+   metadata:{bucketName:"tikora-play-quarantine",objectName:path,contentType:file.type||"application/octet-stream",cacheControl:"3600"},
    onError:reject,
    onProgress:(uploaded,total)=>{
     const status=$("postMsg");
@@ -669,7 +669,7 @@ async function publish(){
     const up=await client.storage.from("media").upload(path,file,{upsert:false,contentType:file.type});
     if(up.error)throw up.error;
    }
-   media_url=client.storage.from(isPlay?"tikora-play-media":"media").getPublicUrl(path).data.publicUrl;
+   media_url=isPlay?("quarantine://"+path):client.storage.from("media").getPublicUrl(path).data.publicUrl;
    media_type=file.type.startsWith("audio/")?"audio":file.type.startsWith("video/")?"video":"image";
   }
   if(isPlay&&evidenceFile){
@@ -701,7 +701,7 @@ async function publish(){
   loadFeed(true);loadVideos(true);window.tikoraPlayController?.refresh().catch(error=>console.warn("TIKORA PLAY yenilenemedi:",error));
  }catch(error){
   if(postId)await client.from("posts").delete().eq("id",postId).eq("user_id",user.id);
-  if(path)await client.storage.from(isPlay?"tikora-play-media":"media").remove([path]);
+  if(path)await client.storage.from(isPlay?"tikora-play-quarantine":"media").remove([path]);
   if(evidencePath)await client.storage.from("tikora-rights-evidence").remove([evidencePath]);
   safeErr(error);
  }
