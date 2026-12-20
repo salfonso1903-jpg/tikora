@@ -3108,3 +3108,31 @@ dialog.commentsDialog button,dialog.likersDialog button{
  display:grid!important;place-items:center!important;
  border-radius:50%!important;background:#1118!important;
 }
+
+
+/* Bottom navigation: each selected destination uses its own TIKORA accent. */
+#nav.instagramNav button{
+ position:relative!important;
+ transition:color .16s ease,filter .16s ease,transform .16s ease!important;
+ -webkit-tap-highlight-color:transparent;
+}
+#nav.instagramNav button.active{
+ color:var(--nav-active-color,#d946ef)!important;
+ filter:drop-shadow(0 0 5px color-mix(in srgb,var(--nav-active-color,#d946ef) 48%,transparent))!important;
+}
+#nav.instagramNav button.active::after{
+ content:"";
+ position:absolute;
+ left:24%;right:24%;bottom:-3px;
+ height:3px;border-radius:3px;
+ background:var(--nav-active-color,#d946ef);
+ box-shadow:0 0 9px color-mix(in srgb,var(--nav-active-color,#d946ef) 70%,transparent);
+}
+#nav.instagramNav button[data-screen="home"]{--nav-active-color:#3b82f6}
+#nav.instagramNav button[data-screen="reels"]{--nav-active-color:#d946ef}
+#nav.instagramNav button[data-screen="messages"]{--nav-active-color:#8b5cf6}
+#nav.instagramNav button[data-screen="explore"]{--nav-active-color:#22d3ee}
+#nav.instagramNav button[data-screen="profile"]{--nav-active-color:#d946ef}
+#nav.instagramNav button[data-screen="market"]{--nav-active-color:#f59e0b}
+#nav.instagramNav button.active svg{stroke-width:2.8!important}
+#nav.instagramNav button:active{transform:scale(.94)!important}
