@@ -3417,3 +3417,12 @@ body.screen-play #playBottomNav{display:grid!important}
 .playShell{padding-bottom:calc(92px + env(safe-area-inset-bottom))!important}
 .playContent{padding-bottom:22px!important}
 @media(min-width:700px){.playBottomNav{left:50%;right:auto;width:min(100%,900px);transform:translateX(-50%);border-left:1px solid #35234b;border-right:1px solid #35234b;border-radius:16px 16px 0 0}}
+
+
+/* Android edge-to-edge safe area: keep PLAY header clear of the system status bar. */
+.tikoraPlayScreen .playTopbar{
+  box-sizing:border-box!important;
+  min-height:calc(62px + max(env(safe-area-inset-top, 0px), 28px))!important;
+  padding:max(env(safe-area-inset-top, 0px), 28px) 2px 5px!important;
+  scroll-margin-top:0!important;
+}
