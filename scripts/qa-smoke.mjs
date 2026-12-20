@@ -1,0 +1,23 @@
+import { readFileSync } from "node:fs";
+import assert from "node:assert/strict";
+const html=readFileSync("www/index.html","utf8");
+const app=readFileSync("www/app.js","utf8");
+const play=readFileSync("www/play.js","utf8");
+const checks=[
+ ["static app screens",["home","profile","live","tikoraPlay"].every(id=>html.includes('id="'+id+'"'))],
+ ["PLAY back control is wired",play.includes('$("tikoraPlayBack")?.addEventListener("click"')],
+ ["PLAY tab navigation is delegated",play.includes('closest("[data-play-tab]")')],
+ ["PLAY video cards open a player",play.includes('closest("[data-play-video]")')&&play.includes("function openVideo(")],
+ ["PLAY live cards invoke join/start",play.includes('closest("[data-play-live]")')],
+ ["PLAY upload action is connected",play.includes('closest("[data-play-upload]")')&&app.includes("onUpload:()=>openTikoraVideoUpload()")],
+ ["PLAY search updates only result grid",play.includes('root.querySelector(".playVideoGrid")')&&!/if\(event\.target\.id==="playSearchInput"\)\{[\s\S]{0,250}?render\(\)/.test(play)],
+ ["live back button is wired",app.includes('getElementById("liveBackBtn")?.addEventListener("click"')],
+ ["live back remembers entry screen",app.includes("window.tikoraLiveReturnScreen=window.tikoraCurrentScreen||\"profile\"")],
+ ["profile action buttons are wired",["savedBtn","friendRequestsBtn","settingsBtn","blockedBtn"].every(id=>app.includes('$("#'+id+'")'))],
+ ["home feed has cache and request deduplication",app.includes('loadState.feedPromise')&&app.includes('loadState.feedLoadedAt')],
+ ["home feed has timeout/retry path",app.includes('Akış sunucudan zamanında yanıt vermedi')&&app.includes('id="retryFeed"')],
+ ["story list has request deduplication",app.includes('loadState.storiesPromise')],
+ ["no literal escaped newline remains in upload modal",!html.includes('>\\n<div id="postMediaEditor">')]
+];
+for(const [name,ok] of checks){console.log((ok?"PASS ":"FAIL ")+name);if(!ok)process.exitCode=1;}
+assert.equal(checks.every(x=>x[1]),true,"TIKORA smoke checks failed");
