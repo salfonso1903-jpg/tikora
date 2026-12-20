@@ -103,7 +103,7 @@ Deno.serve(async (req: Request) => {
     // Hive Visual Moderation processes video frames. For long media it is submitted asynchronously.
     const hiveKey = Deno.env.get("HIVE_VISUAL_API_KEY");
     const hiveModels = (Deno.env.get("HIVE_VISUAL_MODELS") || "").split(",").map(x => x.trim()).filter(Boolean);
-    if (isVideo && hiveKey) {
+    if (isVideo && hiveKey && hiveModels.length > 0) {
       if (action === "scan" && !hiveTaskId) {
         const requestBody: Record<string, unknown> = {
           post_id: postId,
@@ -145,7 +145,7 @@ Deno.serve(async (req: Request) => {
         }
       }
     } else if (isVideo) {
-      providers.hive = { status: "not_configured" };
+      providers.hive = { status: "not_configured", reason: !hiveKey ? "HIVE_VISUAL_API_KEY eksik" : "HIVE_VISUAL_MODELS eksik" };
     }
 
     // ACRCloud file scanning checks audio-only uploads against the configured rights catalogue.
