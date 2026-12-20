@@ -43,7 +43,7 @@ export function initTikoraPlayAdmin(client, options = {}) {
       (row.rights_details ? '<p><b>İzin/kaynak:</b> ' + esc(row.rights_details) + '</p>' : '') +
       (row.license_url ? '<p><a class="playAdminEvidenceLink" href="' + esc(row.license_url) + '" target="_blank" rel="noopener noreferrer">Lisans bağlantısını incele ↗</a></p>' : '') +
       (row.evidence_signed_url ? '<p><a class="playAdminEvidenceLink" href="' + esc(row.evidence_signed_url) + '" target="_blank" rel="noopener noreferrer">Yüklenen özel lisans belgesini aç ↗</a></p>' : '') +
-      '<div class="playAdminScanGrid"><span>Ses parmak izi: <b>' + esc(row.fingerprint_status || "not_started") + '</b></span><span>Görüntü: <b>' + esc(row.visual_safety_status || "not_started") + '</b></span><span>Ses güvenliği: <b>' + esc(row.audio_safety_status || "not_started") + '</b></span><span>Metin/OCR: <b>' + esc(row.text_safety_status || "not_started") + '</b></span></div>' +
+      '<div class="playAdminScanGrid"><span>Müzik parmak izi: <b>' + esc(row.fingerprint_status || "not_started") + '</b></span><span>Video eser eşleşmesi: <b>' + esc(row.video_fingerprint_status || "unavailable") + '</b></span><span>Görüntü güvenliği: <b>' + esc(row.visual_safety_status || "not_started") + '</b></span><span>Ses güvenliği: <b>' + esc(row.audio_safety_status || "not_started") + '</b></span><span>Metin/OCR: <b>' + esc(row.text_safety_status || "not_started") + '</b></span></div>' +
       (row.scan_error ? '<p class="playAdminReason">' + esc(row.scan_error) + '</p>' : '') +
       (row.review_reason ? '<p class="playAdminReason">' + esc(row.review_reason) + '</p>' : '') +
       (flags.length ? '<div class="playAdminFlags"><b>Otomatik işaretler:</b> ' + flags.map(esc).join(" · ") + '</div>' : '') +
