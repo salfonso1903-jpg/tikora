@@ -3400,3 +3400,17 @@ body.screen-play #app{padding-top:0!important}
  .playHeroSlide .playHeroCopy button{font-size:12px!important;padding:8px 11px!important}
 }
 @media(prefers-reduced-motion:reduce){.playHeroTrack,.playHeroDots button{transition:none!important}}
+
+
+/* TIKORA PLAY has an independent bottom navigation; never expose TIKORA's global tabs here. */
+body.screen-play #nav{display:none!important}
+.playBottomNav{display:none;position:fixed;inset:auto 0 0;z-index:90;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;gap:2px;min-height:68px;padding:7px 5px calc(7px + env(safe-area-inset-bottom));box-sizing:border-box;border-top:1px solid #35234b;background:rgba(10,11,24,.97);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+body.screen-play #playBottomNav{display:grid!important}
+.playBottomNav button{display:flex!important;min-width:0;min-height:50px!important;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:5px 2px!important;border:0!important;border-radius:12px!important;background:transparent!important;color:#b9accb!important;box-shadow:none!important}
+.playBottomNav button svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.playBottomNav button span{font-size:9px;font-weight:700;line-height:1.1;white-space:nowrap}
+.playBottomNav button.active{background:#28153b!important;color:#f0abfc!important}
+.playBottomNav button.active svg{stroke-width:2.5;filter:drop-shadow(0 0 5px #d946ef66)}
+.playShell{padding-bottom:calc(92px + env(safe-area-inset-bottom))!important}
+.playContent{padding-bottom:22px!important}
+@media(min-width:700px){.playBottomNav{left:50%;right:auto;width:min(100%,900px);transform:translateX(-50%);border-left:1px solid #35234b;border-right:1px solid #35234b;border-radius:16px 16px 0 0}}
