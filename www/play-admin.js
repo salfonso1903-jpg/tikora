@@ -43,9 +43,11 @@ export function initTikoraPlayAdmin(client, options = {}) {
       (row.rights_details ? '<p><b>İzin/kaynak:</b> ' + esc(row.rights_details) + '</p>' : '') +
       (row.license_url ? '<p><a class="playAdminEvidenceLink" href="' + esc(row.license_url) + '" target="_blank" rel="noopener noreferrer">Lisans bağlantısını incele ↗</a></p>' : '') +
       (row.evidence_signed_url ? '<p><a class="playAdminEvidenceLink" href="' + esc(row.evidence_signed_url) + '" target="_blank" rel="noopener noreferrer">Yüklenen özel lisans belgesini aç ↗</a></p>' : '') +
+      '<div class="playAdminScanGrid"><span>Ses parmak izi: <b>' + esc(row.fingerprint_status || "not_started") + '</b></span><span>Görüntü: <b>' + esc(row.visual_safety_status || "not_started") + '</b></span><span>Ses güvenliği: <b>' + esc(row.audio_safety_status || "not_started") + '</b></span><span>Metin/OCR: <b>' + esc(row.text_safety_status || "not_started") + '</b></span></div>' +
+      (row.scan_error ? '<p class="playAdminReason">' + esc(row.scan_error) + '</p>' : '') +
       (row.review_reason ? '<p class="playAdminReason">' + esc(row.review_reason) + '</p>' : '') +
       (flags.length ? '<div class="playAdminFlags"><b>Otomatik işaretler:</b> ' + flags.map(esc).join(" · ") + '</div>' : '') +
-      '<div class="playAdminActions"><button type="button" data-right-action="approve" data-right-id="' + esc(row.id) + '">Onayla ve yayınla</button><button type="button" class="playAdminDanger" data-right-action="remove" data-right-id="' + esc(row.id) + '">Reddet / yayından kaldır</button></div>' +
+      '<div class="playAdminActions"><button type="button" data-scan-refresh="' + esc(row.post_id) + '">Tarama sonucunu yenile</button><button type="button" data-right-action="approve" data-right-id="' + esc(row.id) + '" data-post-id="' + esc(row.post_id) + '">Belgeyi inceleyip onayla</button><button type="button" class="playAdminDanger" data-right-action="remove" data-right-id="' + esc(row.id) + '" data-post-id="' + esc(row.post_id) + '">Reddet / sil</button></div>' +
       '</article>';
   }
 
@@ -95,12 +97,20 @@ export function initTikoraPlayAdmin(client, options = {}) {
       if (postsResult.error) throw postsResult.error;
       if (profilesResult.error) throw profilesResult.error;
       const posts = new Map((postsResult.data || []).map(p => [String(p.id), p]));
+      await Promise.all([...posts.values()].map(async post => {
+        const prefix = "storage://tikora-play-quarantine/";
+        if (typeof post.media_url === "string" && post.media_url.startsWith(prefix)) {
+          const path = post.media_url.slice(prefix.length);
+          const signed = await client.storage.from("tikora-play-quarantine").createSignedUrl(path, 600);
+          if (!signed.error) post.media_url = signed.data?.signedUrl || null;
+        }
+      }));
       const profiles = new Map((profilesResult.data || []).map(p => [String(p.id), p]));
 
       root.innerHTML =
         '<div class="playAdminHeader"><div><span class="playAdminEyebrow">TIKORA PLAY · GÜVEN & HAKLAR</span><h2>İnceleme merkezi</h2><p>Şüpheli yüklemeleri ve kullanıcı bildirimlerini buradan değerlendir.</p></div><div class="playAdminToolbar"><button type="button" id="playAdminRefresh">Yenile</button><button type="button" class="secondary" id="playAdminBack">Geri</button></div></div>' +
         '<div class="playAdminStats"><div><b>' + rights.length + '</b><span>İnceleme bekleyen içerik</span></div><div><b>' + reports.length + '</b><span>Açık bildirim</span></div></div>' +
-        '<div class="playAdminNotice"><b>Otomatik kontrol sınırı:</b> Bu sürüm dosya türü, boyutu, hak beyanı ve başlık/açıklama risk işaretlerini kontrol eder. Film/ses parmak izi veri tabanı veya görüntüden yapay zekâ ile içerik tanıma servisi bağlı değildir. Bu nedenle hak sahipliği eşleşmesi kesin olarak otomatik doğrulanmış sayılmaz.</div>' +
+        '<div class="playAdminNotice"><b>Gerçek sağlayıcı taraması:</b> ACRCloud müzik parmak izi ve Hive görüntü/ses/metin sonuçları ayrı ayrı listelenir. Sağlayıcı anahtarları ayarlı değilse veya tarama sonuçlanmadıysa içerik gizli kalır. Bir eşleşme tek başına kesin telif ihlali kanıtı değildir.</div>' +
         '<h3>Şüpheli / lisans doğrulaması bekleyen yüklemeler</h3>' +
         (rights.length ? rights.map(r => rightsCard(r, posts.get(String(r.post_id)), profiles.get(String(r.uploader_id)))).join("") : '<div class="playAdminEmpty">Bekleyen içerik yok.</div>') +
         '<h3>Kullanıcı şikâyetleri ve telif bildirimleri</h3>' +
@@ -115,15 +125,15 @@ export function initTikoraPlayAdmin(client, options = {}) {
   async function decideRight(id, decision) {
     const user = getUser();
     if (!user?.id || !(await checkAccess())) throw new Error("Yönetici yetkisi doğrulanamadı.");
-    const note = window.prompt(decision === "approve" ? "Onay notu (isteğe bağlı):" : "Reddetme/kaldırma gerekçesi:", "") || "";
-    const status = decision === "approve" ? "active" : "removed";
-    const { error } = await client.from("tikora_play_rights").update({
-      status,
-      review_reason: note || (decision === "approve" ? "Yönetici tarafından incelenip onaylandı." : "Yönetici incelemesi sonucunda reddedildi."),
-      reviewed_at: new Date().toISOString(),
-      reviewed_by: user.id
-    }).eq("id", id).eq("status", "under_review");
+    const note = window.prompt(decision === "approve" ? "Yayın hakkı belgesini/itirazı incelediğini doğrula. Onay notu:" : "Reddetme/kaldırma gerekçesi:", "");
+    if (note === null) return;
+    const postId = document.querySelector('[data-right-id="' + CSS.escape(id) + '"]')?.getAttribute("data-post-id");
+    if (!postId) throw new Error("İçerik kimliği bulunamadı.");
+    const { data, error } = await client.functions.invoke("tikora-play-scan", {
+      body: { action: decision === "approve" ? "approve" : "reject", post_id: postId, reason: note.trim() }
+    });
     if (error) throw error;
+    if (data?.error) throw new Error(data.error);
     await load();
   }
 
@@ -149,7 +159,15 @@ export function initTikoraPlayAdmin(client, options = {}) {
       if (event.target.closest("#playAdminRefresh")) { await load(); return; }
       const rightAction = event.target.closest("[data-right-action]");
       const reportAction = event.target.closest("[data-report-action]");
+      const scanRefresh = event.target.closest("[data-scan-refresh]");
       try {
+        if (scanRefresh) {
+          const { data, error } = await client.functions.invoke("tikora-play-scan", { body: { action: "refresh", post_id: scanRefresh.dataset.scanRefresh } });
+          if (error) throw error;
+          if (data?.error) throw new Error(data.error);
+          await load();
+          return;
+        }
         if (rightAction) await decideRight(rightAction.dataset.rightId, rightAction.dataset.rightAction);
         else if (reportAction) await decideReport(reportAction.dataset.reportId, reportAction.dataset.reportAction);
       } catch (error) {
