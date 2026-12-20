@@ -88,17 +88,22 @@ export function initTikoraPlay(client,options={}){
   if(state.musicLoading)return;
   stopMusicPlayback();
   if(!force&&state.musicTracks.length&&Date.now()-state.musicLoadedAt<600000){render();return}
+  const request=++state.musicRequest;
   state.musicLoading=true;state.musicError="";render();
   try{
    const rss=await fetchPlayJson("https://rss.applemarketingtools.com/api/v2/tr/music/most-played/50/songs.json");
+   if(request!==state.musicRequest)return;
    const ids=(rss.feed?.results||[]).map(item=>item.id).filter(Boolean);
    if(!ids.length)throw new Error("Türkiye müzik listesinde parça bulunamadı.");
    const lookup=await fetchPlayJson("https://itunes.apple.com/lookup?country=tr&entity=song&id="+ids.join(","));
+   if(request!==state.musicRequest)return;
    state.musicTracks=(lookup.results||[]).filter(item=>item.wrapperType==="track").map(normaliseAppleTrack).filter(Boolean);
    state.musicLoadedAt=Date.now();
    if(!state.musicTracks.length)throw new Error("Bu listedeki parçalar için dinlenebilir önizleme bulunamadı.");
-  }catch(error){state.musicError=error?.name==="AbortError"?"Müzik kaynağı zamanında yanıt vermedi. Tekrar deneyebilirsin.":(error?.message||"Müzik listesi yüklenemedi.");}
-  finally{state.musicLoading=false;render()}
+  }catch(error){
+   if(request!==state.musicRequest)return;
+   state.musicError=error?.name==="AbortError"?"Müzik kaynağı zamanında yanıt vermedi. Tekrar deneyebilirsin.":(error?.message||"Müzik listesi yüklenemedi.");
+  }finally{if(request===state.musicRequest){state.musicLoading=false;render()}}
  }
  async function searchMusic(query){
   const q=String(query||"").trim(),request=++state.musicRequest;
@@ -276,7 +281,7 @@ export function initTikoraPlay(client,options={}){
  });
  root.addEventListener("input",event=>{
   if(event.target.id==="playSearchInput"){state.search=event.target.value;const cursor=event.target.selectionStart;render();const input=$("playSearchInput");if(input){input.focus();input.setSelectionRange(cursor,cursor)}}
-  if(event.target.id==="playMusicSearchInput"){state.musicQuery=event.target.value;state.musicRequest++;clearTimeout(state.musicSearchTimer);const q=state.musicQuery.trim();if(q.length<2){if(!q){state.musicLoadedAt=0;void loadMusicCatalog(true)}else render();return}state.musicSearchTimer=setTimeout(()=>{void searchMusic(q)},350)}
+  if(event.target.id==="playMusicSearchInput"){state.musicQuery=event.target.value;state.musicRequest++;clearTimeout(state.musicSearchTimer);const q=state.musicQuery.trim();if(q.length<2){state.musicLoading=false;state.musicError="";if(!q){state.musicLoadedAt=0;void loadMusicCatalog(true)}else render();return}state.musicSearchTimer=setTimeout(()=>{void searchMusic(q)},350)}
  });
  $("tikoraPlayBack")?.addEventListener("click",()=>options.onBack?.());
  $("playRefresh")?.addEventListener("click",()=>{if(state.tab==="music"){state.musicLoadedAt=0;if(state.musicQuery.trim().length>=2)void searchMusic(state.musicQuery);else void loadMusicCatalog(true)}else if(state.tab==="movies"){state.moviesLoadedAt=0;void loadMoviesCatalog(true)}else void load(true)});
