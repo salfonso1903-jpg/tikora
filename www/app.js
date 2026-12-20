@@ -616,19 +616,31 @@ async function publish(){
  }
 }
 function openTikoraVideoUpload(){
- if(!user){toast("Video yüklemek için önce giriş yap.");return}
+ if(!user){toast("İçerik yüklemek için önce giriş yap.");return}
  const dialog=$("postDialog"),media=$("media"),form=$("postForm");
  if(!dialog||!media||!form||dialog.open)return;
- dialog.dataset.mode="play";media.accept="video/*";media.setAttribute("capture","environment");
- const heading=form.querySelector("h2"),intro=$("playUploadIntro"),picker=$("playUploadPicker"),caption=$("caption"),actions=form.querySelector(".actions");
- if(heading)heading.textContent="TIKORA PLAY";
- if(intro)intro.hidden=false;if(picker)picker.hidden=false;
- if(caption){caption.placeholder="Videona bir başlık veya açıklama ekle";caption.hidden=true}media.hidden=true;if(actions)actions.hidden=true;
- const choose=mode=>{dialog.dataset.mode=mode;if(intro)intro.hidden=true;if(picker)picker.hidden=true;if(heading)heading.textContent=mode==="shorts"?"Shorts videosu oluştur":"Video yükle";if(caption)caption.hidden=false;media.hidden=false;if(actions)actions.hidden=false;media.accept="video/*";media.click()};
- const videoChoice=$("playUploadVideo"),shortsChoice=$("playUploadShorts"),liveChoice=$("playUploadLive");if(videoChoice)videoChoice.onclick=()=>choose("video");
- if(shortsChoice)shortsChoice.onclick=()=>choose("shorts");
- if(liveChoice)liveChoice.onclick=()=>{dialog.close();prepareTikoraLiveScreen()};
- dialog.addEventListener("close",()=>{delete dialog.dataset.mode;media.accept="image/*,video/*";media.removeAttribute("capture");if(heading)heading.textContent="Yeni gönderi";if(intro)intro.hidden=true;if(picker)picker.hidden=true;if(caption)caption.placeholder="Aklından neler geçiyor?"},{once:true});
+ dialog.dataset.mode="play";media.accept="video/*,audio/*";media.removeAttribute("capture");
+ const heading=form.querySelector("h2"),intro=$("playUploadIntro"),picker=$("playUploadPicker"),caption=$("caption"),actions=form.querySelector(".actions"),rights=$("playUploadRights");
+ if(heading)heading.textContent="TIKORA PLAY · İçerik yükle";
+ if(intro)intro.hidden=false;if(picker)picker.hidden=false;if(rights)rights.hidden=true;
+ if(caption){caption.placeholder="İçerik başlığı ve açıklaması";caption.hidden=true}media.hidden=true;if(actions)actions.hidden=true;
+ const choose=button=>{
+  const kind=button.dataset.playKind||"video";
+  if($("playContentKind"))$("playContentKind").value=kind;
+  dialog.dataset.mode="play";if(intro)intro.hidden=true;if(picker)picker.hidden=true;
+  if(heading)heading.textContent="TIKORA PLAY · "+button.querySelector("b")?.textContent;
+  if(caption)caption.hidden=false;media.hidden=false;if(actions)actions.hidden=false;if(rights)rights.hidden=false;
+  media.accept=kind==="music"?"audio/*":"video/*";
+  media.click();
+ };
+ picker?.querySelectorAll("[data-play-kind]").forEach(button=>button.onclick=()=>choose(button));
+ const liveChoice=$("playUploadLive");if(liveChoice)liveChoice.onclick=()=>{dialog.close();prepareTikoraLiveScreen()};
+ dialog.addEventListener("close",()=>{
+  delete dialog.dataset.mode;media.accept="image/*,video/*";media.removeAttribute("capture");
+  if(heading)heading.textContent="Yeni gönderi";if(intro)intro.hidden=true;if(picker)picker.hidden=true;if(rights)rights.hidden=true;
+  if(caption){caption.placeholder="Aklından neler geçiyor?";caption.hidden=false}
+  media.hidden=false;if(actions)actions.hidden=false;
+ },{once:true});
  dialog.showModal();
 }
 async function loadVideos(force=false){if(!force&&$("videoFeed")?.dataset.loaded==="1"&&Date.now()-loadState.videoLoadedAt<90000)return;if(loadState.videoPromise)return loadState.videoPromise;loadState.videoPromise=(async()=>{let {data,error}=await client.from("posts").select("id,user_id,caption,media_url,media_type,created_at,profiles(username,avatar_url,is_verified)").eq("media_type","video").order("created_at",{ascending:false}).limit(20);if(error){$("videoFeed").innerHTML=`<p class="empty">${esc(error.message)}</p>`;return}$("videoFeed").innerHTML=(data||[]).filter(p=>!userPrefs.muted_ids.includes(String(p.user_id))&&!userPrefs.archive_ids.includes(String(p.id))).map(p=>`<article class="reel"><video controls playsinline preload="none" src="${esc(p.media_url)}"></video><p><b>@${esc(p.profiles?.username||"kullanici")}</b><br>${esc(p.caption||"")}<br><button data-like="${p.id}" aria-pressed="false">♡ Beğen</button> <button data-comments="${p.id}">Yorumlar</button></p></article>`).join("")||'<div class="empty" style="padding:28px 16px;text-align:center"><p style="margin:0 0 16px">Henüz video yok.</p><button id="emptyVideoUploadBtn" type="button" style="display:inline-flex!important;visibility:visible!important;opacity:1!important;align-items:center;justify-content:center;min-height:48px;padding:13px 22px;background:#35bd88;color:#062116;border:0;border-radius:12px;font-size:16px;font-weight:800">＋ Video paylaş</button></div>';$("videoFeed").querySelector("#emptyVideoUploadBtn")?.addEventListener("click",()=>{if(!user){toast("Önce giriş yap.");return}const dialog=$("postDialog"),media=$("media");if(!dialog||!media)return;dialog.dataset.mode="reels";media.accept="video/*";const heading=dialog.querySelector("h2");if(heading)heading.textContent="Video paylaş";if(!dialog.open)dialog.showModal();dialog.addEventListener("close",()=>{delete dialog.dataset.mode;media.accept="image/*,video/*";if(heading)heading.textContent="Yeni gönderi"},{once:true})});$("videoFeed").querySelectorAll("video").forEach(video=>video.addEventListener("ended",()=>{onTikoraReelCompleted().catch(error=>console.warn("Geçiş reklamı hatası:",error))}));bindPostActions();$("videoFeed").dataset.loaded="1";loadState.videoLoadedAt=Date.now();})().finally(()=>loadState.videoPromise=null);return loadState.videoPromise}
