@@ -199,7 +199,7 @@ async function submitHive(post: any) {
   });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error("Hive içerik güvenliği taraması başlatılamadı (" + response.status + ").");
-  return { state: "pending", taskId: String(payload?.task_id ?? payload?.id ?? payload?.task?.id ?? ""), response: payload };
+  return { state: "pending", taskId: String(payload?.task_id ?? payload?.task_ids?.[0] ?? payload?.id ?? payload?.task?.id ?? ""), response: payload };
 }
 async function checkAcrCloud(rights: any) {
   const token = env("ACRCLOUD_BEARER_TOKEN");
@@ -220,13 +220,48 @@ async function checkAcrCloud(rights: any) {
   return { state: "error", error: "ACRCloud medya dosyasını çözümleyemedi.", response: payload };
 }
 async function refreshScan(postId: string) {
-  const { rights } = await loadPost(postId);
-  if (rights.acrcloud_file_id && rights.fingerprint_status === "pending") {
-    const acr = await checkAcrCloud(rights);
+  const { post, rights } = await loadPost(postId);
+  const patch: Record<string, unknown> = {};
+  const errors: string[] = [];
+  const states = ["not_started", "unavailable", "error"];
+  if (!rights.acrcloud_file_id && states.includes(rights.fingerprint_status)) {
+    try {
+      const acr = await submitAcrCloud(post);
+      patch.fingerprint_status = acr.state;
+      if (acr.fileId) patch.acrcloud_file_id = acr.fileId;
+      patch.scan_error = null;
+    } catch (error) {
+      patch.fingerprint_status = "error";
+      errors.push("ACRCloud: " + (error as Error).message);
+    }
+  }
+  const hiveStatuses = [rights.visual_safety_status, rights.audio_safety_status, rights.text_safety_status];
+  if (!rights.hive_task_id && hiveStatuses.some(status => states.includes(status))) {
+    try {
+      const hive = await submitHive(post);
+      patch.visual_safety_status = hive.state;
+      patch.audio_safety_status = hive.state;
+      patch.text_safety_status = hive.state;
+      if (hive.taskId) patch.hive_task_id = hive.taskId;
+    } catch (error) {
+      patch.visual_safety_status = "error";
+      patch.audio_safety_status = "error";
+      patch.text_safety_status = "error";
+      errors.push("Hive: " + (error as Error).message);
+    }
+  }
+  if (Object.keys(patch).length) {
+    if (errors.length) patch.scan_error = errors.join(" | ");
+    await service.from("tikora_play_rights").update(patch).eq("post_id", postId);
+  }
+
+  const { rights: current } = await loadPost(postId);
+  if (current.acrcloud_file_id && current.fingerprint_status === "pending") {
+    const acr = await checkAcrCloud(current);
     if (acr.state === "clear") {
       await service.from("tikora_play_rights").update({ fingerprint_status: "clear" }).eq("post_id", postId);
     } else if (acr.state === "flagged") {
-      await holdForReview(postId, acr.flags || ["copyright_audio_match"], "ACRCloud referans kataloğunda eşleşen müzik buldu; hak/lisans doğrulanana kadar yayına alınmadı.", { fingerprint_status: "flagged", scan_provider_results: { acrcloud: acr.response } });
+      await holdForReview(postId, acr.flags || ["copyright_audio_match"], "ACRCloud referans kataloğunda eşleşen müzik buldu; hak/lisans doğrulanana kadar yayına alınmadı.", { fingerprint_status: "flagged", scan_provider_results: { ...(current.scan_provider_results || {}), acrcloud: acr.response } });
     } else if (acr.state === "error") {
       await holdForReview(postId, ["acrcloud_scan_error"], acr.error || "ACRCloud kontrolü tamamlanamadı.", { fingerprint_status: "error", scan_error: acr.error });
     }
