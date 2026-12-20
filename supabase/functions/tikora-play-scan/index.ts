@@ -205,6 +205,7 @@ async function holdForReview(postId: string, flags: string[], reason: string, sc
 async function maybePublishClean(postId: string) {
   const { post, rights } = await loadPost(postId);
   const ready = rights.fingerprint_status === "clear" &&
+    (post.media_type === "audio" || rights.video_fingerprint_status === "clear") &&
     rights.visual_safety_status === "clear" &&
     rights.audio_safety_status === "clear" &&
     rights.text_safety_status === "clear";
