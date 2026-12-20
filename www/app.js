@@ -168,6 +168,7 @@ function showScreen(name,opts={}){
  if(name!=="live"&&!opts.fromPop)window.tikoraLiveNavigationPending=false;
  const target=$(name);
  if(!target)return;
+ if(name!=="tikoraPlay")window.tikoraPlayController?.stopMedia?.();
  if(name==="messages"){
   const header=target.querySelector(".dmInboxHeader"),actions=target.querySelector(".dmHeaderActions"),search=target.querySelector(".dmSearchWrap");
   if(header){header.hidden=false;header.style.setProperty("display","flex","important");header.style.setProperty("visibility","visible","important");header.style.setProperty("min-height","58px","important");}
