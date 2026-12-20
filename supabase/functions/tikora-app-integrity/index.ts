@@ -124,8 +124,12 @@ Deno.serve(async (req) => {
     const timestamp = Number(requestDetails.timestampMillis || 0);
     const requestFresh = Number.isFinite(timestamp) && Math.abs(Date.now() - timestamp) <= 3 * 60 * 1000;
     const requestMatches = requestDetails.requestPackageName === packageName && requestDetails.nonce === nonce && requestFresh;
+    const suppliedCertificates = Array.isArray(appIntegrity.certificateSha256Digest)
+      ? appIntegrity.certificateSha256Digest.map((x: unknown) => String(x).toUpperCase()) : [];
+    const expectedCertificate = String(Deno.env.get("TIKORA_PLAY_SIGNING_CERT_SHA256") || "").replace(/:/g, "").toUpperCase();
+    const certificateMatches = !expectedCertificate || suppliedCertificates.includes(expectedCertificate);
     const appRecognized = appIntegrity.appRecognitionVerdict === "PLAY_RECOGNIZED" &&
-      (appIntegrity.packageName || packageName) === packageName;
+      appIntegrity.packageName === packageName && certificateMatches;
     const deviceTrusted = deviceVerdicts.includes("MEETS_DEVICE_INTEGRITY");
     const licensingVerdict = String(accountDetails.appLicensingVerdict || "UNEVALUATED");
     const licensed = licensingVerdict === "LICENSED";
