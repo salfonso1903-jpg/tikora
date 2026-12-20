@@ -277,6 +277,11 @@ function initTikoraBackNavigation(){
    return;
   }
   const target=event.state&&event.state.tikoraScreen?event.state.tikoraScreen:"home";
+  if(target==="tikoraPlay"){
+   showScreen("tikoraPlay",{fromPop:true});
+   window.tikoraPlayController?.setTab(event.state?.tikoraPlayTab||"home",{fromPop:true});
+   return;
+  }
   if(document.getElementById(target)&&!document.getElementById(target).hidden||document.getElementById(target)){
    showScreen(target,{fromPop:true});
   }else{
