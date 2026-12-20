@@ -24,7 +24,7 @@ const checks=[
  ["PLAY rights declaration UI exists",["playContentKind","playRightsBasis","playRightsAgree","playLicenseUrl","playRightsEvidence"].every(id=>html.includes('id="'+id+'"'))],
  ["PLAY uploads persist rights metadata",app.includes('from("tikora_play_rights").insert')],
  ["PLAY audio uploads are supported",app.includes('file.type.startsWith("audio/")?"audio"')],
- ["PLAY copyright report action exists",play.includes("Telif / hak ihlali bildir")&&play.includes('reason:"Telif hakkı / izinsiz yayın bildirimi"')],
+ ["PLAY copyright report action exists",play.includes("Telif / hak ihlali bildir")&&play.includes('type:"copyright"')],
  ["PLAY categories include movies series cartoons music",["movie","series","cartoon","music"].every(kind=>html.includes('data-play-kind="'+kind+'"'))]
 ,
  ["PLAY audio feed uses audio player",app.includes('p.media_type==="audio"')&&app.includes('<audio class="postMedia"')],
@@ -37,7 +37,7 @@ const checks=[
  [ "PLAY pending posts are hidden by row-level security",migration.includes("tikora_hide_unapproved_play_posts") ],
  [ "PLAY media uses resumable TUS uploads",app.includes("uploadTikoraPlayMediaResumable")&&pkg.includes('"tus-js-client": "4.3.1"') ],
  [ "PLAY supports Shorts, music video, podcast, trailer and education",["shorts","music_video","podcast","trailer","education"].every(kind=>html.includes('data-play-kind="'+kind+'"')) ],
- [ "PLAY expanded categories are query-filtered",play.includes("matchesKind(post,kind)")&&play.includes('"shorts","education"].includes(state.tab)') ]
+ [ "PLAY expanded categories are query-filtered",play.includes("matchesKind(p,kind)")&&play.includes('"shorts","education"].includes(state.tab)') ]
 ];
 for(const [name,ok] of checks){console.log((ok?"PASS ":"FAIL ")+name);if(!ok)process.exitCode=1;}
 assert.equal(checks.every(x=>x[1]),true,"TIKORA smoke checks failed");
