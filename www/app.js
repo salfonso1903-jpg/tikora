@@ -581,7 +581,7 @@ async function publish(){
   if(kind!=="music"&&!file.type.startsWith("video/")){toast("Bu içerik türü için video dosyası seçmelisin.");return}
   if(!basis){toast("Telif kullanım hakkının dayanağını seç.");return}
   if(!$("playRightsAgree")?.checked){toast("Telif ve yayın izni beyanını onaylamalısın.");return}
-  if(["authorized","creative_commons"].includes(basis)&&!rightsDetails&&!licenseUrl){toast("İzin veya lisans bilgisi eklemelisin.");return}
+  if(["authorized","creative_commons","public_domain"].includes(basis)&&!rightsDetails&&!licenseUrl){toast("İzin, lisans veya kamu malı kaynağı bilgisi eklemelisin.");return}
   if(basis==="creative_commons"&&!licenseUrl){toast("Creative Commons lisans bağlantısını eklemelisin.");return}
  }
  if(userPrefs.daily_post_limit>0){const start=new Date();start.setHours(0,0,0,0);const count=await client.from("posts").select("id",{count:"exact",head:true}).eq("user_id",user.id).gte("created_at",start.toISOString());if(count.error){safeErr(count.error);return}if((count.count||0)>=userPrefs.daily_post_limit){toast("Günlük gönderi paylaşma sınırına ulaştın");return}}
