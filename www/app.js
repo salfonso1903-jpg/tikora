@@ -13,6 +13,14 @@ if(!cfg.supabaseUrl || !cfg.supabaseAnonKey) {
   throw new Error("TIKORA Supabase config missing");
 }
 const client=createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);
+// Start the Supabase TLS connection before the first authenticated data request.
+try{
+ const link=document.createElement("link");
+ link.rel="preconnect";link.href=new URL(cfg.supabaseUrl).origin;
+ link.crossOrigin="anonymous";link.dataset.tikoraSupabasePreconnect="1";
+ document.head.appendChild(link);
+}catch(error){console.debug("Supabase connection warm-up skipped:",error)}
+
 initTikoraMarket(client,{getUser:()=>user,navigate:name=>showScreen(name)});
 const $=id=>document.getElementById(id);
 // Bind bottom navigation immediately, before optional screen initializers.
@@ -326,9 +334,7 @@ async function afterAuth(){
  try{showScreen("home")}catch(e){console.warn("Ana sayfa geçişi tamamlanamadı",e);$("home").hidden=false;}
  // Stories load only while Home is active; showScreen("home") owns their refresh.
  runWhenIdle(()=>refreshNotificationCount().catch(e=>console.warn("Bildirim sayısı yüklenemedi",e)),1800);
- runWhenIdle(()=>{if(window.tikoraCurrentScreen==="home")loadVideos().catch(e=>console.warn("Reels ön yüklemesi başarısız",e))},2800);
- runWhenIdle(()=>{if(window.tikoraCurrentScreen==="home")loadInbox().catch(e=>console.warn("Mesaj kutusu ön yüklemesi başarısız",e))},3800);
- runWhenIdle(()=>{if(window.tikoraCurrentScreen==="home")loadProfile().catch(e=>console.warn("Profil ön yüklemesi başarısız",e))},5000);
+ // Hidden screens are loaded on demand by showScreen(); avoid competing with the home feed on mobile data.
  runWhenIdle(()=>{try{startNotificationRealtime()}catch(e){console.warn("Bildirim bağlantısı başlatılamadı",e)}},2200);
  runWhenIdle(()=>client.from("profiles").select("*").eq("id",signedInUser.id).maybeSingle().then(async({data,error})=>{
   if(user?.id!==signedInUser.id||error)return;
@@ -383,6 +389,16 @@ async function loadFeed(force=false){
    return bf-af||new Date(b.created_at)-new Date(a.created_at);
   });
   $("feed").innerHTML=posts.length?posts.map(postCard).join():'<p class="empty">'+(mode==="following"?"Henüz takip ettiğin hesaplardan gönderi yok.":mode==="favorites"?"Henüz favorilerine eklediğin hesap yok veya gönderi paylaşmamışlar.":"Henüz gönderi yok. İlk paylaşımı sen yap!")+'</p>';
+  // Prioritize only the first visible feed images; keep the rest lazy to protect mobile bandwidth.
+  let prioritizedImages=0;
+  $("feed").querySelectorAll(".postMedia").forEach(image=>{
+   if(image.tagName!=="IMG")return;
+   if(prioritizedImages<2){
+    image.loading="eager";
+    image.setAttribute("fetchpriority",prioritizedImages===0?"high":"auto");
+    prioritizedImages++;
+   }else image.loading="lazy";
+  });
   $("feed").dataset.loaded="1";
   const title=$("feedModeTitle");
   if(title)title.textContent=mode==="following"?"Takip ettiklerin":mode==="favorites"?"Favoriler":"Senin için";
@@ -496,11 +512,11 @@ async function tikoraRenderImage(file,settings){
  if(!file||!file.type.startsWith("image/"))return file;
  const s=settings||{};const bitmap=await createImageBitmap(file);
  try{
-  const maxSide=4096,scale=Math.min(1,maxSide/Math.max(bitmap.width,bitmap.height));
+  const maxSide=2560,scale=Math.min(1,maxSide/Math.max(bitmap.width,bitmap.height));
   const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
   const ctx=canvas.getContext("2d",{alpha:false});if(!ctx)throw new Error("Fotoğraf düzenleyici açılamadı");
   ctx.filter=tikoraImageFilterCss(s);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
-  const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error("Düzenlenmiş fotoğraf oluşturulamadı")),file.type==="image/png"?"image/png":"image/jpeg",.94));
+  const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error("Düzenlenmiş fotoğraf oluşturulamadı")),file.type==="image/png"?"image/png":"image/jpeg",.88));
   const ext=blob.type==="image/png"?"png":"jpg";return new File([blob],(file.name||"tikora-photo").replace(/\.[^.]+$/,"")+`-tikora.${ext}`,{type:blob.type,lastModified:Date.now()});
  }finally{bitmap.close?.()}
 }
