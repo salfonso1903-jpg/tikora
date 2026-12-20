@@ -12,6 +12,8 @@ let initialization = null;
 let bannerVisible = false;
 let interstitialReady = false;
 let completedReels = 0;
+let adFreeEntitlement = false;
+window.addEventListener('tikora:adfree', event => { adFreeEntitlement = event?.detail?.active === true; if (adFreeEntitlement) { if (bannerVisible) AdMob.hideBanner().catch(()=>{}); bannerVisible=false; clearBannerSpace(); } });
 
 export async function initializeTikoraAds() {
   if (!Capacitor.isNativePlatform()) return false;
@@ -65,6 +67,7 @@ function clearBannerSpace() {
 export async function updateTikoraAdsForScreen(screen) {
   if (!Capacitor.isNativePlatform()) return;
   if (!initialized) return;
+  if (adFreeEntitlement) { if (bannerVisible) { try { await AdMob.hideBanner(); } catch (_) {} bannerVisible=false; } clearBannerSpace(); return; }
 
   // Keep a banner visible across the three main content surfaces.
   const shouldShowBanner = screen === "home" || screen === "reels" || screen === "tikoraPlay";
@@ -113,7 +116,7 @@ export async function updateTikoraAdsForScreen(screen) {
 }
 
 export async function onTikoraReelCompleted() {
-  if (!Capacitor.isNativePlatform() || !initialized) return;
+  if (!Capacitor.isNativePlatform() || !initialized || adFreeEntitlement) return;
   completedReels += 1;
   if (completedReels % 6 !== 0) return;
 
