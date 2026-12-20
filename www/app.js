@@ -76,7 +76,7 @@ function runUiAction(task,label="İşlem"){
  }catch(error){console.error("TIKORA "+label+" hatası:",error);safeErr(error)}
 }
 
-window.tikoraPlayController=initTikoraPlay(client,{getUser:()=>user,isVideoVisible:post=>!userPrefs.muted_ids.includes(String(post.user_id))&&!userPrefs.archive_ids.includes(String(post.id)),onBack:()=>returnToScreen("profile"),onOpenProfile:id=>runUiAction(()=>openUser(id),"Profil"),onComments:id=>runUiAction(()=>showComments(id),"Yorumlar"),onJoinLive:id=>runUiAction(()=>joinTikoraLive(id),"Canlı yayın"),onLike:id=>runUiAction(()=>toggleLike(id),"Beğeni"),onOpenLive:()=>{if(window.tikoraLiveJoined){window.tikoraLiveReturnScreen=window.tikoraCurrentScreen||"profile";showScreen("live")}else prepareTikoraLiveScreen()},onUpload:()=>openTikoraVideoUpload()});
+window.tikoraPlayController=initTikoraPlay(client,{getUser:()=>user,isVideoVisible:post=>!userPrefs.muted_ids.includes(String(post.user_id))&&!userPrefs.archive_ids.includes(String(post.id)),onBack:()=>returnToScreen("profile"),onOpenProfile:id=>runUiAction(()=>openUser(id),"Profil"),onComments:id=>runUiAction(()=>showComments(id),"Yorumlar"),onJoinLive:id=>runUiAction(()=>joinTikoraLive(id),"Canlı yayın"),onLike:id=>runUiAction(()=>toggleLike(id),"Beğeni"),onOpenLive:()=>runUiAction(()=>{if(window.tikoraLiveJoined){window.tikoraLiveReturnScreen=window.tikoraCurrentScreen||"profile";showScreen("live")}else prepareTikoraLiveScreen()},"Canlı yayın"),onUpload:()=>openTikoraVideoUpload()});
 // Remember where the user opened the live screen so its back button returns to the right place.
 document.getElementById("liveBackBtn")?.addEventListener("click",()=>{
  const destination=window.tikoraLiveReturnScreen||"profile";
@@ -516,7 +516,20 @@ async function showComments(id){
  document.body.appendChild(d);d.showModal();
  d.addEventListener("click",event=>{if(event.target===d)d.close()});
  d.addEventListener("cancel",()=>d.close());
- d.querySelector("#sendComment").onclick=async()=>{const body=d.querySelector("#newComment").value.trim();if(!body)return;const r=await client.from("comments").insert({post_id:id,user_id:user.id,body});if(r.error){safeErr(r.error);return}const owner=posts.find(p=>String(p.id)===String(id))?.user_id;if(owner&&owner!==user.id)await client.from("notifications").insert({user_id:owner,actor_id:user.id,type:"comment",reference_id:id});d.close();toast("Yorum eklendi");await loadFeed(true)};
+ const sendButton=d.querySelector("#sendComment");
+ sendButton.onclick=async()=>{
+  if(sendButton.disabled)return;
+  const body=d.querySelector("#newComment").value.trim();if(!body)return;
+  sendButton.disabled=true;sendButton.textContent="Gönderiliyor…";
+  try{
+   const r=await client.from("comments").insert({post_id:id,user_id:user.id,body});
+   if(r.error)throw r.error;
+   const owner=posts.find(p=>String(p.id)===String(id))?.user_id;
+   if(owner&&owner!==user.id){const notice=await client.from("notifications").insert({user_id:owner,actor_id:user.id,type:"comment",reference_id:id});if(notice.error)console.warn("Yorum bildirimi kaydedilemedi:",notice.error.message)}
+   d.close();toast("Yorum eklendi");void loadFeed(true);
+  }catch(error){safeErr(error)}
+  finally{sendButton.disabled=false;sendButton.textContent="Paylaş"}
+ };
  d.addEventListener("close",()=>{stopStoryProgress();d.remove()});
 }
 async function showLikers(id){
