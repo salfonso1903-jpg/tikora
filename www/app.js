@@ -359,7 +359,7 @@ async function refreshLaunchCampaign(){const count=await client.from("profiles")
 function verifiedBadge(on){return on?'<span class="verifiedBadge" role="img" aria-label="Doğrulanmış hesap" title="Doğrulanmış hesap">✓</span>':""}
 const TIKORA_FOUNDER_ID="20dc3e4d-4d5c-463b-95df-4d659bcda82e";
 function founderBadge(id){return String(id||"")===TIKORA_FOUNDER_ID?'<span class="founderBadge" role="img" aria-label="A harfli TIKORA kurucu tacı" title="TIKORA Kurucusu"><svg viewBox="0 0 20 20" width="23px" height="23px" xmlns="http://www.w3.org/2000/svg"><path d="M2 6.5 6 10l4-7 4 7 4-3.5-1.5 9h-13zM4 17h12" fill="#d6a63d" stroke="#805817" stroke-linejoin="round"/><text x="10" y="14.2" text-anchor="middle" font-family="Arial,sans-serif" font-size="7.5" font-weight="900" fill="#38240a" stroke="none">A</text></svg></span>':""}
-function media(p){if(!p.media_url)return "";return p.media_type==="video"?`<video class="postMedia" controls playsinline preload="none" src="${esc(p.media_url)}" data-dblike="${p.id}"></video>`:`<img class="postMedia" loading="lazy" decoding="async" src="${esc(p.media_url)}" data-dblike="${p.id}">`}
+function media(p){if(!p.media_url)return "";if(p.media_type==="video")return `<video class="postMedia" controls playsinline preload="none" src="${esc(p.media_url)}" data-dblike="${p.id}"></video>`;if(p.media_type==="audio")return `<audio class="postMedia" controls preload="metadata" src="${esc(p.media_url)}"></audio>`;return `<img class="postMedia" loading="lazy" decoding="async" src="${esc(p.media_url)}" data-dblike="${p.id}">`}
 function postCard(p){const avatar=p.profiles?.avatar_url?'<img class="avatarImg" loading="lazy" decoding="async" src="'+esc(p.profiles.avatar_url)+'">':'<div class="avatar">'+esc((p.profiles?.username||"?")[0].toUpperCase())+'</div>';const own=user&&p.user_id===user.id;return `<article class="post"><div class="postTop">${avatar}<button type="button" class="userLink" data-user="${p.user_id}">@${esc(p.profiles?.username||"kullanici")}</button>${verifiedBadge(p.profiles?.is_verified)}${founderBadge(p.user_id)}</div>${own?`<details class="postMore"><summary aria-label="Gönderi seçenekleri" title="Diğer seçenekler">⋮</summary><div class="postMoreMenu"><button type="button" data-edit-post="${p.id}">Düzenle</button><button type="button" data-archive-post="${p.id}">Arşivle</button><button type="button" data-delete-post="${p.id}">Sil</button></div></details>`:""}${media(p)}<div class="postText">${esc(p.caption||"")}</div><div class="postStats"><button data-likers="${p.id}"><b data-like-count="${p.id}">0</b> beğenme</button><button data-comments="${p.id}"><b data-comment-count="${p.id}">0</b> yorum</button></div><div class="postActions"><button data-like="${p.id}" aria-pressed="false">♡ Beğen</button><button class="postCommentButton" type="button" data-comments="${p.id}" aria-label="Yorum yap" title="Yorum yap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 0 0-7.18 13.05L4 20.5l3.96-1.05A8.5 8.5 0 1 0 12 3.5Z"/><circle class="commentDots" cx="8.5" cy="12" r="1"/><circle class="commentDots" cx="12" cy="12" r="1"/><circle class="commentDots" cx="15.5" cy="12" r="1"/></svg></button><button data-share="${p.id}">↗ Paylaş</button><button data-save="${p.id}">☆ Kaydet</button>${!own?'<button data-report-post="'+p.id+'">Şikâyet et</button>':""}</div></article>`}
 async function loadFeed(force=false){
  const feedModeKey=String(user?.id||"")+":"+(window.tikoraFeedMode||"forYou")+":"+String(!!userPrefs.following_only)+":"+String(!!userPrefs.hide_suggested_posts);
@@ -568,21 +568,79 @@ function tikoraBindMediaEditor(root,prefix,onChange){
  update();return state;
 }
 
-async function publish(){let file=$("media").files[0],caption=$("caption").value.trim();if(["reels","video","shorts"].includes($("postDialog")?.dataset.mode)&&(!file||!file.type.startsWith("video/"))){toast("Reels paylaşmak için bir video seç.");return}if(userPrefs.daily_post_limit>0){const start=new Date();start.setHours(0,0,0,0);const count=await client.from("posts").select("id",{count:"exact",head:true}).eq("user_id",user.id).gte("created_at",start.toISOString());if(count.error){safeErr(count.error);return}if((count.count||0)>=userPrefs.daily_post_limit){toast("Günlük gönderi paylaşma sınırına ulaştın");return}}if(!file&&!caption){toast("Metin veya fotoğraf/video ekle.");return}if(file&&file.size>100*1024*1024){toast("Dosya en fazla 100 MB olabilir");return}let media_url=null,media_type=null;if(file){if(file.type.startsWith("image/")){try{file=await tikoraRenderImage(file,window.__tikoraPostEditorState||{})}catch(e){safeErr(e);return}}if(file.size>100*1024*1024){toast("Dosya en fazla 100 MB olabilir");return}const ext=(file.name.split(".").pop()||"bin").toLowerCase(),path=`${user.id}/${Date.now()}.${ext}`;const up=await client.storage.from("media").upload(path,file,{upsert:false});if(up.error){toast("Medya yüklenemedi: "+up.error.message);return}media_url=client.storage.from("media").getPublicUrl(path).data.publicUrl;media_type=file.type.startsWith("video")?"video":"image"}const ins=await client.from("posts").insert({user_id:user.id,caption,media_url,media_type});if(ins.error){safeErr(ins.error);return}$("postDialog").close();$("caption").value="";$("media").value="";toast("Gönderin paylaşıldı");loadFeed(true);loadVideos(true);window.tikoraPlayController?.refresh().catch(error=>console.warn("TIKORA PLAY yenilenemedi:",error))}
+async function publish(){
+ let file=$("media").files[0],caption=$("caption").value.trim();
+ const dialog=$("postDialog"),isPlay=dialog?.dataset.mode==="play";
+ const kind=$("playContentKind")?.value||"video",basis=$("playRightsBasis")?.value||"";
+ const rightsDetails=$("playRightsDetails")?.value.trim()||"",attribution=$("playAttribution")?.value.trim()||"",licenseUrl=$("playLicenseUrl")?.value.trim()||"";
+ if(["reels","video","shorts"].includes(dialog?.dataset.mode)&&(!file||!file.type.startsWith("video/"))){toast("Video paylaşmak için bir video seç.");return}
+ if(isPlay){
+  if(!file){toast("Yüklemek için bir video veya ses dosyası seç.");return}
+  if(!["video","movie","series","cartoon","music","documentary","sports","gaming","other"].includes(kind)){toast("İçerik türünü seç.");return}
+  if(kind==="music"&&!file.type.startsWith("audio/")){toast("Müzik için ses dosyası seçmelisin.");return}
+  if(kind!=="music"&&!file.type.startsWith("video/")){toast("Bu içerik türü için video dosyası seçmelisin.");return}
+  if(!basis){toast("Telif kullanım hakkının dayanağını seç.");return}
+  if(!$("playRightsAgree")?.checked){toast("Telif ve yayın izni beyanını onaylamalısın.");return}
+  if(["authorized","creative_commons","public_domain"].includes(basis)&&!rightsDetails&&!licenseUrl){toast("İzin, lisans veya kamu malı kaynağı bilgisi eklemelisin.");return}
+  if(basis==="creative_commons"&&!licenseUrl){toast("Creative Commons lisans bağlantısını eklemelisin.");return}
+ }
+ if(userPrefs.daily_post_limit>0){const start=new Date();start.setHours(0,0,0,0);const count=await client.from("posts").select("id",{count:"exact",head:true}).eq("user_id",user.id).gte("created_at",start.toISOString());if(count.error){safeErr(count.error);return}if((count.count||0)>=userPrefs.daily_post_limit){toast("Günlük gönderi paylaşma sınırına ulaştın");return}}
+ if(!file&&!caption){toast("Metin veya fotoğraf/video ekle.");return}
+ if(file&&file.size>100*1024*1024){toast("Dosya en fazla 100 MB olabilir");return}
+ let media_url=null,media_type=null,path=null,postId=null;
+ try{
+  if(file){
+   if(file.type.startsWith("image/")){try{file=await tikoraRenderImage(file,window.__tikoraPostEditorState||{})}catch(e){safeErr(e);return}}
+   if(file.size>100*1024*1024){toast("Dosya en fazla 100 MB olabilir");return}
+   const ext=(file.name.split(".").pop()||"bin").toLowerCase();path=`${user.id}/${Date.now()}.${ext}`;
+   const up=await client.storage.from("media").upload(path,file,{upsert:false,contentType:file.type});
+   if(up.error)throw up.error;
+   media_url=client.storage.from("media").getPublicUrl(path).data.publicUrl;
+   media_type=file.type.startsWith("audio/")?"audio":file.type.startsWith("video/")?"video":"image";
+  }
+  const ins=await client.from("posts").insert({user_id:user.id,caption,media_url,media_type}).select("id").single();
+  if(ins.error)throw ins.error;postId=ins.data.id;
+  if(isPlay){
+   const rights=await client.from("tikora_play_rights").insert({post_id:postId,uploader_id:user.id,content_kind:kind,rights_basis:basis,rights_details:rightsDetails||null,attribution:attribution||null,license_url:licenseUrl||null});
+   if(rights.error)throw new Error("Telif kayıt bilgisi kaydedilemedi; içerik yayınlanmadı: "+rights.error.message);
+  }
+  dialog.close();$("caption").value="";$("media").value="";
+  ["playRightsDetails","playAttribution","playLicenseUrl"].forEach(id=>{if($(id))$(id).value=""});
+  if($("playRightsAgree"))$("playRightsAgree").checked=false;
+  toast(isPlay?"TIKORA PLAY içeriğin yayınlandı":"Gönderin paylaşıldı");
+  loadFeed(true);loadVideos(true);window.tikoraPlayController?.refresh().catch(error=>console.warn("TIKORA PLAY yenilenemedi:",error));
+ }catch(error){
+  if(postId)await client.from("posts").delete().eq("id",postId).eq("user_id",user.id);
+  if(path)await client.storage.from("media").remove([path]);
+  safeErr(error);
+ }
+}
 function openTikoraVideoUpload(){
- if(!user){toast("Video yüklemek için önce giriş yap.");return}
+ if(!user){toast("İçerik yüklemek için önce giriş yap.");return}
  const dialog=$("postDialog"),media=$("media"),form=$("postForm");
  if(!dialog||!media||!form||dialog.open)return;
- dialog.dataset.mode="play";media.accept="video/*";media.setAttribute("capture","environment");
- const heading=form.querySelector("h2"),intro=$("playUploadIntro"),picker=$("playUploadPicker"),caption=$("caption"),actions=form.querySelector(".actions");
- if(heading)heading.textContent="TIKORA PLAY";
- if(intro)intro.hidden=false;if(picker)picker.hidden=false;
- if(caption){caption.placeholder="Videona bir başlık veya açıklama ekle";caption.hidden=true}media.hidden=true;if(actions)actions.hidden=true;
- const choose=mode=>{dialog.dataset.mode=mode;if(intro)intro.hidden=true;if(picker)picker.hidden=true;if(heading)heading.textContent=mode==="shorts"?"Shorts videosu oluştur":"Video yükle";if(caption)caption.hidden=false;media.hidden=false;if(actions)actions.hidden=false;media.accept="video/*";media.click()};
- const videoChoice=$("playUploadVideo"),shortsChoice=$("playUploadShorts"),liveChoice=$("playUploadLive");if(videoChoice)videoChoice.onclick=()=>choose("video");
- if(shortsChoice)shortsChoice.onclick=()=>choose("shorts");
- if(liveChoice)liveChoice.onclick=()=>{dialog.close();prepareTikoraLiveScreen()};
- dialog.addEventListener("close",()=>{delete dialog.dataset.mode;media.accept="image/*,video/*";media.removeAttribute("capture");if(heading)heading.textContent="Yeni gönderi";if(intro)intro.hidden=true;if(picker)picker.hidden=true;if(caption)caption.placeholder="Aklından neler geçiyor?"},{once:true});
+ dialog.dataset.mode="play";media.accept="video/*,audio/*";media.removeAttribute("capture");
+ const heading=form.querySelector("h2"),intro=$("playUploadIntro"),picker=$("playUploadPicker"),caption=$("caption"),actions=form.querySelector(".actions"),rights=$("playUploadRights");
+ if(heading)heading.textContent="TIKORA PLAY · İçerik yükle";
+ if(intro)intro.hidden=false;if(picker)picker.hidden=false;if(rights)rights.hidden=true;
+ if(caption){caption.placeholder="İçerik başlığı ve açıklaması";caption.hidden=true}media.hidden=true;if(actions)actions.hidden=true;
+ const choose=button=>{
+  const kind=button.dataset.playKind||"video";
+  if($("playContentKind"))$("playContentKind").value=kind;
+  dialog.dataset.mode="play";if(intro)intro.hidden=true;if(picker)picker.hidden=true;
+  if(heading)heading.textContent="TIKORA PLAY · "+button.querySelector("b")?.textContent;
+  if(caption)caption.hidden=false;media.hidden=false;if(actions)actions.hidden=false;if(rights)rights.hidden=false;
+  media.accept=kind==="music"?"audio/*":"video/*";
+  media.click();
+ };
+ picker?.querySelectorAll("[data-play-kind]").forEach(button=>button.onclick=()=>choose(button));
+ const liveChoice=$("playUploadLive");if(liveChoice)liveChoice.onclick=()=>{dialog.close();prepareTikoraLiveScreen()};
+ dialog.addEventListener("close",()=>{
+  delete dialog.dataset.mode;media.accept="image/*,video/*";media.removeAttribute("capture");
+  if(heading)heading.textContent="Yeni gönderi";if(intro)intro.hidden=true;if(picker)picker.hidden=true;if(rights)rights.hidden=true;
+  if(caption){caption.placeholder="Aklından neler geçiyor?";caption.hidden=false}
+  media.hidden=false;if(actions)actions.hidden=false;
+ },{once:true});
  dialog.showModal();
 }
 async function loadVideos(force=false){if(!force&&$("videoFeed")?.dataset.loaded==="1"&&Date.now()-loadState.videoLoadedAt<90000)return;if(loadState.videoPromise)return loadState.videoPromise;loadState.videoPromise=(async()=>{let {data,error}=await client.from("posts").select("id,user_id,caption,media_url,media_type,created_at,profiles(username,avatar_url,is_verified)").eq("media_type","video").order("created_at",{ascending:false}).limit(20);if(error){$("videoFeed").innerHTML=`<p class="empty">${esc(error.message)}</p>`;return}$("videoFeed").innerHTML=(data||[]).filter(p=>!userPrefs.muted_ids.includes(String(p.user_id))&&!userPrefs.archive_ids.includes(String(p.id))).map(p=>`<article class="reel"><video controls playsinline preload="none" src="${esc(p.media_url)}"></video><p><b>@${esc(p.profiles?.username||"kullanici")}</b><br>${esc(p.caption||"")}<br><button data-like="${p.id}" aria-pressed="false">♡ Beğen</button> <button data-comments="${p.id}">Yorumlar</button></p></article>`).join("")||'<div class="empty" style="padding:28px 16px;text-align:center"><p style="margin:0 0 16px">Henüz video yok.</p><button id="emptyVideoUploadBtn" type="button" style="display:inline-flex!important;visibility:visible!important;opacity:1!important;align-items:center;justify-content:center;min-height:48px;padding:13px 22px;background:#35bd88;color:#062116;border:0;border-radius:12px;font-size:16px;font-weight:800">＋ Video paylaş</button></div>';$("videoFeed").querySelector("#emptyVideoUploadBtn")?.addEventListener("click",()=>{if(!user){toast("Önce giriş yap.");return}const dialog=$("postDialog"),media=$("media");if(!dialog||!media)return;dialog.dataset.mode="reels";media.accept="video/*";const heading=dialog.querySelector("h2");if(heading)heading.textContent="Video paylaş";if(!dialog.open)dialog.showModal();dialog.addEventListener("close",()=>{delete dialog.dataset.mode;media.accept="image/*,video/*";if(heading)heading.textContent="Yeni gönderi"},{once:true})});$("videoFeed").querySelectorAll("video").forEach(video=>video.addEventListener("ended",()=>{onTikoraReelCompleted().catch(error=>console.warn("Geçiş reklamı hatası:",error))}));bindPostActions();$("videoFeed").dataset.loaded="1";loadState.videoLoadedAt=Date.now();})().finally(()=>loadState.videoPromise=null);return loadState.videoPromise}

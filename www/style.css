@@ -3349,3 +3349,16 @@ body.screen-play #app{padding-top:0!important}
 #postDialog #postForm .actions button{min-height:48px;border-radius:14px;flex:1}
 #postDialog #postForm small{color:#aaa}
 @media(max-width:520px){#postDialog:has(#playUploadIntro){width:calc(100vw - 24px);border-radius:24px}#postDialog #postForm{padding:22px 18px 18px}}
+
+/* TIKORA PLAY user content and rights declaration */
+.playUploadPicker{grid-template-columns:repeat(2,minmax(0,1fr))}
+.playUploadPicker button{min-width:0}
+.playUploadRights{display:grid;gap:12px;padding:14px;border:1px solid #44345b;border-radius:16px;background:#171321}
+.playUploadRights[hidden]{display:none!important}
+.playUploadRights label{display:grid;gap:6px;color:#f1edf9;font-size:13px;font-weight:700}
+.playUploadRights input:not([type=checkbox]),.playUploadRights select,.playUploadRights textarea{width:100%;box-sizing:border-box;min-height:44px;border:1px solid #403951;border-radius:10px;background:#111827;color:#fff;padding:10px;font:inherit}
+.playUploadRights textarea{resize:vertical}
+.playUploadRights .playRightsAgree{display:grid;grid-template-columns:22px 1fr;align-items:start;gap:9px;font-weight:500;line-height:1.45}
+.playUploadRights .playRightsAgree input{width:19px;height:19px;margin:2px 0;accent-color:#a855f7}
+.playRightsHint{margin:0;color:#c4b5d6;font-size:12px;line-height:1.45}
+@media(max-width:420px){.playUploadPicker{grid-template-columns:1fr}}

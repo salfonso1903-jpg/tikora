@@ -176,14 +176,30 @@
 <h2>Yeni gönderi</h2>
 <div id="playUploadIntro" class="playUploadIntro" hidden>
  <span class="playUploadEyebrow">TIKORA PLAY · İÇERİK OLUŞTUR</span>
- <h3>Ne paylaşmak istersin?</h3>
- <p>Bir format seç. Kamerayla çekebilir veya galerinden video seçebilirsin.</p>
+ <h3>Ne yüklemek istersin?</h3>
+ <p>Videolar, filmler, diziler, çizgi filmler, müzik ve daha fazlası. Yalnızca paylaşım hakkına sahip olduğun içerikleri yükle.</p>
  <div id="playUploadPicker" class="playUploadPicker" hidden>
-  <button id="playUploadVideo" type="button"><span>▶</span><b>Video</b><small>Uzun veya yatay videolar</small></button>
-  <button id="playUploadShorts" type="button"><span>▯</span><b>Shorts videosu</b><small>Dikey, kısa videolar</small></button>
+  <button type="button" data-play-kind="video"><span>▶</span><b>Video / Shorts</b><small>Video dosyası</small></button>
+  <button type="button" data-play-kind="movie"><span>🎬</span><b>Film</b><small>Uzun video</small></button>
+  <button type="button" data-play-kind="series"><span>▣</span><b>Dizi / Bölüm</b><small>Dizi bölümü</small></button>
+  <button type="button" data-play-kind="cartoon"><span>🎨</span><b>Çizgi film / Animasyon</b><small>Animasyon videosu</small></button>
+  <button type="button" data-play-kind="music"><span>♫</span><b>Müzik</b><small>Ses dosyası</small></button>
+  <button type="button" data-play-kind="documentary"><span>◈</span><b>Belgesel</b><small>Belgesel videosu</small></button>
+  <button type="button" data-play-kind="sports"><span>⚽</span><b>Spor</b><small>Spor videosu</small></button>
+  <button type="button" data-play-kind="gaming"><span>⌘</span><b>Oyun</b><small>Oyun videosu</small></button>
+  <button type="button" data-play-kind="other"><span>＋</span><b>Diğer</b><small>Diğer video içerikleri</small></button>
   <button id="playUploadLive" type="button"><span>●</span><b>Canlı yayın</b><small>Canlı yayın başlat</small></button>
  </div>
 </div>
+<section id="playUploadRights" class="playUploadRights" hidden>
+ <label>İçerik türü<select id="playContentKind"><option value="video">Video / Shorts</option><option value="movie">Film</option><option value="series">Dizi / Bölüm</option><option value="cartoon">Çizgi film / Animasyon</option><option value="music">Müzik</option><option value="documentary">Belgesel</option><option value="sports">Spor</option><option value="gaming">Oyun</option><option value="other">Diğer</option></select></label>
+ <label>Bu içeriği hangi hakla paylaşıyorsun?<select id="playRightsBasis"><option value="">Hak durumunu seç</option><option value="original">Tamamen kendi eserim</option><option value="authorized">Hak sahibinden yazılı izin aldım</option><option value="public_domain">Kamu malı / koruma süresi sona ermiş</option><option value="creative_commons">Creative Commons lisanslı</option></select></label>
+ <label>İzin / eser kaynağı bilgisi<textarea id="playRightsDetails" rows="2" maxlength="2000" placeholder="Hak sahibi, izin belgesi veya kaynak bilgisi (gerekiyorsa)"></textarea></label>
+ <label>Sanatçı / yapımcı / eser sahibi bilgisi<input id="playAttribution" maxlength="500" placeholder="Eser sahibinin adı"></label>
+ <label>Lisans bağlantısı (varsa)<input id="playLicenseUrl" type="url" placeholder="https://..."></label>
+ <label class="playRightsAgree"><input id="playRightsAgree" type="checkbox"><span>Bu içeriği yükleme, çoğaltma ve TIKORA PLAY'de yayınlama haklarına sahip olduğumu; üçüncü kişilerin müzik, görüntü, senaryo, karakter ve diğer haklarını ihlal etmediğimi beyan ederim. Hak ihlali bildirimi gelirse kanıt sunabileceğimi kabul ediyorum.</span></label>
+ <p class="playRightsHint">Hak sahibi olmak veya geçerli izin/lisans sunmak zorunludur. Başkasının filmi, dizisi, çizgi filmi ya da şarkısı yalnızca internetten bulunabiliyor diye yüklenemez.</p>
+</section>
 <textarea id="caption" placeholder="Aklından neler geçiyor?"></textarea>
 <input id="media" type="file" accept="image/*,video/*">
 <div id="postMediaEditor"></div>

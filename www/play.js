@@ -6,9 +6,10 @@ export function initTikoraPlay(client,options={}){
  const getUser=()=>options.getUser?.()||null;
  const empty=text=>"<div class='playEmpty'><span>▶</span><b>"+esc(text)+"</b></div>";
  const userProfile=id=>state.profiles.get(String(id))||{};
+ const rightsOf=post=>{const value=post?.tikora_play_rights;return Array.isArray(value)?value[0]||null:value||null};
  function cardVideo(post){
   const p=userProfile(post.user_id),name=p.username||"kullanici";
-  return "<article class='playVideoCard'><button type='button' class='playVideoThumb' data-play-video='"+esc(post.id)+"'><span class='playVideoGlyph'>▶</span><span class='playVideoType'>VIDEO</span></button><div class='playVideoMeta'><button type='button' class='playChannelAvatar' data-play-channel='"+esc(post.user_id)+"'>"+(p.avatar_url?"<img loading='lazy' src='"+esc(p.avatar_url)+"' alt=''>":esc(name.slice(0,1).toUpperCase()))+"</button><div class='playVideoText'><b>"+esc(post.caption||"Yeni video")+"</b><small>@"+esc(name)+(p.is_verified?" ✓":"")+"</small></div><button type='button' class='playMore' data-play-video='"+esc(post.id)+"'>⋮</button></div></article>";
+  return "<article class='playVideoCard'><button type='button' class='playVideoThumb' data-play-video='"+esc(post.id)+"'><span class='playVideoGlyph'>"+(post.media_type==="audio"?"♫":"▶")+"</span><span class='playVideoType'>"+(post.media_type==="audio"?"MÜZİK":String(rightsOf(post)?.content_kind||"video").toLocaleUpperCase("tr"))+"</span></button><div class='playVideoMeta'><button type='button' class='playChannelAvatar' data-play-channel='"+esc(post.user_id)+"'>"+(p.avatar_url?"<img loading='lazy' src='"+esc(p.avatar_url)+"' alt=''>":esc(name.slice(0,1).toUpperCase()))+"</button><div class='playVideoText'><b>"+esc(post.caption||"Yeni video")+"</b><small>@"+esc(name)+(p.is_verified?" ✓":"")+"</small></div><button type='button' class='playMore' data-play-video='"+esc(post.id)+"'>⋮</button></div></article>";
  }
  function cardLive(live){
   const p=userProfile(live.user_id),own=String(live.user_id)===String(getUser()?.id);
@@ -25,7 +26,7 @@ export function initTikoraPlay(client,options={}){
   return "<button type='button' class='playTab "+(state.tab===id?"active":"")+"' data-play-tab='"+id+"'><span>"+icon+"</span><small>"+label+"</small></button>";
  }
  function categoryGrid(){
-  const rows=[["videos","▣","Videolar","blue"],["live","◉","Canlı Yayın","red"],["music","♫","Müzik","purple"],["movies","▧","Filmler & Diziler","orange"],["documentary","◈","Belgesel","green"],["sports","♜","Spor","gold"],["gaming","⌘","Oyun","cyan"],["kids","☺","Çocuk","pink"]];
+  const rows=[["videos","▣","Videolar","blue"],["live","◉","Canlı Yayın","red"],["music","♫","Müzik","purple"],["movies","▧","Filmler & Diziler","orange"],["cartoon","🎨","Çizgi Film","pink"],["documentary","◈","Belgesel","green"],["sports","♜","Spor","gold"],["gaming","⌘","Oyun","cyan"]];
   return "<div class='playCategoryGrid'>"+rows.map(x=>"<button type='button' class='playCategory "+x[3]+"' data-play-tab='"+x[0]+"'><span>"+x[1]+"</span><b>"+x[2]+"</b></button>").join("")+"</div>";
  }
  function hero(){
@@ -51,8 +52,10 @@ export function initTikoraPlay(client,options={}){
   return "<div class='playPageIntro'><div><span class='playEyebrow'>GERÇEK ZAMANLI</span><h1>Canlı yayınlar</h1><p>Yayınlara katıl veya kendi yayınını başlat.</p></div><button type='button' class='playPrimaryAction' data-play-open-live>＋ Yayın aç</button></div><div class='playVideoGrid playLiveGrid'>"+(state.lives.map(cardLive).join("")||empty("Şu anda aktif canlı yayın yok."))+"</div>";
  }
  function licensedPage(kind){
-  const music=kind==="music";
-  return "<section class='playLicensedPage'><div class='playLicensedIcon'>"+(music?"♫":"▧")+"</div><span class='playEyebrow'>TIKORA PLAY</span><h1>"+(music?"Müzik":"Filmler & Diziler")+"</h1><p>"+(music?"Müzik kataloğu, sanatçı ve plak şirketleriyle lisans anlaşmaları tamamlandığında açılacak.":"Film ve dizi kataloğu, yayın hakları alınan içeriklerle açılacak.")+"</p><div class='playLicenseNotice'><b>"+(music?"Lisanslı müzik kataloğu":"Lisanslı film ve dizi kataloğu")+"</b><small>Şimdilik yalnızca görüntüleme arayüzü hazır. İzinsiz içerik yayınlanmaz.</small></div></section>";
+  const labels={music:["♫","Müzik","Kullanıcıların yüklediği ve yayınlama hakkına sahip oldukları müzikler."],movies:["▧","Filmler & Diziler","Bağımsız yapımlar ve yayın izni alınmış film/dizi içerikleri."],cartoon:["🎨","Çizgi Filmler","Animasyon ve çizgi film içerikleri."],documentary:["◈","Belgeseller","Belgesel içerikleri."],sports:["⚽","Spor","Spor videoları."],gaming:["⌘","Oyun","Oyun videoları ve yayınları."]};
+  const [icon,label,description]=labels[kind]||labels.movies;
+  const rows=state.videos.filter(p=>kind==="movies"?["movie","series"].includes(rightsOf(p)?.content_kind): (rightsOf(p)?.content_kind||"video")===kind);
+  return "<section class='playKindPage'><div class='playLicensedIcon'>"+icon+"</div><span class='playEyebrow'>TIKORA PLAY</span><h1>"+label+"</h1><p>"+description+"</p><button type='button' class='playPrimaryAction' data-play-upload>＋ İçerik yükle</button></section><div class='playVideoGrid'>"+(rows.map(cardVideo).join("")||empty("Bu kategoride henüz içerik yok. İlk içeriği sen yükle."))+"</div>";
  }
  function renderChannels(){
   const ids=[...new Set(state.videos.map(p=>String(p.user_id)))];
@@ -65,8 +68,7 @@ export function initTikoraPlay(client,options={}){
   if(state.tab==="home")content.innerHTML=renderHome();
   else if(state.tab==="videos")content.innerHTML=renderVideos();
   else if(state.tab==="live")content.innerHTML=renderLive();
-  else if(state.tab==="music")content.innerHTML=licensedPage("music");
-  else if(state.tab==="movies")content.innerHTML=licensedPage("movies");
+  else if(["music","movies","cartoon","documentary","sports","gaming"].includes(state.tab))content.innerHTML=licensedPage(state.tab);
   else if(state.tab==="channels")content.innerHTML=renderChannels();
   else content.innerHTML="<div class='playPageIntro'><div><span class='playEyebrow'>TIKORA PLAY</span><h1>"+esc(state.tab==="kids"?"Çocuk":state.tab==="sports"?"Spor":state.tab==="gaming"?"Oyun":"Belgesel")+"</h1><p>Bu kategoriye uygun videolar.</p></div></div><div class='playVideoGrid'>"+(filterVideos().map(cardVideo).join("")||empty("Bu kategoride henüz video yok."))+"</div>";
  }
@@ -78,11 +80,11 @@ export function initTikoraPlay(client,options={}){
   state.loading=(async()=>{
    const cutoff=new Date(Date.now()-3*60*60*1000).toISOString();
    const results=await Promise.all([
-    client.from("posts").select("id,user_id,caption,media_url,media_type,created_at,profiles(username,display_name,avatar_url,is_verified)").eq("media_type","video").order("created_at",{ascending:false}).limit(30),
+    client.from("posts").select("id,user_id,caption,media_url,media_type,created_at,profiles(username,display_name,avatar_url,is_verified),tikora_play_rights(content_kind,rights_basis,attribution,license_url,status)").in("media_type",["video","audio"]).order("created_at",{ascending:false}).limit(60),
     client.from("live_streams").select("id,title,stream_url,status,started_at,user_id").eq("status","live").gte("started_at",cutoff).order("started_at",{ascending:false}).limit(20)
    ]);
    const videoResult=results[0],liveResult=results[1];
-   state.videos=videoResult.error?[]:(videoResult.data||[]).filter(p=>p.media_url&&options.isVideoVisible?.(p)!==false);
+   state.videos=videoResult.error?[]:(videoResult.data||[]).filter(p=>p.media_url&&options.isVideoVisible?.(p)!==false&&(!rightsOf(p)||rightsOf(p).status==="active"));
    state.lives=liveResult.error?[]:(liveResult.data||[]);
    state.profiles=new Map();
    for(const post of state.videos){if(post.profiles)state.profiles.set(String(post.user_id),post.profiles);}
@@ -105,14 +107,22 @@ export function initTikoraPlay(client,options={}){
   if(!post?.media_url)return;
   const p=userProfile(post.user_id),dialog=document.createElement("dialog");dialog.className="playVideoDialog";
   const close=document.createElement("button");close.className="playDialogClose";close.type="button";close.textContent="×";close.setAttribute("aria-label","Kapat");
-  const video=document.createElement("video");video.controls=true;video.playsInline=true;video.preload="metadata";video.src=post.media_url;
+  const video=document.createElement(post.media_type==="audio"?"audio":"video");video.controls=true;if(post.media_type!=="audio")video.playsInline=true;video.preload="metadata";video.src=post.media_url;
   const title=document.createElement("h2");title.textContent=post.caption||"TIKORA videosu";
-  const channel=document.createElement("p");channel.className="playDialogChannel";channel.textContent="@"+(p.username||"kullanici");
+  const channel=document.createElement("p");channel.className="playDialogChannel";channel.textContent="@"+(p.username||"kullanici");const rightsInfo=rightsOf(post);if(rightsInfo?.attribution){const credit=document.createElement("p");credit.className="playDialogChannel";credit.textContent="Eser sahibi: "+rightsInfo.attribution;dialog.append(credit)}
   const actions=document.createElement("div");actions.className="playDialogActions";
   const likeButton=document.createElement("button");likeButton.type="button";likeButton.textContent="♡ Beğen";likeButton.dataset.like=String(post.id);likeButton.setAttribute("aria-pressed","false");likeButton.onclick=()=>options.onLike?.(post.id);
   const profileButton=document.createElement("button");profileButton.type="button";profileButton.textContent="Kanalı aç";profileButton.onclick=()=>{dialog.close();options.onOpenProfile?.(post.user_id)};
   const commentButton=document.createElement("button");commentButton.type="button";commentButton.textContent="Yorumlar";commentButton.onclick=()=>options.onComments?.(post.id);
-  actions.append(likeButton,profileButton,commentButton);dialog.append(close,video,title,channel,actions);document.body.append(dialog);
+  const reportButton=document.createElement("button");reportButton.type="button";reportButton.textContent="Telif / hak ihlali bildir";reportButton.onclick=async()=>{
+  const details=window.prompt("Telif hakkı ihlalinin nedenini ve hak sahipliği bilgini yaz:");
+  if(!details?.trim())return;
+  const current=getUser();if(!current?.id){options.onRequireLogin?.();return}
+  const result=await client.from("reports").insert({reporter_id:current.id,post_id:post.id,reason:"Telif hakkı / izinsiz yayın bildirimi",details:details.trim()});
+  if(result.error){window.alert("Bildirim gönderilemedi: "+result.error.message);return}
+  window.alert("Telif bildirimin alındı. İçerik inceleme kuyruğuna iletildi.");
+ };
+ actions.append(likeButton,profileButton,commentButton,reportButton);dialog.append(close,video,title,channel,actions);document.body.append(dialog);
   close.onclick=()=>dialog.close();dialog.addEventListener("click",event=>{if(event.target===dialog)dialog.close()});
   dialog.addEventListener("close",()=>{video.pause();video.removeAttribute("src");dialog.remove()});
   dialog.showModal();video.play().catch(()=>{});
