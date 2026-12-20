@@ -54,7 +54,7 @@ export function initTikoraPlay(client,options={}){
  function licensedPage(kind){
   const labels={music:["♫","Müzik","Kullanıcıların yüklediği ve yayınlama hakkına sahip oldukları müzikler."],movies:["▧","Filmler & Diziler","Bağımsız yapımlar ve yayın izni alınmış film/dizi içerikleri."],cartoon:["🎨","Çizgi Filmler","Animasyon ve çizgi film içerikleri."],documentary:["◈","Belgeseller","Belgesel içerikleri."],sports:["⚽","Spor","Spor videoları."],gaming:["⌘","Oyun","Oyun videoları ve yayınları."]};
   const [icon,label,description]=labels[kind]||labels.movies;
-  const rows=state.videos.filter(p=>(rightsOf(p)?.content_kind||"video")===kind);
+  const rows=state.videos.filter(p=>kind==="movies"?["movie","series"].includes(rightsOf(p)?.content_kind): (rightsOf(p)?.content_kind||"video")===kind);
   return "<section class='playKindPage'><div class='playLicensedIcon'>"+icon+"</div><span class='playEyebrow'>TIKORA PLAY</span><h1>"+label+"</h1><p>"+description+"</p><button type='button' class='playPrimaryAction' data-play-upload>＋ İçerik yükle</button></section><div class='playVideoGrid'>"+(rows.map(cardVideo).join("")||empty("Bu kategoride henüz içerik yok. İlk içeriği sen yükle."))+"</div>";
  }
  function renderChannels(){
