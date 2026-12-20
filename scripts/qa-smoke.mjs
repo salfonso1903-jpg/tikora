@@ -6,6 +6,7 @@ const play=readFileSync("www/play.js","utf8");
 const adminJs=readFileSync("www/play-admin.js","utf8");
 const migration=readFileSync("supabase/migrations/20261220195000_tikora_play_moderation_admin.sql","utf8");
 const atomicMigration=readFileSync("supabase/migrations/20261220201000_tikora_play_atomic_publish.sql","utf8");
+const reportMigration=readFileSync("supabase/migrations/20261220202000_tikora_report_quarantine.sql","utf8");
 const pkg=readFileSync("package.json","utf8");
 const checks=[
  ["static app screens",["home","profile","live","tikoraPlay"].every(id=>html.includes('id="'+id+'"'))],
@@ -36,6 +37,7 @@ const checks=[
  [ "PLAY pending uploads are approved/rejected by admin",adminJs.includes('decision === "approve" ? "active" : "removed"')&&adminJs.includes("reviewed_by: user.id") ],
  [ "PLAY rights upload records include moderation status and flags",app.includes("status:initialRightsStatus")&&app.includes("auto_flags:autoFlags") ],
  [ "PLAY pending posts are hidden by row-level security",migration.includes("tikora_hide_unapproved_play_posts") ],
+ [ "PLAY copyright and serious-safety reports quarantine content",reportMigration.includes("after insert on public.reports")&&reportMigration.includes("user_report:") ],
  [ "PLAY post and copyright record are created atomically",app.includes('rpc("tikora_publish_play_post"')&&atomicMigration.includes("returns uuid")&&atomicMigration.includes("insert into public.tikora_play_rights") ],
  [ "PLAY media uses resumable TUS uploads",app.includes("uploadTikoraPlayMediaResumable")&&pkg.includes('"tus-js-client": "4.3.1"') ],
  [ "PLAY supports Shorts, music video, podcast, trailer and education",["shorts","music_video","podcast","trailer","education"].every(kind=>html.includes('data-play-kind="'+kind+'"')) ],
