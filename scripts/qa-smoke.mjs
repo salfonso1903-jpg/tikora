@@ -9,6 +9,7 @@ const atomicMigration=readFileSync("supabase/migrations/20261220201000_tikora_pl
 const reportMigration=readFileSync("supabase/migrations/20261220202000_tikora_report_quarantine.sql","utf8");
 const pkg=readFileSync("package.json","utf8");
 const playMediaMigration=readFileSync("supabase/migrations/20261220211000_tikora_play_media_bucket.sql","utf8");
+const playFormatsMigration=readFileSync("supabase/migrations/20261220212000_tikora_play_supported_formats.sql","utf8");
 const providerMigration=readFileSync("supabase/migrations/20261220210000_tikora_play_provider_results.sql","utf8");
 const scanFunction=readFileSync("supabase/functions/tikora-play-scan/index.ts","utf8");
 const checks=[
@@ -51,7 +52,8 @@ const checks=[
  ["PLAY every upload remains private until moderation review",app.includes('const initialRightsStatus="under_review"')&&app.includes('functions.invoke("tikora-play-scan"')],
  ["PLAY provider scan function is available in source",scanFunction.includes("HIVE_VISUAL_API_KEY")&&scanFunction.includes("ACRCLOUD_API_TOKEN")&&scanFunction.includes("collectVisualFindings")],
  ["PLAY provider statuses persist in database",providerMigration.includes("moderation_providers jsonb")&&providerMigration.includes("moderation_findings jsonb")],
- ["PLAY admin can refresh provider scan results",adminJs.includes('id="playAdminScanRefresh"')&&adminJs.includes('action: "refresh"')]
+ ["PLAY admin can refresh provider scan results",adminJs.includes('id="playAdminScanRefresh"')&&adminJs.includes('action: "refresh"')],
+ ["PLAY storage accepts common file formats",playFormatsMigration.includes("video/x-matroska")&&playFormatsMigration.includes("video/x-ms-wmv")&&playFormatsMigration.includes("audio/flac")]
 ];
 for(const [name,ok] of checks){console.log((ok?"PASS ":"FAIL ")+name);if(!ok)process.exitCode=1;}
 assert.equal(checks.every(x=>x[1]),true,"TIKORA smoke checks failed");
