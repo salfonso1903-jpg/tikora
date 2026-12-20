@@ -124,7 +124,7 @@ Deno.serve(async (req: Request) => {
           hiveTaskId = payload?.task_ids?.[0] || payload?.id || payload?.task_id || null;
           providers.hive = { status: hiveTaskId ? "submitted" : "awaiting_result", task_id: hiveTaskId, submitted_at: new Date().toISOString() };
         }
-      } else if (action === "refresh" && hiveTaskId) {
+      } else if (action === "refresh" && providers.hive?.status && providers.hive.status !== "not_configured") {
         const response = await fetch("https://api.thehive.ai/api/v1/task/posts/" + encodeURIComponent(postId), {
           headers: { Authorization: `Token ${hiveKey}` },
         });
