@@ -8,7 +8,7 @@ export function initTikoraPlay(client,options={}){
  const userProfile=id=>state.profiles.get(String(id))||{};
  function cardVideo(post){
   const p=userProfile(post.user_id),name=p.username||"kullanici";
-  return "<article class='playVideoCard'><button type='button' class='playVideoThumb' data-play-video='"+esc(post.id)+"'><span class='playVideoGlyph'>▶</span><span class='playVideoType'>VIDEO</span></button><div class='playVideoMeta'><button type='button' class='playChannelAvatar' data-play-channel='"+esc(post.user_id)+"'>"+(p.avatar_url?"<img loading='lazy' src='"+esc(p.avatar_url)+"' alt=''>":esc(name.slice(0,1).toUpperCase()))+"</button><div class='playVideoText'><b>"+esc(post.caption||"Yeni video")+"</b><small>@"+esc(name)+(p.is_verified?" ✓":"")+"</small></div><button type='button' class='playMore' data-play-video='"+esc(post.id)+"'>⋮</button></div></article>";
+  return "<article class='playVideoCard'><button type='button' class='playVideoThumb' data-play-video='"+esc(post.id)+"'><span class='playVideoGlyph'>"+(post.media_type==="audio"?"♫":"▶")+"</span><span class='playVideoType'>"+(post.media_type==="audio"?"MÜZİK":String(post.tikora_play_rights?.[0]?.content_kind||"video").toLocaleUpperCase("tr"))+"</span></button><div class='playVideoMeta'><button type='button' class='playChannelAvatar' data-play-channel='"+esc(post.user_id)+"'>"+(p.avatar_url?"<img loading='lazy' src='"+esc(p.avatar_url)+"' alt=''>":esc(name.slice(0,1).toUpperCase()))+"</button><div class='playVideoText'><b>"+esc(post.caption||"Yeni video")+"</b><small>@"+esc(name)+(p.is_verified?" ✓":"")+"</small></div><button type='button' class='playMore' data-play-video='"+esc(post.id)+"'>⋮</button></div></article>";
  }
  function cardLive(live){
   const p=userProfile(live.user_id),own=String(live.user_id)===String(getUser()?.id);
@@ -25,7 +25,7 @@ export function initTikoraPlay(client,options={}){
   return "<button type='button' class='playTab "+(state.tab===id?"active":"")+"' data-play-tab='"+id+"'><span>"+icon+"</span><small>"+label+"</small></button>";
  }
  function categoryGrid(){
-  const rows=[["videos","▣","Videolar","blue"],["live","◉","Canlı Yayın","red"],["music","♫","Müzik","purple"],["movies","▧","Filmler & Diziler","orange"],["documentary","◈","Belgesel","green"],["sports","♜","Spor","gold"],["gaming","⌘","Oyun","cyan"],["kids","☺","Çocuk","pink"]];
+  const rows=[["videos","▣","Videolar","blue"],["live","◉","Canlı Yayın","red"],["music","♫","Müzik","purple"],["movies","▧","Filmler & Diziler","orange"],["cartoon","🎨","Çizgi Film","pink"],["documentary","◈","Belgesel","green"],["sports","♜","Spor","gold"],["gaming","⌘","Oyun","cyan"]];
   return "<div class='playCategoryGrid'>"+rows.map(x=>"<button type='button' class='playCategory "+x[3]+"' data-play-tab='"+x[0]+"'><span>"+x[1]+"</span><b>"+x[2]+"</b></button>").join("")+"</div>";
  }
  function hero(){
@@ -67,8 +67,7 @@ export function initTikoraPlay(client,options={}){
   if(state.tab==="home")content.innerHTML=renderHome();
   else if(state.tab==="videos")content.innerHTML=renderVideos();
   else if(state.tab==="live")content.innerHTML=renderLive();
-  else if(state.tab==="music")content.innerHTML=licensedPage("music");
-  else if(state.tab==="movies")content.innerHTML=licensedPage("movies");
+  else if(["music","movies","cartoon","documentary","sports","gaming"].includes(state.tab))content.innerHTML=licensedPage(state.tab);
   else if(state.tab==="channels")content.innerHTML=renderChannels();
   else content.innerHTML="<div class='playPageIntro'><div><span class='playEyebrow'>TIKORA PLAY</span><h1>"+esc(state.tab==="kids"?"Çocuk":state.tab==="sports"?"Spor":state.tab==="gaming"?"Oyun":"Belgesel")+"</h1><p>Bu kategoriye uygun videolar.</p></div></div><div class='playVideoGrid'>"+(filterVideos().map(cardVideo).join("")||empty("Bu kategoride henüz video yok."))+"</div>";
  }
