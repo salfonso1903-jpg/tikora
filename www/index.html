@@ -174,8 +174,19 @@
 <dialog id="postDialog">
 <form method="dialog" id="postForm">
 <h2>Yeni gönderi</h2>
+<div id="playUploadIntro" class="playUploadIntro" hidden>
+ <span class="playUploadEyebrow">TIKORA PLAY · İÇERİK OLUŞTUR</span>
+ <h3>Ne paylaşmak istersin?</h3>
+ <p>Bir format seç. Kamerayla çekebilir veya galerinden video seçebilirsin.</p>
+ <div id="playUploadPicker" class="playUploadPicker" hidden>
+  <button id="playUploadVideo" type="button"><span>▶</span><b>Video</b><small>Uzun veya yatay videolar</small></button>
+  <button id="playUploadShorts" type="button"><span>▯</span><b>Shorts videosu</b><small>Dikey, kısa videolar</small></button>
+  <button id="playUploadLive" type="button"><span>●</span><b>Canlı yayın</b><small>Canlı yayın başlat</small></button>
+ </div>
+</div>
 <textarea id="caption" placeholder="Aklından neler geçiyor?"></textarea>
-<input id="media" type="file" accept="image/*,video/*">\n<div id="postMediaEditor"></div>
+<input id="media" type="file" accept="image/*,video/*">
+<div id="postMediaEditor"></div>
 <div class="actions">
 <button value="cancel" class="secondary">Vazgeç</button>
 <button id="publish" type="button">Paylaş</button>
