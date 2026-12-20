@@ -2980,3 +2980,36 @@ dialog.notificationPostDialog .notificationPostHead button{
  z-index:5!important;
  cursor:pointer!important;
 }
+
+
+/* TIKORA: readable likes/comments sheets on both light and dark app themes */
+dialog.commentsDialog,dialog.likersDialog{
+ background:#ffffff!important;color:#202124!important;
+ border:1px solid #d8dbe2!important;border-radius:22px!important;
+ box-shadow:0 12px 40px rgba(0,0,0,.28)!important;
+}
+dialog.commentsDialog h2,dialog.likersDialog h2,
+dialog.commentsDialog .commentRow b,dialog.commentsDialog .commentRow p,
+dialog.likersDialog .likerRow b,dialog.commentsDialog .empty,dialog.likersDialog .empty{
+ color:#202124!important;opacity:1!important;
+}
+dialog.commentsDialog .commentRow,dialog.likersDialog .likerRow{
+ color:#202124!important;background:#ffffff!important;
+}
+dialog.commentsDialog .commentAvatar,dialog.likersDialog .commentAvatar{
+ background:#eee8ff!important;color:#5425a8!important;
+}
+dialog.commentsDialog .commentList,dialog.likersDialog .likersList{
+ color:#202124!important;max-height:55vh;overflow-y:auto;
+}
+dialog.commentsDialog .commentComposer{
+ background:#ffffff!important;border-top:1px solid #e5e7eb!important;
+}
+dialog.commentsDialog .commentComposer textarea{
+ background:#ffffff!important;color:#202124!important;
+ border:1px solid #c9cdd5!important;
+}
+dialog.commentsDialog .commentComposer textarea::placeholder{color:#6b7280!important;opacity:1!important}
+dialog.commentsDialog button,dialog.likersDialog button{
+ background:#8752e8!important;color:#ffffff!important;opacity:1!important;
+}
