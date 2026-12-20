@@ -2,7 +2,7 @@ const esc=value=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt
 export function initTikoraPlay(client,options={}){
  const $=id=>document.getElementById(id),root=$("tikoraPlay");
  if(!root)return {load:async()=>{}};
- const state={tab:"home",videos:[],lives:[],profiles:new Map(),loadedAt:0,loading:null,search:"",musicTracks:[],musicLoading:false,musicError:"",musicLoadedAt:0,musicQuery:"",musicRequest:0,musicAudio:null,musicPlayingUrl:"",musicSearchTimer:null,movies:[],moviesLoading:false,moviesError:"",moviesLoadedAt:0,movieDialog:null};
+ const state={tab:"home",videos:[],lives:[],profiles:new Map(),loadedAt:0,loading:null,search:"",musicTracks:[],musicLoading:false,musicError:"",musicLoadedAt:0,musicQuery:"",musicRequest:0,musicAudio:null,musicPlayingUrl:"",musicContinue:null,movies:[],moviesLoading:false,moviesError:"",moviesLoadedAt:0,movieDialog:null};
  const getUser=()=>options.getUser?.()||null;
  const empty=text=>"<div class='playEmpty'><span>▶</span><b>"+esc(text)+"</b></div>";
  const userProfile=id=>state.profiles.get(String(id))||{};
@@ -71,64 +71,53 @@ export function initTikoraPlay(client,options={}){
  function renderMusicPage(){
   const q=state.musicQuery.trim().toLocaleLowerCase("tr");
   const filtered=q?state.musicTracks.filter(track=>(track.title+" "+track.artist).toLocaleLowerCase("tr").includes(q)):state.musicTracks;
-  const list=state.musicLoading&&!state.musicTracks.length?"<div class='playLoading'><span class='playLoadingRing'></span><b>Müzik listesi yükleniyor…</b></div>":
+  const list=state.musicLoading&&!state.musicTracks.length?"<div class='playLoading'><span class='playLoadingRing'></span><b>Açık lisanslı müzikler yükleniyor…</b></div>":
    state.musicError&&!state.musicTracks.length?"<div class='playEmpty'><b>"+esc(state.musicError)+"</b><button type='button' data-play-music-retry>Tekrar dene</button></div>":
-   !filtered.length?"<div class='playEmpty'><span>♫</span><b>"+(q?"Bu aramada önizleme bulunamadı.":"Şimdilik önizlemesi olan parça bulunamadı.")+"</b></div>":
+   !filtered.length?"<div class='playEmpty'><span>♫</span><b>"+(q?"Bu listede eşleşen eser bulunamadı. Daha fazla parça yükleyebilirsin.":"Uygun açık lisanslı ses bulunamadı.")+"</b></div>":
    "<div class='playMusicList'>"+filtered.map(track=>{
-    const index=state.musicTracks.indexOf(track),playing=state.musicPlayingUrl===track.previewUrl;
-    return "<article class='playMusicRow'><div class='playMusicCover'>"+(track.artwork?"<img loading='lazy' decoding='async' src='"+esc(track.artwork)+"' alt=''>":"♫")+"</div><div class='playMusicMeta'><b>"+esc(track.title)+"</b><small>"+esc(track.artist)+(track.album?" · "+esc(track.album):"")+"</small><span>"+(playing?"Önizleme çalıyor":"30 saniyeye kadar önizleme")+"</span></div><button type='button' class='playMusicPlay' data-play-music-index='"+index+"' aria-label='"+(playing?"Durdur":"Önizlemeyi oynat")+"'>"+(playing?"Ⅱ":"▶")+"</button><a class='playMusicSource' href='"+esc(track.source||"https://music.apple.com/tr/browse")+"' target='_blank' rel='noopener noreferrer'>Aç</a></article>";
+    const index=state.musicTracks.indexOf(track),playing=state.musicPlayingUrl===track.url;
+    return "<article class='playMusicRow'><div class='playMusicCover'>♫</div><div class='playMusicMeta'><b>"+esc(track.title)+"</b><small>"+esc(track.artist)+"</small><span>"+esc(track.license)+" · "+(playing?"Çalıyor":"Açık lisans")+"</span></div><button type='button' class='playMusicPlay' data-play-music-index='"+index+"' aria-label='"+(playing?"Durdur":"Oynat")+"'>"+(playing?"Ⅱ":"▶")+"</button><a class='playMusicSource' href='"+esc(track.source)+"' target='_blank' rel='noopener noreferrer'>Atıf / Lisans</a></article>";
    }).join("")+"</div>";
-  return "<section class='playMusicPage'><div class='playPageIntro'><div><span class='playEyebrow'>TIKORA PLAY · MÜZİK</span><h1>Müzik keşfet</h1><p>Türkiye listelerindeki parçaların dinlenebilir kısa önizlemeleri.</p></div><button type='button' class='playPrimaryAction' data-play-music-retry>↻ Yenile</button></div><label class='playMusicSearch'><span>⌕</span><input id='playMusicSearchInput' type='search' value='"+esc(state.musicQuery)+"' placeholder='Şarkı veya sanatçı ara'></label><div class='playMusicDisclaimer'>Önizlemeler Apple/iTunes kataloğundan alınır; tam şarkı dinleme değildir. Tam sürüm için parça bağlantısını aç.</div>"+list+"</section>";
+  const more=state.musicContinue?"<button type='button' class='playPrimaryAction playMusicMore' data-play-music-more>"+(state.musicLoading?"Yükleniyor…":"Daha fazla müzik yükle")+"</button>":"";
+  return "<section class='playMusicPage'><div class='playPageIntro'><div><span class='playEyebrow'>TIKORA PLAY · MÜZİK</span><h1>Açık lisanslı müzik</h1><p>Wikimedia Commons kataloğundaki eserleri keşfet ve dinle.</p></div><button type='button' class='playPrimaryAction' data-play-music-retry>↻ Yenile</button></div><label class='playMusicSearch'><span>⌕</span><input id='playMusicSearchInput' type='search' value='"+esc(state.musicQuery)+"' placeholder='Yüklenen eserlerde ara'></label><div class='playMusicDisclaimer'>Yalnızca CC0, CC BY ve kamu malı lisansları listelenir. Ticari olmayan (NC) ve türev eseri kısıtlayan (ND) lisanslar hariç tutulur. Her eserin kaynak/atıf sayfasını açarak kullanım şartlarını kontrol et.</div>"+list+more+"</section>";
  }
- function normaliseAppleTrack(track){
-  if(!track?.previewUrl||!track.trackName||!track.artistName)return null;
-  return {title:track.trackName,artist:track.artistName,album:track.collectionName||"",previewUrl:track.previewUrl,source:track.trackViewUrl||"https://music.apple.com/tr/browse",artwork:track.artworkUrl100||""};
- }
- async function loadMusicCatalog(force=false){
+ async function loadMusicCatalog(force=false,append=false){
   if(state.musicLoading)return;
+  if(!force&&!append&&state.musicTracks.length&&Date.now()-state.musicLoadedAt<900000){render();return}
   stopMusicPlayback();
-  if(!force&&state.musicTracks.length&&Date.now()-state.musicLoadedAt<600000){render();return}
+  if(!append){state.musicContinue=null;state.musicTracks=[]}
   const request=++state.musicRequest;
   state.musicLoading=true;state.musicError="";render();
   try{
-   const rss=await fetchPlayJson("https://rss.applemarketingtools.com/api/v2/tr/music/most-played/50/songs.json");
+   const params=new URLSearchParams({action:"query",generator:"categorymembers",gcmtitle:"Category:Audio files of music",gcmtype:"file",gcmlimit:"50",prop:"imageinfo",iiprop:"url|mime|mediatype|extmetadata",iiextmetadatalanguage:"en",iiextmetadatafilter:"LicenseShortName|Artist|LicenseUrl",format:"json",origin:"*"});
+   if(append&&state.musicContinue)params.set("gcmcontinue",state.musicContinue);
+   const json=await fetchPlayJson("https://commons.wikimedia.org/w/api.php?"+params.toString(),15000);
    if(request!==state.musicRequest)return;
-   const ids=(rss.feed?.results||[]).map(item=>item.id).filter(Boolean);
-   if(!ids.length)throw new Error("Türkiye müzik listesinde parça bulunamadı.");
-   const lookup=await fetchPlayJson("https://itunes.apple.com/lookup?country=tr&entity=song&id="+ids.join(","));
-   if(request!==state.musicRequest)return;
-   state.musicTracks=(lookup.results||[]).filter(item=>item.wrapperType==="track").map(normaliseAppleTrack).filter(Boolean);
+   const pages=Object.values(json.query?.pages||{});
+   const tracks=pages.map(page=>{
+    const info=page.imageinfo?.[0],meta=info?.extmetadata||{};
+    const plain=value=>String(value||"").replace(/<[^>]*>/g," ").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/\s+/g," ").trim();
+    return {title:String(page.title||"").replace(/^File:/,""),url:info?.url||"",source:info?.descriptionurl||"",artist:plain(meta.Artist?.value||"Bilinmeyen sanatçı"),license:plain(meta.LicenseShortName?.value||""),mime:info?.mime||"",mediaType:info?.mediatype||""};
+   }).filter(track=>track.url&&track.source&&track.mediaType==="AUDIO"&&/^audio\/(mpeg|ogg|wav|flac|mp4|aac)/i.test(track.mime)&&/(CC0|CC BY|Public domain)/i.test(track.license)&&!/(NC|ND)/i.test(track.license));
+   const seen=new Set(state.musicTracks.map(track=>track.url));
+   state.musicTracks=append?state.musicTracks.concat(tracks.filter(track=>!seen.has(track.url))):tracks;
+   state.musicContinue=json.continue?.gcmcontinue||null;
    state.musicLoadedAt=Date.now();
-   if(!state.musicTracks.length)throw new Error("Bu listedeki parçalar için dinlenebilir önizleme bulunamadı.");
+   if(!state.musicTracks.length)state.musicError="Bu katalog sayfasında uygun lisanslı ses bulunamadı. Yeniden deneyebilirsin.";
+   else state.musicError="";
   }catch(error){
    if(request!==state.musicRequest)return;
-   state.musicError=error?.name==="AbortError"?"Müzik kaynağı zamanında yanıt vermedi. Tekrar deneyebilirsin.":(error?.message||"Müzik listesi yüklenemedi.");
+   state.musicError=error?.name==="AbortError"?"Müzik kataloğu zamanında yanıt vermedi. Tekrar deneyebilirsin.":(error?.message||"Müzik kataloğu yüklenemedi.");
   }finally{if(request===state.musicRequest){state.musicLoading=false;render()}}
  }
- async function searchMusic(query){
-  const q=String(query||"").trim(),request=++state.musicRequest;
-  stopMusicPlayback();
-  state.musicQuery=q;
-  if(q.length<2){state.musicError="";render();if(!state.musicTracks.length)void loadMusicCatalog();return}
-  state.musicLoading=true;state.musicError="";render();
-  try{
-   const params=new URLSearchParams({term:q,country:"tr",media:"music",entity:"song",limit:"40"});
-   const result=await fetchPlayJson("https://itunes.apple.com/search?"+params.toString());
-   if(request!==state.musicRequest)return;
-   state.musicTracks=(result.results||[]).filter(item=>item.wrapperType==="track").map(normaliseAppleTrack).filter(Boolean);
-   state.musicLoadedAt=Date.now();
-   if(!state.musicTracks.length)state.musicError="Bu aramada dinlenebilir önizleme bulunamadı. Başka bir şarkı veya sanatçı ara.";
-  }catch(error){if(request!==state.musicRequest)return;state.musicError=error?.name==="AbortError"?"Müzik araması zaman aşımına uğradı. Tekrar dene.":(error?.message||"Müzik aranırken hata oluştu.")}
-  finally{if(request===state.musicRequest){state.musicLoading=false;render()}}
- }
  function toggleMusicPreview(index){
-  const track=state.musicTracks[Number(index)];if(!track?.previewUrl)return;
-  if(state.musicPlayingUrl===track.previewUrl){stopMusicPlayback();render();return}
+  const track=state.musicTracks[Number(index)];if(!track?.url)return;
+  if(state.musicPlayingUrl===track.url){stopMusicPlayback();render();return}
   stopMusicPlayback();
-  const audio=new Audio(track.previewUrl);audio.preload="none";state.musicAudio=audio;state.musicPlayingUrl=track.previewUrl;
+  const audio=new Audio(track.url);audio.preload="none";state.musicAudio=audio;state.musicPlayingUrl=track.url;
   audio.addEventListener("ended",()=>{if(state.musicAudio===audio){stopMusicPlayback();render()}},{once:true});
   audio.addEventListener("error",()=>{if(state.musicAudio===audio){stopMusicPlayback();render()}},{once:true});
-  audio.play().then(()=>render()).catch(error=>{console.warn("TIKORA PLAY müzik önizlemesi oynatılamadı:",error);stopMusicPlayback();render()});
+  audio.play().then(()=>render()).catch(error=>{console.warn("TIKORA PLAY müzik çalma hatası:",error);stopMusicPlayback();render()});
   render();
  }
  const isAllowedMovieLicense=value=>{
@@ -270,7 +259,8 @@ export function initTikoraPlay(client,options={}){
   if(channel){options.onOpenProfile?.(channel.dataset.playChannel);return}
   const musicPlay=event.target.closest("[data-play-music-play]");
   if(musicPlay){toggleMusicPreview(musicPlay.dataset.playMusicIndex);return}
-  if(event.target.closest("[data-play-music-retry]")){state.musicLoadedAt=0;if(state.musicQuery.trim().length>=2)void searchMusic(state.musicQuery);else void loadMusicCatalog(true);return}
+  if(event.target.closest("[data-play-music-retry]")){state.musicLoadedAt=0;void loadMusicCatalog(true);return}
+  if(event.target.closest("[data-play-music-more]")){void loadMusicCatalog(false,true);return}
   const moviePlay=event.target.closest("[data-play-movie-index]");
   if(moviePlay){openMovie(moviePlay.dataset.playMovieIndex);return}
   if(event.target.closest("[data-play-movies-retry]")){state.moviesLoadedAt=0;void loadMoviesCatalog(true);return}
@@ -281,9 +271,9 @@ export function initTikoraPlay(client,options={}){
  });
  root.addEventListener("input",event=>{
   if(event.target.id==="playSearchInput"){state.search=event.target.value;const cursor=event.target.selectionStart;render();const input=$("playSearchInput");if(input){input.focus();input.setSelectionRange(cursor,cursor)}}
-  if(event.target.id==="playMusicSearchInput"){state.musicQuery=event.target.value;state.musicRequest++;clearTimeout(state.musicSearchTimer);const q=state.musicQuery.trim();if(q.length<2){state.musicLoading=false;state.musicError="";if(!q){state.musicLoadedAt=0;void loadMusicCatalog(true)}else render();return}state.musicSearchTimer=setTimeout(()=>{void searchMusic(q)},350)}
+  if(event.target.id==="playMusicSearchInput"){state.musicQuery=event.target.value;render()}
  });
  $("tikoraPlayBack")?.addEventListener("click",()=>options.onBack?.());
- $("playRefresh")?.addEventListener("click",()=>{if(state.tab==="music"){state.musicLoadedAt=0;if(state.musicQuery.trim().length>=2)void searchMusic(state.musicQuery);else void loadMusicCatalog(true)}else if(state.tab==="movies"){state.moviesLoadedAt=0;void loadMoviesCatalog(true)}else void load(true)});
+ $("playRefresh")?.addEventListener("click",()=>{if(state.tab==="music"){state.musicLoadedAt=0;void loadMusicCatalog(true)}else if(state.tab==="movies"){state.moviesLoadedAt=0;void loadMoviesCatalog(true)}else void load(true)});
  return {load,refresh:()=>load(true),stopMedia:stopMusicPlayback,setTab(tab){if(state.tab==="music"&&tab!=="music")stopMusicPlayback();state.tab=tab;render()},getState:()=>({...state})};
 }
