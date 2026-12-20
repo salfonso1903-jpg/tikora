@@ -69,7 +69,14 @@ window.addEventListener("unhandledrejection",event=>{
 let user=null,profile=null,activePeer=null,posts=[];
 let userPrefs={archive_ids:[],favorite_ids:[],muted_ids:[],restricted_ids:[],close_friend_ids:[],hide_like_counts:false,notifications_enabled:true,live_notifications_enabled:true,reduce_motion:false,large_text:false,high_contrast:false,data_saver:false,auto_save_media:false,quiet_notifications:false,story_replies:true,allow_tags:'everyone',allow_mentions:'everyone',comment_filter:false,hidden_words:'',language:'tr',daily_limit_minutes:0};
 const loadState={feedPromise:null,videoPromise:null,inboxPromise:null,storiesPromise:null,feedLoadedAt:0,feedCacheKey:"",videoLoadedAt:0,inboxLoadedAt:0,storiesLoadedAt:0,profileLoadedAt:0,profileCacheUserId:"",settingsLoadedAt:0,settingsCacheUserId:""};
-window.tikoraPlayController=initTikoraPlay(client,{getUser:()=>user,isVideoVisible:post=>!userPrefs.muted_ids.includes(String(post.user_id))&&!userPrefs.archive_ids.includes(String(post.id)),onBack:()=>returnToScreen("profile"),onOpenProfile:id=>openUser(id),onComments:id=>showComments(id),onJoinLive:id=>joinTikoraLive(id),onLike:id=>toggleLike(id),onOpenLive:()=>{if(window.tikoraLiveJoined){window.tikoraLiveReturnScreen=window.tikoraCurrentScreen||"profile";showScreen("live")}else prepareTikoraLiveScreen()},onUpload:()=>openTikoraVideoUpload()});
+function runUiAction(task,label="İşlem"){
+ try{
+  const result=task();
+  if(result&&typeof result.catch==="function")result.catch(error=>{console.error("TIKORA "+label+" hatası:",error);safeErr(error)});
+ }catch(error){console.error("TIKORA "+label+" hatası:",error);safeErr(error)}
+}
+
+window.tikoraPlayController=initTikoraPlay(client,{getUser:()=>user,isVideoVisible:post=>!userPrefs.muted_ids.includes(String(post.user_id))&&!userPrefs.archive_ids.includes(String(post.id)),onBack:()=>returnToScreen("profile"),onOpenProfile:id=>runUiAction(()=>openUser(id),"Profil"),onComments:id=>runUiAction(()=>showComments(id),"Yorumlar"),onJoinLive:id=>runUiAction(()=>joinTikoraLive(id),"Canlı yayın"),onLike:id=>runUiAction(()=>toggleLike(id),"Beğeni"),onOpenLive:()=>{if(window.tikoraLiveJoined){window.tikoraLiveReturnScreen=window.tikoraCurrentScreen||"profile";showScreen("live")}else prepareTikoraLiveScreen()},onUpload:()=>openTikoraVideoUpload()});
 // Remember where the user opened the live screen so its back button returns to the right place.
 document.getElementById("liveBackBtn")?.addEventListener("click",()=>{
  const destination=window.tikoraLiveReturnScreen||"profile";
@@ -461,8 +468,23 @@ document.addEventListener("click",event=>{
  if(event.target.closest("#retryStories")){const list=$("storyList");if(list)list.dataset.loaded="0";void loadStories(true)}
  if(event.target.closest("#retryVideos")){const box=$("videoFeed");if(box)box.dataset.loaded="0";void loadVideos(true)}
 });
-function bindPostActions(){document.querySelectorAll("[data-like]").forEach(b=>b.onclick=()=>toggleLike(b.dataset.like));document.querySelectorAll("[data-comments]").forEach(b=>b.onclick=()=>showComments(b.dataset.comments));document.querySelectorAll("[data-likers]").forEach(b=>b.onclick=()=>showLikers(b.dataset.likers));document.querySelectorAll("[data-share]").forEach(b=>b.onclick=()=>sharePost(b.dataset.share));
- document.querySelectorAll("[data-save]").forEach(b=>b.onclick=()=>savePost(b.dataset.save,b));document.querySelectorAll("[data-user]").forEach(b=>b.onclick=()=>openUser(b.dataset.user));document.querySelectorAll("[data-edit-post]").forEach(b=>b.onclick=()=>editPost(b.dataset.editPost));document.querySelectorAll("[data-archive-post]").forEach(b=>b.onclick=()=>archivePost(b.dataset.archivePost));document.querySelectorAll("[data-delete-post]").forEach(b=>b.onclick=()=>deletePost(b.dataset.deletePost));document.querySelectorAll("[data-report-post]").forEach(b=>b.onclick=()=>reportPost("post",b.dataset.reportPost));document.querySelectorAll("[data-dblike]").forEach(el=>{if(el.dataset.doubleBound)return;el.dataset.doubleBound="1";el.addEventListener("dblclick",e=>{if(e.target.closest("video")&&e.target.controls)return;e.preventDefault();doubleTapLike(el.dataset.dblike,el)});let lastTap=0;el.addEventListener("pointerup",e=>{if(e.pointerType!=="touch")return;const now=Date.now();if(now-lastTap<320){e.preventDefault();doubleTapLike(el.dataset.dblike,el);lastTap=0}else lastTap=now})})}
+function bindPostActions(){
+ document.querySelectorAll("[data-like]").forEach(b=>b.onclick=()=>runUiAction(()=>toggleLike(b.dataset.like),"Beğeni"));
+ document.querySelectorAll("[data-comments]").forEach(b=>b.onclick=()=>runUiAction(()=>showComments(b.dataset.comments),"Yorumlar"));
+ document.querySelectorAll("[data-likers]").forEach(b=>b.onclick=()=>runUiAction(()=>showLikers(b.dataset.likers),"Beğenenler"));
+ document.querySelectorAll("[data-share]").forEach(b=>b.onclick=()=>runUiAction(()=>sharePost(b.dataset.share),"Paylaşım"));
+ document.querySelectorAll("[data-save]").forEach(b=>b.onclick=()=>runUiAction(()=>savePost(b.dataset.save,b),"Kaydetme"));
+ document.querySelectorAll("[data-user]").forEach(b=>b.onclick=()=>runUiAction(()=>openUser(b.dataset.user),"Profil"));
+ document.querySelectorAll("[data-edit-post]").forEach(b=>b.onclick=()=>runUiAction(()=>editPost(b.dataset.editPost),"Gönderi düzenleme"));
+ document.querySelectorAll("[data-archive-post]").forEach(b=>b.onclick=()=>runUiAction(()=>archivePost(b.dataset.archivePost),"Arşivleme"));
+ document.querySelectorAll("[data-delete-post]").forEach(b=>b.onclick=()=>runUiAction(()=>deletePost(b.dataset.deletePost),"Silme"));
+ document.querySelectorAll("[data-report-post]").forEach(b=>b.onclick=()=>runUiAction(()=>reportPost("post",b.dataset.reportPost),"Şikâyet"));
+ document.querySelectorAll("[data-dblike]").forEach(el=>{
+  if(el.dataset.doubleBound)return;el.dataset.doubleBound="1";
+  el.addEventListener("dblclick",e=>{if(e.target.closest("video")&&e.target.controls)return;e.preventDefault();runUiAction(()=>doubleTapLike(el.dataset.dblike,el),"Çift dokunma beğenisi")});
+  let lastTap=0;el.addEventListener("pointerup",e=>{if(e.pointerType!=="touch")return;const now=Date.now();if(now-lastTap<320){e.preventDefault();runUiAction(()=>doubleTapLike(el.dataset.dblike,el),"Çift dokunma beğenisi");lastTap=0}else lastTap=now});
+ });
+}
 const doubleLikeGuard=new WeakMap();
 function doubleTapLike(id,mediaEl){if(!user||!mediaEl)return;const now=Date.now(),last=doubleLikeGuard.get(mediaEl)||0;if(now-last<500)return;doubleLikeGuard.set(mediaEl,now);const post=mediaEl.closest(".post,.reel");if(post){let heart=post.querySelector(".doubleLikeHeart");if(!heart){heart=document.createElement("div");heart.className="doubleLikeHeart";heart.textContent="♥";post.appendChild(heart)}heart.classList.remove("show");void heart.offsetWidth;heart.classList.add("show");setTimeout(()=>heart.classList.remove("show"),850)}void toggleLike(id)}
 async function editPost(id){const {data:p,error}=await client.from("posts").select("caption").eq("id",id).eq("user_id",user.id).maybeSingle();if(error||!p){safeErr(error||{message:"Gönderi bulunamadı"});return}const caption=prompt("Gönderi açıklamasını düzenle:",p.caption||"");if(caption===null)return;const r=await client.from("posts").update({caption}).eq("id",id).eq("user_id",user.id);if(r.error){safeErr(r.error);return}toast("Gönderi güncellendi");await loadFeed(true);if($("ownPosts"))loadProfile()}
@@ -484,8 +506,9 @@ async function loadProfilesForPeople(ids){
  return Object.fromEntries((result.data||[]).map(p=>[String(p.id),p]));
 }
 async function showComments(id){
- const {data,error}=await client.from("comments").select("id,user_id,body,created_at").eq("post_id",id).order("created_at",{ascending:true});
- if(error){safeErr(error);return}
+ let data=[];
+ try{const result=await client.from("comments").select("id,user_id,body,created_at").eq("post_id",id).order("created_at",{ascending:true});if(result.error)throw result.error;data=result.data||[]}
+ catch(error){safeErr(error);return}
  const profilesById=await loadProfilesForPeople((data||[]).map(c=>c.user_id));
  const visible=(data||[]).filter(c=>{const words=(userPrefs.hidden_words||"").split(",").map(w=>w.trim().toLocaleLowerCase("tr")).filter(Boolean);return !userPrefs.comment_filter||!words.some(w=>String(c.body||"").toLocaleLowerCase("tr").includes(w))});
  const d=document.createElement("dialog");d.className="commentsDialog";
@@ -497,8 +520,9 @@ async function showComments(id){
  d.addEventListener("close",()=>{stopStoryProgress();d.remove()});
 }
 async function showLikers(id){
- const {data,error}=await client.from("likes").select("user_id,created_at").eq("post_id",id).order("created_at",{ascending:false});
- if(error){safeErr(error);return}
+ let data=[];
+ try{const result=await client.from("likes").select("user_id,created_at").eq("post_id",id).order("created_at",{ascending:false});if(result.error)throw result.error;data=result.data||[]}
+ catch(error){safeErr(error);return}
  const profilesById=await loadProfilesForPeople((data||[]).map(x=>x.user_id));
  const d=document.createElement("dialog");d.className="likersDialog";
  d.innerHTML=`<h2>Beğenenler</h2><div class="likersList">${(data||[]).map(x=>{const p=profilesById[String(x.user_id)]||{};const name=p.username||"kullanıcı";return `<p class="likerRow"><span class="commentAvatar">${esc(name[0].toUpperCase())}</span><b>@${esc(name)}</b></p>`}).join("")||"<p class='empty'>Henüz beğeni yok.</p>"}</div><button id="closeLikers">Kapat</button>`;
@@ -758,6 +782,7 @@ async function toggleBlockUser(id,isBlocked){
 }
 async function openUser(id){
  if(!id||!user)return;
+ try{
  showScreen("explore",{preserveExplore:true});
  $("searchResults").innerHTML='<p class="empty">Profil açılıyor…</p>';
  const [profileR,blockR,postsR,followersR,followingR,followR,requestR]=await Promise.all([
@@ -802,6 +827,14 @@ async function openUser(id){
   $("publicProfileGrid")?.scrollIntoView({behavior:"smooth",block:"start"});
  });
  $("searchResults").querySelectorAll("[data-public-post]").forEach(button=>button.onclick=()=>openPublicProfilePost(button.dataset.publicPost,rows));
+ }catch(error){
+  console.error("Profil açılırken hata:",error);
+  const box=$("searchResults");
+  if(box)box.innerHTML='<div class="empty">Profil yüklenemedi. <button type="button" id="retryPublicProfile">Tekrar dene</button></div>';
+  $("retryPublicProfile")?.addEventListener("click",()=>runUiAction(()=>openUser(id),"Profil"));
+  safeErr(error);
+ }
+
 }
 function openPublicProfilePost(postId,profilePosts){
  const post=(profilePosts||[]).find(item=>String(item.id)===String(postId));
@@ -2911,5 +2944,4 @@ function warmUsernameLogin(){
  field.addEventListener("focus",()=>warmUsernameLogin());
  field.addEventListener("input",()=>{if(Date.now()-(window.tikoraLoginWarmupAt||0)>=45000)warmUsernameLogin()});
 });
-warmUsernameLogin();
-client.auth.getSession().then(async({data,error})=>{if(user)return;if(data?.session){user=data.session.user;await afterAuth()}else if(!user)authView(false);if(error)console.warn("Oturum kontrolü başarısız",error)}).catch(error=>{if(!user)authView(false);console.warn("Oturum kontrolü başarısız",error)});
+client.auth.getSession().then(async({data,error})=>{if(user)return;if(data?.session){user=data.session.user;await afterAuth()}else if(!user){authView(false);warmUsernameLogin()}if(error)console.warn("Oturum kontrolü başarısız",error)}).catch(error=>{if(!user){authView(false);warmUsernameLogin()}console.warn("Oturum kontrolü başarısız",error)});
