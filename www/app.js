@@ -2343,8 +2343,18 @@ async function loadNotifications(){
  }));
 }
 async function refreshNotificationCount(){
- const noticeR=await client.from("notifications").select("id",{count:"exact",head:true}).eq("user_id",user.id).or("is_read.eq.false,is_read.is.null");
- const count=noticeR.count||0;
+ if(!user?.id)return;
+ const unreadFilter="is_read.eq.false,is_read.is.null";
+ const [noticeR,likeRowsR]=await Promise.all([
+  client.from("notifications").select("id",{count:"exact",head:true}).eq("user_id",user.id).or(unreadFilter),
+  client.from("notifications").select("actor_id,reference_id").eq("user_id",user.id).eq("type","like").or(unreadFilter).limit(1000)
+ ]);
+ if(noticeR.error)console.warn("Bildirim sayısı alınamadı:",noticeR.error.message);
+ if(likeRowsR.error)console.warn("Beğeni bildirimleri tekilleştirilemedi:",likeRowsR.error.message);
+ const likeRows=likeRowsR.data||[];
+ const uniqueLikes=new Set(likeRows.map(row=>[row.actor_id||"",row.reference_id||""].join(":")));
+ const duplicateLikes=Math.max(0,likeRows.length-uniqueLikes.size);
+ const count=Math.max(0,(noticeR.count||0)-duplicateLikes);
  if($("notificationCount"))$("notificationCount").textContent=userPrefs.notifications_enabled===false?"":(count?String(count):"");
 }
 function startNotificationRealtime(){
