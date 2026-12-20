@@ -644,6 +644,8 @@ async function publish(){
   if(!file){toast("Yüklemek için bir video veya ses dosyası seç.");return}
   if(!["video","shorts","movie","series","cartoon","music","music_video","podcast","trailer","documentary","sports","gaming","education","other"].includes(kind)){toast("İçerik türünü seç.");return}
   const audioKind=["music","podcast"].includes(kind);
+  const supportedPlayMimes=new Set(["video/mp4","video/quicktime","video/webm","audio/mpeg","audio/mp4","audio/aac","audio/wav","audio/x-wav","audio/ogg","audio/webm","audio/x-m4a"]);
+  if(!supportedPlayMimes.has(file.type)){toast("Şu an MP4, MOV, WebM video veya MP3, M4A, AAC, WAV, OGG ses dosyası yükleyebilirsin.");return}
   if(audioKind&&!file.type.startsWith("audio/")){toast("Bu içerik türü için ses dosyası seçmelisin.");return}
   if(!audioKind&&!file.type.startsWith("video/")){toast("Bu içerik türü için video dosyası seçmelisin.");return}
   if(!basis){toast("Telif kullanım hakkının dayanağını seç.");return}
