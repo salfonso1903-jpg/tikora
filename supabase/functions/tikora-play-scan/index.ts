@@ -49,8 +49,9 @@ async function hmacToken(secret: string, postId: string): Promise<string> {
   const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(postId + ":tikora-play-hive-callback")));
   return btoa(String.fromCharCode(...signature)).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
 }
-function collectClasses(value: unknown, out: Array<{ name: string; score: number; time?: number }> = [], depth = 0): typeof out {
-  if (depth > 16 || value === null || typeof value !== "object") return out;
+type HiveClass = { name: string; score: number; time?: number };
+function collectClasses(value: unknown, out: HiveClass[] = [], depth = 0): HiveClass[] {
+  if (depth > 20 || value === null || typeof value !== "object") return out;
   if (Array.isArray(value)) {
     for (const item of value) collectClasses(item, out, depth + 1);
     return out;
@@ -70,18 +71,16 @@ function collectClasses(value: unknown, out: Array<{ name: string; score: number
   }
   return out;
 }
-function assessHive(payload: unknown) {
-  const classes = collectClasses(payload);
-  if (!classes.length) return { state: "error", flags: ["hive_result_unreadable"], classes: [] as typeof classes };
+function assessClasses(classes: HiveClass[]) {
   const flags: string[] = [];
   for (const item of classes) {
     const label = item.name;
     if (item.score < 0.70) continue;
     if (/minor|child.*sexual|sexual.*child|csam|child.*abuse/.test(label) && item.score >= 0.80) {
       flags.push("possible_child_safety_violation");
-    } else if (/nsfw|porn|nudity|sexual|explicit|suggestive/.test(label)) {
+    } else if (/general_nsfw|porn|nudity|sexual|explicit|suggestive/.test(label)) {
       flags.push("possible_sexual_content");
-    } else if (/violence|violent|gore|blood|weapon|gun|explosion|self.harm/.test(label)) {
+    } else if (/violence|violent|gore|blood|weapon|gun|explosion|self.harm|graphic/.test(label)) {
       flags.push("possible_violent_or_dangerous_content");
     } else if (/hate|extremis|symbol.*hate|terror/.test(label)) {
       flags.push("possible_hate_or_extremism");
@@ -89,7 +88,51 @@ function assessHive(payload: unknown) {
       flags.push("possible_restricted_substance_content");
     }
   }
-  return { state: flags.length ? "flagged" : "clear", flags: [...new Set(flags)], classes: classes.slice(0, 300) };
+  return [...new Set(flags)];
+}
+function assessHive(payload: unknown, mediaType: string) {
+  const body = (payload && typeof payload === "object" ? payload : {}) as Record<string, any>;
+  const projectMap = body.project_status_map && typeof body.project_status_map === "object" ? Object.values(body.project_status_map) as any[] : [];
+  const expected = mediaType === "audio" ? ["audio", "text"] : ["visual", "audio", "ocr", "text"];
+  const byModel = new Map<string, { state: string; classes: HiveClass[] }>();
+  for (const entry of projectMap) {
+    const model = String(entry?.moderation_type || entry?.model_type || "").toLowerCase();
+    if (!expected.includes(model)) continue;
+    const state = String(entry?.status || "").toLowerCase();
+    const classes = collectClasses(entry?.model_response ?? entry?.response ?? entry);
+    byModel.set(model, { state, classes });
+  }
+  // Older V2 responses may place a raw model payload in status[].response.
+  for (const entry of Array.isArray(body.status) ? body.status : []) {
+    const nested = entry?.response;
+    const input = nested?.input || {};
+    const model = String(input.model_type || input.model || entry?.moderation_type || "").toLowerCase();
+    if (!expected.includes(model) || byModel.has(model)) continue;
+    const status = String(entry?.status?.message || entry?.status?.code || "success").toLowerCase();
+    const classes = collectClasses(nested);
+    byModel.set(model, { state: status.includes("fail") || status.includes("error") ? "failed" : "success", classes });
+  }
+  const missing = expected.filter(model => !byModel.has(model));
+  const failed = expected.filter(model => byModel.has(model) && byModel.get(model)!.state !== "success");
+  const unparsed = expected.filter(model => byModel.has(model) && byModel.get(model)!.classes.length === 0);
+  const classes = expected.flatMap(model => byModel.get(model)?.classes || []);
+  if (missing.length || failed.length || unparsed.length || !classes.length) {
+    return {
+      state: "error",
+      flags: ["hive_incomplete_model_results"],
+      classes: classes.slice(0, 300),
+      missing, failed, unparsed,
+      modelStates: Object.fromEntries([...byModel.entries()].map(([k,v]) => [k,v.state])),
+    };
+  }
+  const flags = assessClasses(classes);
+  const modelStates = Object.fromEntries(expected.map(model => [model, flags.length ? "flagged" : "clear"]));
+  return {
+    state: flags.length ? "flagged" : "clear",
+    flags,
+    classes: classes.slice(0, 300),
+    modelStates,
+  };
 }
 function acrHasMatches(data: any): boolean {
   const results = data?.results ?? data?.data?.results ?? {};
@@ -188,10 +231,11 @@ async function submitHive(post: any) {
   const models = post.media_type === "audio" ? ["audio", "text"] : ["visual", "audio", "ocr", "text"];
   const form = new FormData();
   form.set("post_id", post.id);
+  form.set("user_id", post.user_id);
   form.set("url", url);
   form.set("models", models.join(","));
   form.set("callback_url", callback);
-  form.set("callback_metadata", JSON.stringify({ post_id: post.id, service: "tikora-play" }));
+  form.set("legacy", "1");
   const response = await fetch("https://api.hivemoderation.com/api/v2/task/async", {
     method: "POST",
     headers: { Authorization: "Token " + key },
@@ -290,19 +334,29 @@ async function hiveCallback(req: Request, url: URL) {
   for (let i = 0; i < Math.max(token.length, expected.length); i++) diff |= (token.charCodeAt(i) || 0) ^ (expected.charCodeAt(i) || 0);
   if (diff !== 0) return json({ error: "Invalid callback token." }, 401);
   const body = await req.json().catch(() => ({}));
-  const assessment = assessHive(body);
+  const { post } = await loadPost(postId);
+  const assessment = assessHive(body, post.media_type);
   if (assessment.state === "error") {
-    await holdForReview(postId, assessment.flags, "Hive içerik analizi güvenilir bir sonuç döndürmedi; yönetici incelemesi gerekiyor.", {
-      visual_safety_status: "error", audio_safety_status: "error", text_safety_status: "error",
-      scan_provider_results: { hive: body },
-    });
+    const patch: Record<string, unknown> = {
+      scan_error: "Hive sonucu eksik veya okunamayan model çıktıları içeriyor.",
+      scan_provider_results: { hive: { missing: assessment.missing, failed: assessment.failed, unparsed: assessment.unparsed, modelStates: assessment.modelStates } },
+    };
+    if (assessment.modelStates?.visual) patch.visual_safety_status = assessment.modelStates.visual;
+    if (assessment.modelStates?.audio) patch.audio_safety_status = assessment.modelStates.audio;
+    if (assessment.modelStates?.ocr || assessment.modelStates?.text) patch.text_safety_status = assessment.modelStates.text || assessment.modelStates.ocr;
+    await service.from("tikora_play_rights").update(patch).eq("post_id", postId);
+    await holdForReview(postId, assessment.flags, "Hive içerik analizi eksik/okunamayan sonuç döndürdü; otomatik yayın durduruldu.");
   } else {
-    const status = assessment.state;
+    const modelStates = assessment.modelStates || {};
+    const visual = modelStates.visual || "not_started";
+    const audio = modelStates.audio || "not_started";
+    const text = modelStates.text === "clear" && modelStates.ocr === "clear" ? "clear"
+      : modelStates.text === "flagged" || modelStates.ocr === "flagged" ? "flagged" : "not_started";
     await service.from("tikora_play_rights").update({
-      visual_safety_status: status,
-      audio_safety_status: status,
-      text_safety_status: status,
-      scan_provider_results: { hive: { flags: assessment.flags, classes: assessment.classes } },
+      visual_safety_status: visual,
+      audio_safety_status: audio,
+      text_safety_status: text,
+      scan_provider_results: { hive: { flags: assessment.flags, classes: assessment.classes, modelStates } },
     }).eq("post_id", postId);
     if (assessment.flags.length) {
       await holdForReview(postId, assessment.flags, "Hive görsel/ses/metin analizinde yönetici incelemesi gerektiren içerik işaretlendi.");
