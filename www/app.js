@@ -1854,7 +1854,7 @@ async function loadBlueTickProduct(){
  if(status)status.textContent="Google Play abonelikleri yüklendi. Ödeme sunucuda doğrulanır.";return tikoraBlueTickProducts;
 }
 async function verifyTikoraBlueTickSubscription(token,plan){
- const {data,error}=await client.functions.invoke("blue-tick-verify",{body:{product_id:TIKORA_BLUE_TICK_PRODUCT_ID,base_plan_id:plan,purchase_token:token}});
+ const {data,error}=await client.functions.invoke("blue-tick-subscription-verify",{body:{product_id:TIKORA_BLUE_TICK_PRODUCT_ID,base_plan_id:plan,purchase_token:token}});
  if(error||!data?.success||!data?.verified)throw new Error(data?.message||data?.error||error?.message||"Google Play abonelik doğrulaması başarısız.");
  window.tikoraBlueTickAdFree=!!data.ad_free;window.dispatchEvent(new CustomEvent("tikora:adfree",{detail:{active:window.tikoraBlueTickAdFree}}));return data;
 }
