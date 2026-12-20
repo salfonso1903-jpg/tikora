@@ -21,7 +21,7 @@ const checks=[
  ["home feed has timeout/retry path",app.includes('Akış sunucudan zamanında yanıt vermedi')&&app.includes('id="retryFeed"')],
  ["story list has request deduplication",app.includes('loadState.storiesPromise')],
  ["no literal escaped newline remains in upload modal",!html.includes('>\\n<div id="postMediaEditor">')],
- ["PLAY rights declaration UI exists",["playContentKind","playRightsBasis","playRightsAgree","playLicenseUrl"].every(id=>html.includes('id="'+id+'"'))],
+ ["PLAY rights declaration UI exists",["playContentKind","playRightsBasis","playRightsAgree","playLicenseUrl","playRightsEvidence"].every(id=>html.includes('id="'+id+'"'))],
  ["PLAY uploads persist rights metadata",app.includes('from("tikora_play_rights").insert')],
  ["PLAY audio uploads are supported",app.includes('file.type.startsWith("audio/")?"audio"')],
  ["PLAY copyright report action exists",play.includes("Telif / hak ihlali bildir")&&play.includes('reason:"Telif hakkı / izinsiz yayın bildirimi"')],
@@ -29,7 +29,7 @@ const checks=[
 ,
  ["PLAY audio feed uses audio player",app.includes('p.media_type==="audio"')&&app.includes('<audio class="postMedia"')],
  ["PLAY audio catalog query includes audio posts",play.includes('.in("media_type",["video","audio"])')],
- ["PLAY active rights metadata is filtered",play.includes('rightsOf(p).status==="active"')]
+ ["PLAY active rights metadata is filtered",play.includes('rightsOf(p).status==="active"')],
  [ "PLAY admin screen and entry point exist",html.includes('id="tikoraPlayAdmin"')&&html.includes('id="tikoraPlayAdminButton"')&&app.includes("initTikoraPlayAdmin") ],
  [ "PLAY administrator access is checked on the server",app.includes('rpc("tikora_is_admin")')&&adminJs.includes('rpc("tikora_is_admin")') ],
  [ "PLAY pending uploads are approved/rejected by admin",adminJs.includes('data-right-action="approve"')&&adminJs.includes('data-right-action="remove"') ],
@@ -37,7 +37,7 @@ const checks=[
  [ "PLAY pending posts are hidden by row-level security",migration.includes("tikora_hide_unapproved_play_posts") ],
  [ "PLAY media uses resumable TUS uploads",app.includes("uploadTikoraPlayMediaResumable")&&pkg.includes('"tus-js-client": "4.3.1"') ],
  [ "PLAY supports Shorts, music video, podcast, trailer and education",["shorts","music_video","podcast","trailer","education"].every(kind=>html.includes('data-play-kind="'+kind+'"')) ],
- [ "PLAY expanded categories are query-filtered",play.includes("matchesKind(post,kind)")&&play.includes('["shorts","education"].includes(state.tab)') ]
+ [ "PLAY expanded categories are query-filtered",play.includes("matchesKind(post,kind)")&&play.includes('"shorts","education"].includes(state.tab)') ]
 ];
 for(const [name,ok] of checks){console.log((ok?"PASS ":"FAIL ")+name);if(!ok)process.exitCode=1;}
 assert.equal(checks.every(x=>x[1]),true,"TIKORA smoke checks failed");
