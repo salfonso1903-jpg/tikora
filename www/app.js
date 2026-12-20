@@ -188,9 +188,10 @@ function showScreen(name,opts={}){
  window.tikoraCurrentScreen=name;
  const app=$("app"),nav=$("nav");
  const liveMode=name==="live";
+ const playMode=name==="tikoraPlay";
  document.body.classList.toggle("tikora-live-mode",liveMode);
  if(app){app.hidden=false;app.style.display="block";}
- if(nav){nav.hidden=liveMode;nav.style.setProperty("display",liveMode?"none":"flex","important");}
+ if(nav){const hideGlobalNav=liveMode||playMode;nav.hidden=hideGlobalNav;nav.style.setProperty("display",hideGlobalNav?"none":"flex","important");}
  // Keep optional ad work off the navigation critical path so the destination paints first.
  runWhenIdle(()=>{if(window.tikoraCurrentScreen===name)updateTikoraAdsForScreen(name).catch(error=>console.warn("Reklam ekranı güncellenemedi:",error))},900);
  document.body.classList.toggle("screen-home",name==="home");
