@@ -34,10 +34,20 @@ export function initTikoraPlayAdmin(client, options = {}) {
   function rightsCard(row, post, profile) {
     const creator = profile?.username ? "@" + profile.username : "Kullanıcı";
     const flags = Array.isArray(row.auto_flags) ? row.auto_flags : [];
+    const providerStates = row.moderation_providers && typeof row.moderation_providers === "object" ? row.moderation_providers : {};
+    const providerHtml = Object.entries(providerStates).map(([name, state]) =>
+      '<span class="playAdminProvider"><b>' + esc(name === "hive" ? "Hive görsel" : name === "acrcloud" ? "ACRCloud ses" : name) + ':</b> ' + esc(state?.status || "bekliyor") + '</span>'
+    ).join("");
+    const findings = Array.isArray(row.moderation_findings) ? row.moderation_findings : [];
+    const findingsHtml = findings.length
+      ? '<div class="playAdminFlags"><b>Tarama bulguları:</b> ' + findings.map(item => esc([item.label || item.title || "Eşleşme", item.artist || "", item.score != null ? "skor " + item.score : "", item.offset_seconds != null ? "saniye " + item.offset_seconds : ""].filter(Boolean).join(" · "))).join("<br>") + '</div>'
+      : "";
     return '<article class="playAdminCard">' +
       '<div class="playAdminCardTop"><span class="playAdminBadge">Yönetici incelemesi</span><small>' + esc(new Date(row.created_at).toLocaleString("tr-TR")) + '</small></div>' +
       '<h3>' + esc(post?.caption || "Başlıksız içerik") + '</h3>' +
       '<p class="playAdminMeta">' + esc(label(row.content_kind)) + ' · ' + esc(creator) + ' · Hak dayanağı: ' + esc(row.rights_basis) + '</p>' +
+      '<p class="playAdminMeta">Otomatik kontrol durumu: ' + esc(row.moderation_status || "henüz taranmadı") + '</p>' +
+      (providerHtml ? '<div class="playAdminProviders">' + providerHtml + '</div>' : '') + findingsHtml +
       mediaMarkup(post) +
       (row.attribution ? '<p><b>Eser sahibi:</b> ' + esc(row.attribution) + '</p>' : '') +
       (row.rights_details ? '<p><b>İzin/kaynak:</b> ' + esc(row.rights_details) + '</p>' : '') +
@@ -98,9 +108,9 @@ export function initTikoraPlayAdmin(client, options = {}) {
       const profiles = new Map((profilesResult.data || []).map(p => [String(p.id), p]));
 
       root.innerHTML =
-        '<div class="playAdminHeader"><div><span class="playAdminEyebrow">TIKORA PLAY · GÜVEN & HAKLAR</span><h2>İnceleme merkezi</h2><p>Şüpheli yüklemeleri ve kullanıcı bildirimlerini buradan değerlendir.</p></div><div class="playAdminToolbar"><button type="button" id="playAdminRefresh">Yenile</button><button type="button" class="secondary" id="playAdminBack">Geri</button></div></div>' +
+        '<div class="playAdminHeader"><div><span class="playAdminEyebrow">TIKORA PLAY · GÜVEN & HAKLAR</span><h2>İnceleme merkezi</h2><p>Şüpheli yüklemeleri ve kullanıcı bildirimlerini buradan değerlendir.</p></div><div class="playAdminToolbar"><button type="button" id="playAdminRefresh">Yenile</button><button type="button" id="playAdminScanRefresh">Dış tarama sonuçlarını kontrol et</button><button type="button" class="secondary" id="playAdminBack">Geri</button></div></div>' +
         '<div class="playAdminStats"><div><b>' + rights.length + '</b><span>İnceleme bekleyen içerik</span></div><div><b>' + reports.length + '</b><span>Açık bildirim</span></div></div>' +
-        '<div class="playAdminNotice"><b>Otomatik kontrol sınırı:</b> Bu sürüm dosya türü, boyutu, hak beyanı ve başlık/açıklama risk işaretlerini kontrol eder. Film/ses parmak izi veri tabanı veya görüntüden yapay zekâ ile içerik tanıma servisi bağlı değildir. Bu nedenle hak sahipliği eşleşmesi kesin olarak otomatik doğrulanmış sayılmaz.</div>' +
+        '<div class="playAdminNotice"><b>Dış tarama hizmetleri:</b> Hive, anahtarı ve model listesi tanımlandığında videoların görüntü karelerini uygunsuz içerik açısından tarar. ACRCloud, anahtar ve telif kataloğu tanımlandığında ses dosyalarını parmak iziyle eşleştirir. Video içindeki ses izi bu sürümde çıkarılıp ayrı taranmıyor; film/dizi görüntülerine ait küresel hak kataloğu da bağlı değil. Bu nedenle temiz model sonucu telif hakkı kanıtı değildir ve tüm içerikler hak incelemesi bitene kadar bekler. Servis anahtarları yoksa durum burada açıkça görünür.</div>' +
         '<h3>Şüpheli / lisans doğrulaması bekleyen yüklemeler</h3>' +
         (rights.length ? rights.map(r => rightsCard(r, posts.get(String(r.post_id)), profiles.get(String(r.uploader_id)))).join("") : '<div class="playAdminEmpty">Bekleyen içerik yok.</div>') +
         '<h3>Kullanıcı şikâyetleri ve telif bildirimleri</h3>' +
@@ -147,6 +157,26 @@ export function initTikoraPlayAdmin(client, options = {}) {
       const back = event.target.closest("#playAdminBack");
       if (back) { options.onBack?.(); return; }
       if (event.target.closest("#playAdminRefresh")) { await load(); return; }
+      if (event.target.closest("#playAdminScanRefresh")) {
+        const scanButton = event.target.closest("#playAdminScanRefresh");
+        scanButton.disabled = true;
+        scanButton.textContent = "Tarama sonuçları sorgulanıyor…";
+        try {
+          const pending = await client.from("tikora_play_rights").select("post_id").eq("status", "under_review").limit(100);
+          if (pending.error) throw pending.error;
+          const outcomes = await Promise.all((pending.data || []).map(row =>
+            client.functions.invoke("tikora-play-scan", { body: { post_id: row.post_id, action: "refresh" } })
+          ));
+          const failed = outcomes.filter(result => result.error);
+          if (failed.length) window.alert(failed.length + " içeriğin tarama sonucu alınamadı; inceleme kuyruğunda kaldı.");
+          await load();
+        } catch (error) {
+          window.alert("Dış tarama sonuçları alınamadı: " + (error?.message || error));
+          scanButton.disabled = false;
+          scanButton.textContent = "Dış tarama sonuçlarını kontrol et";
+        }
+        return;
+      }
       const rightAction = event.target.closest("[data-right-action]");
       const reportAction = event.target.closest("[data-report-action]");
       try {

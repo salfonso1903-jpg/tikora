@@ -1,0 +1,254 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+
+function collectVisualFindings(value: unknown, output: Array<{ label: string; score: number; time?: string }> = []) {
+  if (Array.isArray(value)) {
+    for (const item of value) collectVisualFindings(item, output);
+  } else if (value && typeof value === "object") {
+    const row = value as Record<string, unknown>;
+    if (typeof row.class === "string" && typeof row.score === "number") {
+      const label = row.class.toLowerCase();
+      const riskTerms = [
+        "general_nsfw", "porn", "nudity", "sexual", "very_bloody", "human_corpse",
+        "hanging", "yes_self_harm", "yes_fight", "yes_animal_abuse", "hate",
+        "drug", "child", "abuse", "gore", "violent",
+      ];
+      if (riskTerms.some(term => label.includes(term)) && row.score >= 0.90) {
+        output.push({
+          label: row.class,
+          score: row.score,
+          time: typeof row.time === "string" ? row.time : undefined,
+        });
+      }
+    }
+    for (const [key, child] of Object.entries(row)) {
+      if (key !== "class" && key !== "score") collectVisualFindings(child, output);
+    }
+  }
+  return output;
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+
+  const url = Deno.env.get("SUPABASE_URL");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const authorization = req.headers.get("Authorization") || "";
+  if (!url || !anonKey || !serviceKey) return json({ error: "Moderasyon servisi yapılandırması eksik." }, 503);
+  if (!authorization.startsWith("Bearer ")) return json({ error: "Giriş yapmalısın." }, 401);
+
+  const userClient = createClient(url, anonKey, { global: { headers: { Authorization: authorization } } });
+  const { data: authData, error: authError } = await userClient.auth.getUser();
+  const user = authData?.user;
+  if (authError || !user) return json({ error: "Oturum doğrulanamadı." }, 401);
+
+  const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+
+  try {
+    const body = await req.json();
+    const postId = typeof body?.post_id === "string" ? body.post_id : "";
+    const action = body?.action === "refresh" ? "refresh" : "scan";
+    if (!postId) return json({ error: "post_id gerekli." }, 400);
+
+    const { data: rights, error: rightsError } = await admin
+      .from("tikora_play_rights")
+      .select("*")
+      .eq("post_id", postId)
+      .maybeSingle();
+    if (rightsError || !rights) return json({ error: "İçerik telif kaydı bulunamadı." }, 404);
+
+    const { data: post, error: postError } = await admin
+      .from("posts")
+      .select("id,user_id,media_url,media_type")
+      .eq("id", postId)
+      .maybeSingle();
+    if (postError || !post) return json({ error: "İçerik bulunamadı." }, 404);
+
+    const { data: adminUser } = await admin
+      .from("tikora_admins")
+      .select("user_id")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    const isUploader = rights.uploader_id === user.id;
+    const isAdmin = !!adminUser;
+    if (!isUploader && !isAdmin) return json({ error: "Bu içerik için tarama yetkin yok." }, 403);
+    if (["removed", "rejected"].includes(String(rights.status))) {
+      return json({ error: "Kaldırılmış içerik yeniden taranamaz." }, 409);
+    }
+
+    const providers = (rights.moderation_providers && typeof rights.moderation_providers === "object")
+      ? { ...rights.moderation_providers } as Record<string, any>
+      : {};
+    const findings = Array.isArray(rights.moderation_findings) ? [...rights.moderation_findings] : [];
+    const errors: string[] = [];
+    let hiveTaskId = rights.moderation_task_id || null;
+    let acrFileId = rights.acrcloud_file_id || null;
+    const isVideo = post.media_type === "video";
+    const isAudio = post.media_type === "audio";
+
+    // Hive Visual Moderation processes video frames. For long media it is submitted asynchronously.
+    const hiveKey = Deno.env.get("HIVE_VISUAL_API_KEY");
+    const hiveModels = (Deno.env.get("HIVE_VISUAL_MODELS") || "").split(",").map(x => x.trim()).filter(Boolean);
+    if (isVideo && hiveKey && hiveModels.length > 0) {
+      if (action === "scan" && !hiveTaskId) {
+        const requestBody: Record<string, unknown> = {
+          post_id: postId,
+          url: post.media_url,
+          metadata: JSON.stringify({ tikora_post_id: postId }),
+        };
+        if (hiveModels.length) requestBody.models = hiveModels;
+        const response = await fetch("https://api.hivemoderation.com/api/v2/task/async", {
+          method: "POST",
+          headers: { Authorization: `Token ${hiveKey}`, "Content-Type": "application/json" },
+          body: JSON.stringify(requestBody),
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          errors.push("Hive görsel taraması gönderilemedi: " + response.status);
+          providers.hive = { status: "error", http_status: response.status };
+        } else {
+          hiveTaskId = payload?.task_ids?.[0] || payload?.id || payload?.task_id || null;
+          providers.hive = { status: hiveTaskId ? "submitted" : "awaiting_result", task_id: hiveTaskId, submitted_at: new Date().toISOString() };
+        }
+      } else if (action === "refresh" && providers.hive?.status && providers.hive.status !== "not_configured") {
+        const response = await fetch("https://api.hivemoderation.com/api/v1/task/posts/" + encodeURIComponent(postId), {
+          headers: { Authorization: `Token ${hiveKey}` },
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          errors.push("Hive sonuçları alınamadı: " + response.status);
+          providers.hive = { ...providers.hive, status: "result_unavailable", http_status: response.status };
+        } else {
+          const matches = collectVisualFindings(payload);
+          const text = JSON.stringify(payload).toLowerCase();
+          const pending = /pending|processing|queued/.test(text) && !/complete|success/.test(text);
+          providers.hive = {
+            ...providers.hive,
+            status: pending ? "processing" : (matches.length ? "flagged" : "processed"),
+            checked_at: new Date().toISOString(),
+          };
+          for (const match of matches) findings.push({ provider: "hive_visual", ...match });
+        }
+      }
+    } else if (isVideo) {
+      providers.hive = { status: "not_configured", reason: !hiveKey ? "HIVE_VISUAL_API_KEY eksik" : "HIVE_VISUAL_MODELS eksik" };
+    }
+
+    // ACRCloud file scanning checks audio-only uploads against the configured rights catalogue.
+    // Video soundtrack extraction is a separate media-processing step and is deliberately not faked here.
+    const acrToken = Deno.env.get("ACRCLOUD_API_TOKEN");
+    const acrContainer = Deno.env.get("ACRCLOUD_FS_CONTAINER_ID");
+    const acrRegion = Deno.env.get("ACRCLOUD_REGION") || "eu-west-1";
+    if (isAudio && acrToken && acrContainer) {
+      const base = `https://api-${acrRegion}.acrcloud.com/api/fs-containers/${encodeURIComponent(acrContainer)}/files`;
+      if (action === "scan" && !acrFileId) {
+        const response = await fetch(base, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${acrToken}`, Accept: "application/json", "Content-Type": "application/json" },
+          body: JSON.stringify({ data_type: "audio_url", url: post.media_url, name: "tikora-" + postId }),
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          errors.push("ACRCloud ses parmak izi taraması gönderilemedi: " + response.status);
+          providers.acrcloud = { status: "error", http_status: response.status };
+        } else {
+          acrFileId = payload?.data?.id || payload?.data?.file_id || null;
+          providers.acrcloud = { status: "submitted", file_id: acrFileId, submitted_at: new Date().toISOString() };
+        }
+      } else if (action === "refresh" && acrFileId) {
+        const query = new URLSearchParams({ search: "tikora-" + postId, with_result: "1", per_page: "100" });
+        const response = await fetch(base + "?" + query.toString(), {
+          headers: { Authorization: `Bearer ${acrToken}`, Accept: "application/json" },
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          errors.push("ACRCloud sonuçları alınamadı: " + response.status);
+          providers.acrcloud = { ...providers.acrcloud, status: "result_unavailable", http_status: response.status };
+        } else {
+          const rows = Array.isArray(payload?.data) ? payload.data : [];
+          const row = rows.find((item: any) => String(item.id) === String(acrFileId)) || rows[0];
+          if (!row || row.state === 0) {
+            providers.acrcloud = { ...providers.acrcloud, status: "processing" };
+          } else {
+            const matches = [
+              ...(Array.isArray(row?.results?.music) ? row.results.music : []),
+              ...(Array.isArray(row?.results?.cover_songs) ? row.results.cover_songs : []),
+              ...(Array.isArray(row?.results?.custom_files) ? row.results.custom_files : []),
+            ];
+            for (const item of matches) {
+              const result = item?.result || {};
+              findings.push({
+                provider: "acrcloud",
+                title: result.title || "Tanımlanan ses kaydı",
+                artist: Array.isArray(result.artists) ? result.artists.map((x: any) => x?.name).filter(Boolean).join(", ") : "",
+                rights_claim_policy: result.rights_claim_policy || null,
+                rights_owners: result.rights_owners || [],
+                territories: result.territories || [],
+                offset_seconds: item.offset ?? null,
+                score: result.score ?? null,
+              });
+            }
+            providers.acrcloud = { ...providers.acrcloud, status: matches.length ? "matched" : (row.state === 1 ? "no_match_in_configured_catalogue" : "scan_error"), state: row.state };
+          }
+        }
+      }
+    } else if (isAudio) {
+      providers.acrcloud = { status: "not_configured" };
+    }
+    if (isVideo && !acrToken) {
+      providers.audio_fingerprint = { status: "not_scanned_video_audio_requires_extraction" };
+    }
+
+    const matched = findings.some((item: any) => item.provider === "acrcloud");
+    const visualFlagged = findings.some((item: any) => item.provider === "hive_visual");
+    const providerStatuses = Object.values(providers).map((item: any) => item?.status);
+    const configuredAny = providerStatuses.some(status => status && status !== "not_configured" && status !== "not_scanned_video_audio_requires_extraction");
+    const overall = visualFlagged || matched ? "flagged_for_review"
+      : configuredAny ? "provider_processing_or_partial"
+      : "provider_setup_required";
+
+    const update = await admin.from("tikora_play_rights").update({
+      status: "under_review",
+      moderation_status: overall,
+      moderation_providers: providers,
+      moderation_findings: findings,
+      moderation_task_id: hiveTaskId,
+      acrcloud_file_id: acrFileId,
+      moderation_checked_at: new Date().toISOString(),
+      moderation_error: errors.length ? errors.join(" | ") : null,
+      review_reason: visualFlagged
+        ? "Görsel güvenlik taraması riskli sınıflandırma buldu; yönetici incelemesi gerekiyor."
+        : matched
+          ? "Ses parmak izi taramasında eşleşme bulundu; yayın hakkı ve lisans koşulları yönetici tarafından incelenmeli."
+          : "Otomatik tarama sonucu henüz tüm telif ve güvenlik kontrollerini kesin olarak doğrulamıyor; yönetici onayı gerekiyor.",
+    }).eq("post_id", postId);
+
+    if (update.error) return json({ error: "Tarama sonucu kaydedilemedi." }, 500);
+    return json({
+      ok: true,
+      action,
+      status: overall,
+      providers,
+      findings,
+      errors,
+      note: "Model eşleşmesi telif ihlalinin kesin kanıtı değildir. Tüm içerikler hak ve lisans kontrolü tamamlanana kadar inceleme kuyruğunda tutulur.",
+    });
+  } catch (error) {
+    console.error("TIKORA PLAY moderation scan error:", error?.message || error);
+    return json({ error: "Tarama isteği işlenemedi." }, 500);
+  }
+});

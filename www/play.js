@@ -2,7 +2,7 @@ const esc=value=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt
 export function initTikoraPlay(client,options={}){
  const $=id=>document.getElementById(id),root=$("tikoraPlay");
  if(!root)return {load:async()=>{}};
- const state={tab:"home",heroIndex:0,heroTouchX:null,videos:[],lives:[],profiles:new Map(),loadedAt:0,loading:null,search:""};
+ const state={tab:"home",videos:[],lives:[],profiles:new Map(),loadedAt:0,loading:null,search:"",heroIndex:0,heroTouchStartX:null};
  const getUser=()=>options.getUser?.()||null;
  const empty=text=>"<div class='playEmpty'><span>▶</span><b>"+esc(text)+"</b></div>";
  const userProfile=id=>state.profiles.get(String(id))||{};
@@ -32,12 +32,31 @@ export function initTikoraPlay(client,options={}){
  }
  function hero(){
   const slides=[
-   {eyebrow:"İZLE · KEŞFET · PAYLAŞ",title:"Kendi dünyanı keşfet",description:"Videolar, canlı yayınlar ve içerik üreticileri tek yerde.",action:"videos",button:"Videoları keşfet"},
-   {eyebrow:"CANLI · ETKİLEŞİM · TOPLULUK",title:"Canlı yayınlara katıl",description:"İçerik üreticilerini izle, topluluğunla aynı anda buluş.",action:"live",button:"Canlı yayınları gör"},
-   {eyebrow:"MÜZİK · FİLM · DİZİ",title:"Yeni içerikler keşfet",description:"Hakları doğrulanmış müzik, film ve dizi içeriklerini keşfet.",action:"movies",button:"İçerikleri keşfet"}
+   {eyebrow:"TIKORA ▶ PLAY",kicker:"İZLE · KEŞFET · PAYLAŞ",title:"Kendi dünyanı keşfet",description:"Videolar, canlı yayınlar ve içerik üreticileri tek yerde.",button:"Videoları keşfet",action:"videos",orb:"▶"},
+   {eyebrow:"KENDİ KANALIN",kicker:"ÜRET · PAYLAŞ · BÜYÜ",title:"İçeriğini dünyayla paylaş",description:"Videonu, Shorts'unu, müziğini veya kendi yapımını yayınla.",button:"İçerik yükle",action:"upload",orb:"＋"},
+   {eyebrow:"CANLI TOPLULUK",kicker:"CANLI · GERÇEK · BİRLİKTE",title:"Canlı yayınlara katıl",description:"Yayıncıları keşfet, topluluğa katıl ve kendi yayınını aç.",button:"Canlı yayınları gör",action:"live",orb:"●"}
   ];
-  const slide=slides[state.heroIndex%slides.length];
-  return "<section class='playHero' aria-label='Kaydırılabilir tanıtım alanı' data-play-hero><div class='playHeroGlow'></div><div class='playHeroCopy'><span class='playEyebrow'>TIKORA <b>▶ PLAY</b></span><small>"+slide.eyebrow+"</small><h1>"+slide.title+"</h1><p>"+slide.description+"</p><button type='button' data-play-hero-action='"+slide.action+"'>"+slide.button+"</button></div><div class='playHeroOrb'><span>▶</span></div><div class='playHeroDots'>"+slides.map((_,i)=>"<i class='"+(i===state.heroIndex?"active":"")+"' aria-label='Tanıtım "+(i+1)+"'></i>").join("")+"</div></section>";
+  return "<section class='playHero' aria-label='TIKORA PLAY tanıtım kaydırıcısı'><div class='playHeroViewport'><div class='playHeroTrack' style='transform:translateX(-"+(state.heroIndex*100)+"%)'>"+slides.map((slide,index)=>"<article class='playHeroSlide' aria-hidden='"+(index!==state.heroIndex)+"'><div class='playHeroGlow'></div><div class='playHeroCopy'><span class='playEyebrow'>"+slide.eyebrow+"</span><small>"+slide.kicker+"</small><h1>"+slide.title+"</h1><p>"+slide.description+"</p><button type='button' data-play-hero-action='"+slide.action+"'>"+slide.button+"</button></div><div class='playHeroOrb'><span>"+slide.orb+"</span></div></article>").join("")+"</div></div><div class='playHeroDots' role='tablist' aria-label='Tanıtım kartları'>"+slides.map((slide,index)=>"<button type='button' data-hero-dot='"+index+"' aria-label='Tanıtım "+(index+1)+"' aria-pressed='"+(index===state.heroIndex)+"' class='"+(index===state.heroIndex?"active":"")+"'></button>").join("")+"</div></section>";
+ }
+ function setHeroIndex(next){
+  state.heroIndex=(next+3)%3;
+  const track=root.querySelector(".playHeroTrack");
+  if(track)track.style.transform="translateX(-"+(state.heroIndex*100)+"%)";
+  root.querySelectorAll("[data-hero-dot]").forEach(dot=>{
+   const active=Number(dot.dataset.heroDot)===state.heroIndex;
+   dot.classList.toggle("active",active);
+   dot.setAttribute("aria-pressed",active?"true":"false");
+  });
+ }
+ function navigateTab(tab,{fromPop=false}={}){
+  const allowed=["home","videos","live","music","movies","cartoon","documentary","sports","gaming","shorts","education","channels","kids"];
+  if(!allowed.includes(tab))return;
+  if(!fromPop&&tab!==state.tab&&window.tikoraCurrentScreen==="tikoraPlay"){
+   try{history.pushState({tikoraScreen:"tikoraPlay",tikoraPlayTab:tab},"",location.pathname+location.search+"#play/"+encodeURIComponent(tab));}
+   catch(error){console.warn("PLAY gezinme geçmişi kaydedilemedi:",error)}
+  }
+  state.tab=tab;
+  render();
  }
  function filterVideos(){
   const q=state.search.trim().toLocaleLowerCase("tr");
@@ -156,7 +175,9 @@ export function initTikoraPlay(client,options={}){
  }
  root.addEventListener("click",event=>{
   const tab=event.target.closest("[data-play-tab]");
-  if(tab){const nextTab=tab.dataset.playTab;if(nextTab!==state.tab){history.pushState({tikoraScreen:"tikoraPlay",tikoraPlayTab:nextTab},"",location.pathname+location.search+"#play-"+nextTab);state.tab=nextTab;render();}return}
+  if(tab){navigateTab(tab.dataset.playTab);return}
+  const heroDot=event.target.closest("[data-hero-dot]");
+  if(heroDot){setHeroIndex(Number(heroDot.dataset.heroDot));return}
   const video=event.target.closest("[data-play-video]");
   if(video){openVideo(video.dataset.playVideo);return}
   const live=event.target.closest("[data-play-live]");
@@ -166,7 +187,27 @@ export function initTikoraPlay(client,options={}){
   if(event.target.closest("[data-play-upload]")){options.onUpload?.();return}
   if(event.target.closest("[data-play-open-live]")){options.onOpenLive?.();return}
   const hero=event.target.closest("[data-play-hero-action]");
-  if(hero){const action=hero.dataset.playHeroAction;if(action!==state.tab){history.pushState({tikoraScreen:"tikoraPlay",tikoraPlayTab:action},"",location.pathname+location.search+"#play-"+action);}state.tab=action;render();}
+  if(hero){
+   const action=hero.dataset.playHeroAction;
+   if(action==="upload"){options.onUpload?.();return}
+   navigateTab(action);
+  }
+ });
+ let heroTouchStartX=null;
+ root.addEventListener("touchstart",event=>{
+  if(!event.target.closest(".playHeroViewport"))return;
+  heroTouchStartX=event.changedTouches?.[0]?.clientX??null;
+ },{passive:true});
+ root.addEventListener("touchend",event=>{
+  if(heroTouchStartX===null||!event.target.closest(".playHeroViewport")){heroTouchStartX=null;return}
+  const end=event.changedTouches?.[0]?.clientX??heroTouchStartX;
+  const distance=end-heroTouchStartX;heroTouchStartX=null;
+  if(Math.abs(distance)>35)setHeroIndex(state.heroIndex+(distance<0?1:-1));
+ },{passive:true});
+ root.addEventListener("keydown",event=>{
+  if(!event.target.closest(".playHeroViewport"))return;
+  if(event.key==="ArrowRight"){event.preventDefault();setHeroIndex(state.heroIndex+1)}
+  if(event.key==="ArrowLeft"){event.preventDefault();setHeroIndex(state.heroIndex-1)}
  });
  root.addEventListener("input",event=>{
   if(event.target.id==="playSearchInput"){
@@ -181,9 +222,7 @@ export function initTikoraPlay(client,options={}){
    }
   }
  });
- root.addEventListener("touchstart",event=>{const hero=event.target.closest("[data-play-hero]");if(hero&&event.touches?.length===1)state.heroTouchX=event.touches[0].clientX;},{passive:true});
- root.addEventListener("touchend",event=>{if(state.heroTouchX===null)return;const delta=event.changedTouches?.[0]?.clientX-state.heroTouchX;state.heroTouchX=null;if(Math.abs(delta||0)>45){state.heroIndex=(state.heroIndex+(delta<0?1:2))%3;render();}},{passive:true});
- $("tikoraPlayBack")?.addEventListener("click",()=>options.onBack?.());
+ $("tikoraPlayBack")?.addEventListener("click",()=>{if(history.state?.tikoraScreen==="tikoraPlay"&&!history.state?.tikoraRoot){history.back();return}options.onBack?.()});
  $("playRefresh")?.addEventListener("click",()=>load(true));
- return {load,refresh:()=>load(true),setTab(tab){state.tab=tab;render()},getState:()=>({...state})};
+ return {load,refresh:()=>load(true),setTab(tab,opts={}){navigateTab(tab,{fromPop:!!opts.fromPop})},getState:()=>({...state})};
 }

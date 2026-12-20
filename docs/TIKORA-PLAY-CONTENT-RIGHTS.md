@@ -59,3 +59,25 @@ Bu taslak, TIKORA'ya üçüncü taraf kataloglarının haklarını vermez. Büy�
 - Raporları yalnızca yönetici rolü inceleyebilir ve çözüm notunu kaydedebilir.
 
 Bu uygulama teknik bir koruma katmanıdır; hukuki uygunluk garantisi değildir. Kamu malı, bölgesel lisans, müzik bestesi/kaydı/icrası ve film/dizi dağıtım hakları ayrı ayrı doğrulanmalıdır. Yayına geçmeden önce Türkiye'de fikrî mülkiyet ve internet hukuku alanında çalışan avukatın politika ve kaldırma prosedürünü incelemesi gerekir.
+
+
+## Navigation, uploads and external provider adapters – 20 December 2026
+
+- PLAY categories now write their own browser-history entries. Android/browser Back restores the previous PLAY category first, then returns to the previous application screen.
+- The PLAY hero is a three-slide touch carousel (swipe, dots, arrow keys).
+- PLAY files now use the separate public `tikora-play-media` bucket, resumable TUS uploads and a 5 GiB per-object bucket limit. The old `media` bucket and profile/feed upload limits are unchanged. The project-wide Storage plan cap still applies.
+- Supported media MIME types include MP4/MOV/WebM/MKV/AVI/WMV/MPEG/3GP and MP3/M4A/AAC/WAV/OGG/FLAC, depending on the uploading device/browser codec support.
+
+### External scanning adapters
+The deployed `tikora-play-scan` Edge Function is authenticated with the uploader's Supabase session and uses the service-role key only server-side. It never exposes provider keys to the Android client. New PLAY content is always created as `under_review`; a scan response by itself does not automatically make it public.
+
+Configure these values only in Supabase Edge Function Secrets (never in the app or Git):
+- `HIVE_VISUAL_API_KEY`: a Hive Visual Moderation project key.
+- `HIVE_VISUAL_MODELS`: comma-separated model names enabled for that Hive project. The project must have image/video visual moderation enabled.
+- `ACRCLOUD_API_TOKEN`: ACRCloud Console API bearer token.
+- `ACRCLOUD_FS_CONTAINER_ID`: ACRCloud File Scanning container id with the appropriate music/copyright reference buckets and rights metadata enabled.
+- `ACRCLOUD_REGION`: `eu-west-1`, `us-west-2` or `ap-southeast-1`, according to the container region.
+
+Hive receives uploaded video URLs for asynchronous visual moderation. Its frame analysis can identify supported risk classes, but predictions are probabilistic and require platform thresholds and human review. ACRCloud scans stand-alone uploaded audio files against the configured audio fingerprint catalogue. The current adapter does not extract the audio soundtrack from a video file. It also does not contain a full visual fingerprint catalogue for feature films/TV episodes, so film/series rights still require manual evidence and approval.
+
+Without these provider credentials/configuration, the Edge Function reports `provider_setup_required` and leaves each upload hidden in the review queue. This fail-closed behavior is intentional; it does not pretend that an unconfigured scan ran. A provider match is a review signal, not conclusive proof of infringement, and a no-match is not proof that the uploader owns the work.
