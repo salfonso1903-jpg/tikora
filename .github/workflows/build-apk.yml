@@ -149,7 +149,7 @@ jobs:
               marker = "dependencies {"
               if marker not in content:
                   raise SystemExit("Android dependencies block was not found.")
-              content = content.replace(marker, marker + "\\n    " + dependency, 1)
+              content = content.replace(marker, marker + "\n    " + dependency, 1)
               gradle.write_text(content)
           java_root = Path("android/app/src/main/java")
           mains = list(java_root.rglob("MainActivity.java"))
@@ -157,7 +157,7 @@ jobs:
               raise SystemExit(f"Expected one generated MainActivity.java, found {len(mains)}.")
           main = mains[0]
           old_source = main.read_text()
-          match = re.search(r"^\\s*package\\s+([A-Za-z0-9_.]+)\\s*;", old_source, re.M)
+          match = re.search(r"^\s*package\s+([A-Za-z0-9_.]+)\s*;", old_source, re.M)
           if not match:
               raise SystemExit("Generated MainActivity package declaration not found.")
           package_name = match.group(1)
