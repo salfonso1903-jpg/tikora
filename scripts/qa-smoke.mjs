@@ -23,7 +23,7 @@ const checks=[
  ["story list has request deduplication",app.includes('loadState.storiesPromise')],
  ["no literal escaped newline remains in upload modal",!html.includes('>\\n<div id="postMediaEditor">')],
  ["PLAY rights declaration UI exists",["playContentKind","playRightsBasis","playRightsAgree","playLicenseUrl","playRightsEvidence"].every(id=>html.includes('id="'+id+'"'))],
- ["PLAY uploads persist rights metadata",app.includes('from("tikora_play_rights").insert')],
+ ["PLAY uploads persist rights metadata atomically",app.includes('rpc("tikora_publish_play_post"')&&app.includes("p_content_kind:kind")],
  ["PLAY audio uploads are supported",app.includes('file.type.startsWith("audio/")?"audio"')],
  ["PLAY copyright report action exists",play.includes("Telif / hak ihlali bildir")&&play.includes('type:"copyright"')],
  ["PLAY categories include movies series cartoons music",["movie","series","cartoon","music"].every(kind=>html.includes('data-play-kind="'+kind+'"'))]
@@ -32,7 +32,7 @@ const checks=[
  ["PLAY audio catalog query includes audio posts",play.includes('.in("media_type",["video","audio"])')],
  ["PLAY active rights metadata is filtered",play.includes('rightsOf(p).status==="active"')],
  [ "PLAY admin screen and entry point exist",html.includes('id="tikoraPlayAdmin"')&&html.includes('id="tikoraPlayAdminButton"')&&app.includes("initTikoraPlayAdmin") ],
- [ "PLAY administrator access is checked on the server",app.includes('rpc("tikora_is_admin")')&&adminJs.includes('rpc("tikora_is_admin")') ],
+ [ "PLAY administrator access is checked on the server",app.includes("tikoraPlayAdminController?.checkAccess")&&adminJs.includes('rpc("tikora_is_admin")') ],
  [ "PLAY pending uploads are approved/rejected by admin",adminJs.includes('decision === "approve" ? "active" : "removed"')&&adminJs.includes("reviewed_by: user.id") ],
  [ "PLAY rights upload records include moderation status and flags",app.includes("status:initialRightsStatus")&&app.includes("auto_flags:autoFlags") ],
  [ "PLAY pending posts are hidden by row-level security",migration.includes("tikora_hide_unapproved_play_posts") ],
