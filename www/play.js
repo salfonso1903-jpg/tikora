@@ -116,12 +116,33 @@ export function initTikoraPlay(client,options={}){
   const profileButton=document.createElement("button");profileButton.type="button";profileButton.textContent="Kanalı aç";profileButton.onclick=()=>{dialog.close();options.onOpenProfile?.(post.user_id)};
   const commentButton=document.createElement("button");commentButton.type="button";commentButton.textContent="Yorumlar";commentButton.onclick=()=>options.onComments?.(post.id);
   const reportButton=document.createElement("button");reportButton.type="button";reportButton.textContent="Telif / hak ihlali bildir";reportButton.onclick=async()=>{
-  const details=window.prompt("Telif hakkı ihlalinin nedenini ve hak sahipliği bilgini yaz:");
-  if(!details?.trim())return;
   const current=getUser();if(!current?.id){options.onRequireLogin?.();return}
-  const result=await client.from("reports").insert({reporter_id:current.id,post_id:post.id,reason:"Telif hakkı / izinsiz yayın bildirimi",details:details.trim()});
+  const choice=window.prompt("Bildirim türü: 1 Telif hakkı, 2 Uygunsuz/cinsel içerik, 3 Şiddet/nefret, 4 Çocuk güvenliği, 5 Yasa dışı faaliyet, 6 Diğer","1");
+  if(!choice)return;
+  const types={
+   "1":{type:"copyright",reason:"Telif hakkı / izinsiz yayın bildirimi"},
+   "2":{type:"sexual_content",reason:"Uygunsuz veya cinsel içerik bildirimi"},
+   "3":{type:"violence_hate",reason:"Şiddet veya nefret içeriği bildirimi"},
+   "4":{type:"child_safety",reason:"Çocuk güvenliği bildirimi"},
+   "5":{type:"illegal_activity",reason:"Yasa dışı faaliyet bildirimi"},
+   "6":{type:"other",reason:"Diğer içerik bildirimi"}
+  };
+  const selected=types[choice.trim()];if(!selected){window.alert("Geçerli bir bildirim türü seç.");return}
+  const details=window.prompt("Sorunu ve gerekçeni açıkla:");
+  if(!details?.trim())return;
+  const workTitle=selected.type==="copyright"?(window.prompt("Hak iddia ettiğin eser adı (isteğe bağlı):")||""): "";
+  const evidenceInput=selected.type==="copyright"?(window.prompt("Hak sahipliği / izin kanıtı bağlantısı (isteğe bağlı):")||""):"";
+  let evidenceUrl=null;
+  if(evidenceInput.trim()){
+   try{const parsed=new URL(evidenceInput.trim());if(!["http:","https:"].includes(parsed.protocol))throw new Error("bad scheme");evidenceUrl=parsed.href;}
+   catch{window.alert("Kanıt bağlantısı https:// veya http:// ile başlamalı.");return}
+  }
+  const result=await client.from("reports").insert({
+   reporter_id:current.id,post_id:post.id,reason:selected.reason,details:details.trim(),
+   report_type:selected.type,claimant_email:current.email||null,work_title:workTitle||null,evidence_url:evidenceUrl
+  });
   if(result.error){window.alert("Bildirim gönderilemedi: "+result.error.message);return}
-  window.alert("Telif bildirimin alındı. İçerik inceleme kuyruğuna iletildi.");
+  window.alert("Bildirimin alındı ve TIKORA yönetici inceleme kuyruğuna iletildi.");
  };
  actions.append(likeButton,profileButton,commentButton,reportButton);dialog.append(close,video,title,channel,actions);document.body.append(dialog);
   close.onclick=()=>dialog.close();dialog.addEventListener("click",event=>{if(event.target===dialog)dialog.close()});
