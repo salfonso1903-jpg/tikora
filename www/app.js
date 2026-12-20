@@ -376,7 +376,7 @@ async function refreshLaunchCampaign(){const count=await client.from("profiles")
 function verifiedBadge(on){return on?'<span class="verifiedBadge" role="img" aria-label="Doğrulanmış hesap" title="Doğrulanmış hesap">✓</span>':""}
 const TIKORA_FOUNDER_ID="20dc3e4d-4d5c-463b-95df-4d659bcda82e";
 function founderBadge(id){return String(id||"")===TIKORA_FOUNDER_ID?'<span class="founderBadge" role="img" aria-label="A harfli TIKORA kurucu tacı" title="TIKORA Kurucusu"><svg viewBox="0 0 20 20" width="23px" height="23px" xmlns="http://www.w3.org/2000/svg"><path d="M2 6.5 6 10l4-7 4 7 4-3.5-1.5 9h-13zM4 17h12" fill="#d6a63d" stroke="#805817" stroke-linejoin="round"/><text x="10" y="14.2" text-anchor="middle" font-family="Arial,sans-serif" font-size="7.5" font-weight="900" fill="#38240a" stroke="none">A</text></svg></span>':""}
-function media(p){if(!p.media_url)return "";if(p.media_type==="video")return `<video class="postMedia" controls playsinline preload="none" src="${esc(p.media_url)}" data-dblike="${p.id}"></video>`;if(p.media_type==="audio")return `<audio class="postMedia" controls preload="metadata" src="${esc(p.media_url)}"></audio>`;return `<img class="postMedia" loading="lazy" decoding="async" src="${esc(p.media_url)}" data-dblike="${p.id}">`}
+function media(p){if(!p.media_url)return "";if(String(p.media_url).startsWith("storage://tikora-play-quarantine/"))return `<div class="postMedia tikoraPlayPendingMedia"><b>◌ TIKORA PLAY güvenlik incelemesi</b><small>Telif ve içerik taramaları tamamlanınca yayınlanacak.</small></div>`;if(p.media_type==="video")return `<video class="postMedia" controls playsinline preload="none" src="${esc(p.media_url)}" data-dblike="${p.id}"></video>`;if(p.media_type==="audio")return `<audio class="postMedia" controls preload="metadata" src="${esc(p.media_url)}"></audio>`;return `<img class="postMedia" loading="lazy" decoding="async" src="${esc(p.media_url)}" data-dblike="${p.id}">`}
 function postCard(p){const avatar=p.profiles?.avatar_url?'<img class="avatarImg" loading="lazy" decoding="async" src="'+esc(p.profiles.avatar_url)+'">':'<div class="avatar">'+esc((p.profiles?.username||"?")[0].toUpperCase())+'</div>';const own=user&&p.user_id===user.id;return `<article class="post"><div class="postTop">${avatar}<button type="button" class="userLink" data-user="${p.user_id}">@${esc(p.profiles?.username||"kullanici")}</button>${verifiedBadge(p.profiles?.is_verified)}${founderBadge(p.user_id)}</div>${own?`<details class="postMore"><summary aria-label="Gönderi seçenekleri" title="Diğer seçenekler">⋮</summary><div class="postMoreMenu"><button type="button" data-edit-post="${p.id}">Düzenle</button><button type="button" data-archive-post="${p.id}">Arşivle</button><button type="button" data-delete-post="${p.id}">Sil</button></div></details>`:""}${media(p)}<div class="postText">${esc(p.caption||"")}</div><div class="postStats"><button data-likers="${p.id}"><b data-like-count="${p.id}">0</b> beğenme</button><button data-comments="${p.id}"><b data-comment-count="${p.id}">0</b> yorum</button></div><div class="postActions"><button data-like="${p.id}" aria-pressed="false">♡ Beğen</button><button class="postCommentButton" type="button" data-comments="${p.id}" aria-label="Yorum yap" title="Yorum yap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 0 0-7.18 13.05L4 20.5l3.96-1.05A8.5 8.5 0 1 0 12 3.5Z"/><circle class="commentDots" cx="8.5" cy="12" r="1"/><circle class="commentDots" cx="12" cy="12" r="1"/><circle class="commentDots" cx="15.5" cy="12" r="1"/></svg></button><button data-share="${p.id}">↗ Paylaş</button><button data-save="${p.id}">☆ Kaydet</button>${!own?'<button data-report-post="'+p.id+'">Şikâyet et</button>':""}</div></article>`}
 async function loadFeed(force=false){
  const feedModeKey=String(user?.id||"")+":"+(window.tikoraFeedMode||"forYou")+":"+String(!!userPrefs.following_only)+":"+String(!!userPrefs.hide_suggested_posts);
@@ -601,7 +601,7 @@ function inspectTikoraPlayUpload(file,caption,kind,basis,rightsDetails,attributi
  if(file?.size>50*1024*1024)flags.push("large_media_review");
  return [...new Set(flags)];
 }
-async function uploadTikoraPlayMediaResumable(file,path){
+async function uploadTikoraPlayMediaResumable(file,path,bucketName="media"){
  const {data,error}=await client.auth.getSession();
  if(error)throw error;
  const session=data?.session;
@@ -616,7 +616,7 @@ async function uploadTikoraPlayMediaResumable(file,path){
    uploadDataDuringCreation:true,
    removeFingerprintOnSuccess:true,
    chunkSize:6*1024*1024,
-   metadata:{bucketName:"media",objectName:path,contentType:file.type||"application/octet-stream",cacheControl:"3600"},
+   metadata:{bucketName,objectName:path,contentType:file.type||"application/octet-stream",cacheControl:"3600"},
    onError:reject,
    onProgress:(uploaded,total)=>{
     const status=$("postMsg");
@@ -638,7 +638,7 @@ async function publish(){
  const rightsDetails=$("playRightsDetails")?.value.trim()||"",attribution=$("playAttribution")?.value.trim()||"",licenseUrl=$("playLicenseUrl")?.value.trim()||"";
  const evidenceFile=$("playRightsEvidence")?.files?.[0]||null;
  const autoFlags=isPlay?inspectTikoraPlayUpload(file,caption,kind,basis,rightsDetails,attribution):[];
- const initialRightsStatus=autoFlags.length?"under_review":"active";
+ const initialRightsStatus=isPlay?"under_review":"active";
  if(["reels","video","shorts"].includes(dialog?.dataset.mode)&&(!file||!file.type.startsWith("video/"))){toast("Video paylaşmak için bir video seç.");return}
  if(isPlay){
   if(!file){toast("Yüklemek için bir video veya ses dosyası seç.");return}
@@ -663,12 +663,12 @@ async function publish(){
    if(file.type.startsWith("image/")){try{file=await tikoraRenderImage(file,window.__tikoraPostEditorState||{})}catch(e){safeErr(e);return}}
    if(file.size>100*1024*1024){toast("Dosya en fazla 100 MB olabilir");return}
    const ext=(file.name.split(".").pop()||"bin").toLowerCase();path=`${user.id}/${Date.now()}.${ext}`;
-   if(isPlay)await uploadTikoraPlayMediaResumable(file,path);
+   if(isPlay)await uploadTikoraPlayMediaResumable(file,path,"tikora-play-quarantine");
    else{
     const up=await client.storage.from("media").upload(path,file,{upsert:false,contentType:file.type});
     if(up.error)throw up.error;
    }
-   media_url=client.storage.from("media").getPublicUrl(path).data.publicUrl;
+   media_url=isPlay?"storage://tikora-play-quarantine/"+path:client.storage.from("media").getPublicUrl(path).data.publicUrl;
    media_type=file.type.startsWith("audio/")?"audio":file.type.startsWith("video/")?"video":"image";
   }
   if(isPlay&&evidenceFile){
@@ -686,6 +686,8 @@ async function publish(){
    });
    if(published.error)throw new Error("TIKORA PLAY içeriği ve telif kaydı birlikte kaydedilemedi: "+published.error.message);
    postId=published.data;
+   const scan=await client.functions.invoke("tikora-play-scan",{body:{action:"scan",post_id:postId}});
+   if(scan.error)console.warn("TIKORA PLAY tarama isteği gönderilemedi; içerik gizli inceleme durumunda kaldı:",scan.error);
   }else{
    const ins=await client.from("posts").insert({user_id:user.id,caption,media_url,media_type}).select("id").single();
    if(ins.error)throw ins.error;postId=ins.data.id;
@@ -694,11 +696,11 @@ async function publish(){
   ["playRightsDetails","playAttribution","playLicenseUrl"].forEach(id=>{if($(id))$(id).value=""});
   if($("playRightsEvidence"))$("playRightsEvidence").value="";
   if($("playRightsAgree"))$("playRightsAgree").checked=false;
-  toast(isPlay?(initialRightsStatus==="under_review"?"İçeriğin yönetici incelemesine alındı; onaylanana kadar diğer kullanıcılara görünmez.":"Ön kontrol tamamlandı; içeriğin yayınlandı."):"Gönderin paylaşıldı");
+  toast(isPlay?"İçeriğin özel karantina alanına alındı. Telif ve güvenlik taramaları tamamlanmadan yayınlanmayacak.":"Gönderin paylaşıldı");
   loadFeed(true);loadVideos(true);window.tikoraPlayController?.refresh().catch(error=>console.warn("TIKORA PLAY yenilenemedi:",error));
  }catch(error){
   if(postId)await client.from("posts").delete().eq("id",postId).eq("user_id",user.id);
-  if(path)await client.storage.from("media").remove([path]);
+  if(path)await client.storage.from(isPlay?"tikora-play-quarantine":"media").remove([path]);
   if(evidencePath)await client.storage.from("tikora-rights-evidence").remove([evidencePath]);
   safeErr(error);
  }
