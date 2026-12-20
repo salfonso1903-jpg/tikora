@@ -1,0 +1,40 @@
+name: Publish latest verified TIKORA APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/publish-latest-pr-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download latest successful verified APK
+        uses: actions/download-artifact@v4
+        with:
+          name: TIKORA-APK-VERIFIED
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: 50687723007
+          path: release
+
+      - name: Confirm APK exists
+        run: test -s release/app-debug.apk
+
+      - name: Publish public APK download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: tikora-test
+          name: TIKORA Test APK
+          prerelease: true
+          make_latest: true
+          overwrite_files: true
+          files: release/app-debug.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
