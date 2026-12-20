@@ -639,6 +639,7 @@ async function publish(){
  const evidenceFile=$("playRightsEvidence")?.files?.[0]||null;
  const autoFlags=isPlay?inspectTikoraPlayUpload(file,caption,kind,basis,rightsDetails,attribution):[];
  const initialRightsStatus=isPlay?"under_review":"active";
+ const maxUploadBytes=isPlay?450*1024*1024:100*1024*1024;
  if(["reels","video","shorts"].includes(dialog?.dataset.mode)&&(!file||!file.type.startsWith("video/"))){toast("Video paylaşmak için bir video seç.");return}
  if(isPlay){
   if(!file){toast("Yüklemek için bir video veya ses dosyası seç.");return}
@@ -658,12 +659,12 @@ async function publish(){
  }
  if(userPrefs.daily_post_limit>0){const start=new Date();start.setHours(0,0,0,0);const count=await client.from("posts").select("id",{count:"exact",head:true}).eq("user_id",user.id).gte("created_at",start.toISOString());if(count.error){safeErr(count.error);return}if((count.count||0)>=userPrefs.daily_post_limit){toast("Günlük gönderi paylaşma sınırına ulaştın");return}}
  if(!file&&!caption){toast("Metin veya fotoğraf/video ekle.");return}
- if(file&&file.size>100*1024*1024){toast("Dosya en fazla 100 MB olabilir");return}
+ if(file&&file.size>maxUploadBytes){toast(isPlay?"TIKORA PLAY dosyaları en fazla 450 MB olabilir.":"Dosya en fazla 100 MB olabilir");return}
  let media_url=null,media_type=null,path=null,evidencePath=null,postId=null;
  try{
   if(file){
    if(file.type.startsWith("image/")){try{file=await tikoraRenderImage(file,window.__tikoraPostEditorState||{})}catch(e){safeErr(e);return}}
-   if(file.size>100*1024*1024){toast("Dosya en fazla 100 MB olabilir");return}
+   if(file.size>maxUploadBytes){toast(isPlay?"TIKORA PLAY dosyaları en fazla 450 MB olabilir.":"Dosya en fazla 100 MB olabilir");return}
    const ext=(file.name.split(".").pop()||"bin").toLowerCase();path=`${user.id}/${Date.now()}.${ext}`;
    if(isPlay)await uploadTikoraPlayMediaResumable(file,path,"tikora-play-quarantine");
    else{
