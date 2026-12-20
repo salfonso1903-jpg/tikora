@@ -56,7 +56,7 @@ Deno.serve(async (req) => {
   }
 
   const authorization = req.headers.get("Authorization") || "";
-  const jwt = authorization.replace(/^Bearer\\s+/i, "");
+  const jwt = authorization.replace(/^Bearer\s+/i, "");
   if (!jwt) return json({ error: "unauthorized" }, 401);
 
   const userClient = createClient(supabaseUrl, anonKey, {
