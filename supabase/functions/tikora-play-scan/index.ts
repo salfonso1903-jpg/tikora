@@ -23,7 +23,8 @@ function collectVisualFindings(value: unknown, output: Array<{ label: string; sc
       const riskTerms = [
         "general_nsfw", "porn", "nudity", "sexual", "very_bloody", "human_corpse",
         "hanging", "yes_self_harm", "yes_fight", "yes_animal_abuse", "hate",
-        "drug", "child", "abuse", "gore", "violent",
+        "drug", "child", "abuse", "gore", "violent", "bullying", "harassment",
+        "self_harm", "suicide", "weapon", "gun", "alcohol", "tobacco", "extremism",
       ];
       if (riskTerms.some(term => label.includes(term)) && row.score >= 0.90) {
         output.push({
