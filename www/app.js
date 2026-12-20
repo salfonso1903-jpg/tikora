@@ -435,18 +435,34 @@ const likeLocks=new Set();
 function syncLikeButtons(id,on){const key=String(id),selector=`[data-like="${CSS.escape(key)}"]`;document.querySelectorAll(selector).forEach(b=>{b.setAttribute("aria-pressed",String(on));b.classList.toggle("liked",on);b.textContent=on?"♥ Beğenildi":"♡ Beğen"});}
 function adjustLikeCounts(id,delta){const key=String(id),selector=`[data-like-count="${CSS.escape(key)}"]`;document.querySelectorAll(selector).forEach(el=>{el.textContent=String(Math.max(0,(Number(el.textContent)||0)+delta));});}
 async function toggleLike(id){if(!user)return;const key=String(id);if(likeLocks.has(key))return;likeLocks.add(key);const buttons=[...document.querySelectorAll(`[data-like="${CSS.escape(key)}"]`)];const wasOn=buttons.some(b=>b.getAttribute("aria-pressed")==="true"),on=!wasOn;syncLikeButtons(key,on);adjustLikeCounts(key,on?1:-1);try{const r=on?await client.from("likes").insert({post_id:id,user_id:user.id}):await client.from("likes").delete().eq("post_id",id).eq("user_id",user.id);if(r.error)throw r.error;if(on){const post=posts.find(p=>String(p.id)===key);if(post&&post.user_id!==user.id)client.from("notifications").insert({user_id:post.user_id,actor_id:user.id,type:"like",reference_id:id}).then(x=>{if(x.error)console.warn("Beğeni bildirimi kaydedilemedi",x.error.message)})}}catch(e){syncLikeButtons(key,wasOn);adjustLikeCounts(key,wasOn?1:-1);safeErr(e)}finally{likeLocks.delete(key)}}
+async function loadProfilesForPeople(ids){
+ const unique=[...new Set((ids||[]).filter(Boolean).map(String))];
+ if(!unique.length)return {};
+ const result=await client.from("profiles").select("id,username,avatar_url,is_verified").in("id",unique);
+ if(result.error){console.warn("Kullanıcı profilleri yüklenemedi:",result.error.message);return {}}
+ return Object.fromEntries((result.data||[]).map(p=>[String(p.id),p]));
+}
 async function showComments(id){
- const {data,error}=await client.from("comments").select("id,user_id,body,created_at,profiles(username,avatar_url,is_verified)").eq("post_id",id).order("created_at");
+ const {data,error}=await client.from("comments").select("id,user_id,body,created_at").eq("post_id",id).order("created_at",{ascending:true});
  if(error){safeErr(error);return}
+ const profilesById=await loadProfilesForPeople((data||[]).map(c=>c.user_id));
+ const visible=(data||[]).filter(c=>{const words=(userPrefs.hidden_words||"").split(",").map(w=>w.trim().toLocaleLowerCase("tr")).filter(Boolean);return !userPrefs.comment_filter||!words.some(w=>String(c.body||"").toLocaleLowerCase("tr").includes(w))});
  const d=document.createElement("dialog");d.className="commentsDialog";
- d.innerHTML=`<div class="commentSheet"><div class="sheetHandle"></div><h2>Yorumlar</h2><div class="commentList">${(data||[]).filter(c=>{const words=(userPrefs.hidden_words||"").split(",").map(w=>w.trim().toLocaleLowerCase("tr")).filter(Boolean);return !userPrefs.comment_filter||!words.some(w=>String(c.body||"").toLocaleLowerCase("tr").includes(w))}).map(c=>`<div class="commentRow"><div class="commentAvatar">${esc((c.profiles?.username||"?")[0].toUpperCase())}</div><div><b>@${esc(c.profiles?.username||"kullanici")}</b><p>${esc(c.body)}</p></div></div>`).join("")||"<p class='empty'>Henüz yorum yok.</p>"}</div><div class="commentComposer"><textarea id="newComment" rows="1" placeholder="Yorum ekle..."></textarea><button type="button" id="sendComment">Paylaş</button></div></div>`;
+ d.innerHTML=`<div class="commentSheet"><div class="sheetHandle"></div><h2>Yorumlar</h2><div class="commentList">${visible.map(c=>{const p=profilesById[String(c.user_id)]||{};const name=p.username||"kullanıcı";return `<div class="commentRow"><div class="commentAvatar">${esc(name[0].toUpperCase())}</div><div><b>@${esc(name)}</b><p>${esc(c.body)}</p></div></div>`}).join("")||"<p class='empty'>Henüz yorum yok.</p>"}</div><div class="commentComposer"><textarea id="newComment" rows="1" placeholder="Yorum ekle..."></textarea><button type="button" id="sendComment">Paylaş</button></div></div>`;
  document.body.appendChild(d);d.showModal();
  d.addEventListener("click",event=>{if(event.target===d)d.close()});
  d.addEventListener("cancel",()=>d.close());
  d.querySelector("#sendComment").onclick=async()=>{const body=d.querySelector("#newComment").value.trim();if(!body)return;const r=await client.from("comments").insert({post_id:id,user_id:user.id,body});if(r.error){safeErr(r.error);return}const owner=posts.find(p=>String(p.id)===String(id))?.user_id;if(owner&&owner!==user.id)await client.from("notifications").insert({user_id:owner,actor_id:user.id,type:"comment",reference_id:id});d.close();toast("Yorum eklendi");await loadFeed(true)};
  d.addEventListener("close",()=>{stopStoryProgress();d.remove()});
 }
-async function showLikers(id){const {data,error}=await client.from("likes").select("user_id,profiles(username,avatar_url,is_verified)").eq("post_id",id);if(error){safeErr(error);return}const d=document.createElement("dialog");d.className="likersDialog";d.innerHTML=`<h2>Beğenenler</h2><div>${(data||[]).map(x=>`<p class="likerRow"><span class="commentAvatar">${esc((x.profiles?.username||"?")[0].toUpperCase())}</span><b>@${esc(x.profiles?.username||"kullanici")}</b></p>`).join("")||"<p class='empty'>Henüz beğeni yok.</p>"}</div><button id="closeLikers">Kapat</button>`;document.body.appendChild(d);d.showModal();d.querySelector("#closeLikers").onclick=()=>d.close();d.addEventListener("close",()=>d.remove())}
+async function showLikers(id){
+ const {data,error}=await client.from("likes").select("user_id,created_at").eq("post_id",id).order("created_at",{ascending:false});
+ if(error){safeErr(error);return}
+ const profilesById=await loadProfilesForPeople((data||[]).map(x=>x.user_id));
+ const d=document.createElement("dialog");d.className="likersDialog";
+ d.innerHTML=`<h2>Beğenenler</h2><div class="likersList">${(data||[]).map(x=>{const p=profilesById[String(x.user_id)]||{};const name=p.username||"kullanıcı";return `<p class="likerRow"><span class="commentAvatar">${esc(name[0].toUpperCase())}</span><b>@${esc(name)}</b></p>`}).join("")||"<p class='empty'>Henüz beğeni yok.</p>"}</div><button id="closeLikers">Kapat</button>`;
+ document.body.appendChild(d);d.showModal();d.querySelector("#closeLikers").onclick=()=>d.close();d.addEventListener("close",()=>d.remove());
+}
 async function sharePost(id){
  let p=posts.find(x=>String(x.id)===String(id));
  if(!p){
