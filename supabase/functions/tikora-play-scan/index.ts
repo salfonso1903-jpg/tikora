@@ -87,7 +87,11 @@ Deno.serve(async (req: Request) => {
       .select("*")
       .eq("post_id", postId)
       .maybeSingle();
-    if (rightsError || !rights) return json({ error: "İçerik telif kaydı bulunamadı." }, 404);
+    if (rightsError) return json({ error: "İçerik telif kaydı okunamadı." }, 500);
+    if (!rights) {
+      if (action === "quarantine-report") return json({ ok: true, action: "quarantine-report", status: "not_tikora_play_content" });
+      return json({ error: "İçerik telif kaydı bulunamadı." }, 404);
+    }
 
     const { data: post, error: postError } = await admin
       .from("posts")
