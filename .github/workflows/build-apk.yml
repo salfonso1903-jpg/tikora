@@ -44,6 +44,16 @@ jobs:
           distribution: temurin
           java-version: 21
 
+      - uses: actions/cache@v4
+        name: Cache Gradle dependencies
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('package-lock.json', 'package.json') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
       - name: Build TIKORA (clean build)
         run: |
           APP_DIR="."
@@ -239,7 +249,24 @@ jobs:
           PY
           cd android
           chmod +x gradlew
-          ./gradlew --no-daemon clean assembleDebug
+          BUILD_ATTEMPT=1
+          MAX_BUILD_ATTEMPTS=4
+          while [ "$BUILD_ATTEMPT" -le "$MAX_BUILD_ATTEMPTS" ]; do
+            echo "Android build attempt $BUILD_ATTEMPT/$MAX_BUILD_ATTEMPTS"
+            if ./gradlew --no-daemon clean assembleDebug; then
+              echo "Android debug APK build succeeded."
+              exit 0
+            fi
+            if [ "$BUILD_ATTEMPT" -eq "$MAX_BUILD_ATTEMPTS" ]; then
+              echo "Android build failed after $MAX_BUILD_ATTEMPTS attempts."
+              exit 1
+            fi
+            WAIT_SECONDS=$((BUILD_ATTEMPT * 25))
+            echo "A dependency repository may be temporarily rate-limiting requests; retrying in $WAIT_SECONDS seconds."
+            sleep "$WAIT_SECONDS"
+            BUILD_ATTEMPT=$((BUILD_ATTEMPT + 1))
+          done
+
 
 
       - name: Build signed Google Play AAB (when upload-key secrets are configured)
