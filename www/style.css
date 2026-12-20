@@ -3013,3 +3013,9 @@ dialog.commentsDialog .commentComposer textarea::placeholder{color:#6b7280!impor
 dialog.commentsDialog button,dialog.likersDialog button{
  background:#8752e8!important;color:#ffffff!important;opacity:1!important;
 }
+
+/* Private-account follow-request actions */
+.notificationRequestActions{display:flex;gap:10px;padding:8px 4px 2px}
+.notificationRequestActions button{flex:1;min-width:0;background:#8752e8!important;color:#fff!important;border-radius:12px;padding:10px 12px;font-weight:700}
+.notificationRequestActions button.secondary{background:#e9e6f2!important;color:#352a4f!important}
+.notificationRequestActions button:disabled{opacity:.6}
