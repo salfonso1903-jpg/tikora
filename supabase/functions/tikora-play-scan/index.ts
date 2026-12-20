@@ -121,7 +121,7 @@ async function moveApprovedToPublic(post: any, rights: any) {
   if (path) {
     const ext = path.match(/(\.[a-z0-9]{2,8})$/i)?.[1] || "";
     const base = ext ? path.slice(0, -ext.length) : path;
-    const destination = base + "-approved" + ext;
+    const destination = base + "-approved-" + Date.now() + ext;
     const { error: copyError } = await service.storage.from(BUCKET_PRIVATE).copy(path, destination, { destinationBucket: BUCKET_PUBLIC });
     if (copyError) throw new Error("Onaylanan medya herkese açık yayın alanına aktarılamadı: " + copyError.message);
     const { data } = service.storage.from(BUCKET_PUBLIC).getPublicUrl(destination);
@@ -349,11 +349,12 @@ Deno.serve(async (req: Request) => {
       if (privatePath) return json({ state: "already_quarantined" });
       const publicPath = parsePublicMediaPath(post.media_url);
       if (!publicPath) return json({ error: "İçerik dosyasının depolama yolu çözülemedi." }, 409);
-      const copy = await service.storage.from(BUCKET_PUBLIC).copy(publicPath, publicPath, { destinationBucket: BUCKET_PRIVATE });
+      const privatePath = publicPath.replace(/(\\.[^./]+)$/, "-reported-" + Date.now() + "$1");
+      const copy = await service.storage.from(BUCKET_PUBLIC).copy(publicPath, privatePath, { destinationBucket: BUCKET_PRIVATE });
       if (copy.error) throw new Error("Bildirilen içerik özel alana taşınamadı: " + copy.error.message);
       const remove = await service.storage.from(BUCKET_PUBLIC).remove([publicPath]);
       if (remove.error) throw new Error("Herkese açık kopya kaldırılamadı: " + remove.error.message);
-      const update = await service.from("posts").update({ media_url: PREFIX + publicPath }).eq("id", postId);
+      const update = await service.from("posts").update({ media_url: PREFIX + privatePath }).eq("id", postId);
       if (update.error) throw new Error("İçerik karantina bağlantısı güncellenemedi: " + update.error.message);
       return json({ state: "quarantined" });
     }
