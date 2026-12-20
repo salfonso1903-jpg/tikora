@@ -3151,6 +3151,9 @@ dialog.commentsDialog button,dialog.likersDialog button{
 }
 .playWordmark{font-size:20px;font-weight:900;letter-spacing:.5px;color:#fff}
 .playWordmark span,.playEyebrow b{color:#d946ef;text-shadow:0 0 12px #d946ef77}
+.playReturnRow{display:flex;justify-content:flex-end;padding:8px 0 2px}
+.playReturnRow button{min-height:38px;padding:8px 14px!important;border:1px solid #71329b!important;border-radius:999px!important;background:linear-gradient(110deg,#542078,#9217bd)!important;color:#fff!important;font-size:13px!important;font-weight:800;box-shadow:0 0 14px #a21caf44!important}
+.playReturnRow button:active{transform:scale(.97)}
 .playTabs{
  display:flex;gap:8px;overflow-x:auto;padding:12px 0 13px;
  scrollbar-width:none;scroll-snap-type:x proximity;
