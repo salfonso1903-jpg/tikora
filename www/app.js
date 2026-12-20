@@ -70,6 +70,13 @@ let user=null,profile=null,activePeer=null,posts=[];
 let userPrefs={archive_ids:[],favorite_ids:[],muted_ids:[],restricted_ids:[],close_friend_ids:[],hide_like_counts:false,notifications_enabled:true,live_notifications_enabled:true,reduce_motion:false,large_text:false,high_contrast:false,data_saver:false,auto_save_media:false,quiet_notifications:false,story_replies:true,allow_tags:'everyone',allow_mentions:'everyone',comment_filter:false,hidden_words:'',language:'tr',daily_limit_minutes:0};
 const loadState={feedPromise:null,videoPromise:null,inboxPromise:null,storiesPromise:null,feedLoadedAt:0,feedCacheKey:"",videoLoadedAt:0,inboxLoadedAt:0,storiesLoadedAt:0,profileLoadedAt:0,profileCacheUserId:"",settingsLoadedAt:0,settingsCacheUserId:""};
 window.tikoraPlayController=initTikoraPlay(client,{getUser:()=>user,isVideoVisible:post=>!userPrefs.muted_ids.includes(String(post.user_id))&&!userPrefs.archive_ids.includes(String(post.id)),onBack:()=>showScreen("profile"),onOpenProfile:id=>openUser(id),onComments:id=>showComments(id),onJoinLive:id=>joinTikoraLive(id),onLike:id=>toggleLike(id),onOpenLive:()=>{if(window.tikoraLiveJoined)showScreen("live");else prepareTikoraLiveScreen()},onUpload:()=>openTikoraVideoUpload()});
+// Remember where the user opened the live screen so its back button returns to the right place.
+document.getElementById("liveBackBtn")?.addEventListener("click",()=>{
+ const destination=window.tikoraLiveReturnScreen||"profile";
+ window.tikoraLiveReturnScreen=null;
+ document.body.classList.remove("tikora-live-mode");
+ showScreen(destination);
+});
 window.tikoraFeedMode=window.tikoraFeedMode||"forYou";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function chatBodyHtml(body){const m=String(body||"").match(/^\[TIKORA_MEDIA:(image|video|audio)\](https?:\/\/\S+)$/);if(!m)return esc(body).replace(/\n/g,"<br>");const url=esc(m[2]);return m[1]==="image"?`<img class="dmMedia" src="${url}" alt="Paylaşılan fotoğraf">`:m[1]==="video"?`<video class="dmMedia" controls playsinline src="${url}"></video>`:`<audio controls src="${url}"></audio>`;}
@@ -2555,6 +2562,7 @@ function ensureTikoraLiveDom(){
 let tikoraLiveStarting=false;
 function prepareTikoraLiveScreen(){
  const liveDom=ensureTikoraLiveDom();
+ if(window.tikoraCurrentScreen!=="live")window.tikoraLiveReturnScreen=window.tikoraCurrentScreen||"profile";
  if(window.tikoraCurrentScreen!=="live")showScreen("live");
  liveDom.room.hidden=true;liveDom.room.innerHTML="";
  liveDom.status.hidden=false;liveDom.status.textContent="Yayına başlamadan önce hazır olduğundan emin ol.";
