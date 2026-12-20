@@ -3362,3 +3362,8 @@ body.screen-play #app{padding-top:0!important}
 .playUploadRights .playRightsAgree input{width:19px;height:19px;margin:2px 0;accent-color:#a855f7}
 .playRightsHint{margin:0;color:#c4b5d6;font-size:12px;line-height:1.45}
 @media(max-width:420px){.playUploadPicker{grid-template-columns:1fr}}
+
+/* TIKORA PLAY hero swipe affordance */
+.playHero{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.playHeroDots i.active{width:18px;border-radius:8px;background:#e879f9;box-shadow:0 0 9px #d946efaa}
+.playHeroDots i{transition:width .18s ease,background .18s ease}
