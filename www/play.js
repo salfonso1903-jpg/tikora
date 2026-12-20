@@ -170,6 +170,15 @@ export function initTikoraPlay(client,options={}){
   close.onclick=()=>dialog.close();dialog.addEventListener("click",event=>{if(event.target===dialog)dialog.close()});
   dialog.addEventListener("close",()=>{video.pause();video.removeAttribute("src");dialog.remove();if(state.movieDialog===dialog)state.movieDialog=null});
   state.movieDialog=dialog;dialog.showModal();video.play().catch(()=>{});
+  const currentUser=getUser();
+  if(currentUser?.id){
+   likeButton.disabled=true;likeButton.textContent="Beğeni durumu…";
+   client.from("likes").select("id").eq("post_id",post.id).eq("user_id",currentUser.id).maybeSingle().then(result=>{
+    if(!dialog.isConnected)return;
+    if(result.error){console.warn("TIKORA PLAY beğeni durumu alınamadı:",result.error.message);likeButton.textContent="♡ Beğen";return}
+    const liked=!!result.data;likeButton.setAttribute("aria-pressed",String(liked));likeButton.classList.toggle("liked",liked);likeButton.textContent=liked?"♥ Beğenildi":"♡ Beğen";
+   }).catch(error=>{if(dialog.isConnected){console.warn("TIKORA PLAY beğeni durumu alınamadı:",error);likeButton.textContent="♡ Beğen"}}).finally(()=>{if(dialog.isConnected)likeButton.disabled=false});
+  }
  }
 
  function renderChannels(){
