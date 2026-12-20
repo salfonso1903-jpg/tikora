@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 const html=readFileSync("www/index.html","utf8");
+const css=readFileSync("www/style.css","utf8");
 const app=readFileSync("www/app.js","utf8");
 const play=readFileSync("www/play.js","utf8");
 const adminJs=readFileSync("www/play-admin.js","utf8");
@@ -14,6 +15,8 @@ const providerMigration=readFileSync("supabase/migrations/20261220210000_tikora_
 const scanFunction=readFileSync("supabase/functions/tikora-play-scan/index.ts","utf8");
 const checks=[
  ["static app screens",["home","profile","live","tikoraPlay"].every(id=>html.includes('id="'+id+'"'))],
+ ["main navigation keeps the previous route for Android back",!app.slice(0,app.indexOf("// Bind login immediately")).includes("window.tikoraCurrentScreen=name;")&&app.includes("showScreen() must see the previous screen before it updates route history")],
+ ["light theme screens use dark readable text",(()=>{const start=css.indexOf("body:not(.tikora-dark-mode) .screen:not(#profile):not(.billingScreen){");const end=css.indexOf("}",start);return start>=0&&end>start&&css.slice(start,end).includes("color:#262626!important;")})()],
  ["PLAY has its own bottom navigation",html.includes('id="playBottomNav"')&&["home","videos","shorts","live","channels"].every(tab=>html.includes('data-play-tab="'+tab+'"'))],
  ["global TIKORA navigation is hidden while PLAY is open",app.includes("const playMode=name===\"tikoraPlay\"")&&app.includes("hideGlobalNav=liveMode||playMode")&&readFileSync("www/style.css","utf8").includes("body.screen-play #nav{display:none!important}")],
  ["PLAY bottom navigation tracks the active tab",play.includes('root.querySelectorAll("#playBottomNav [data-play-tab]")')&&play.includes('button.setAttribute("aria-current","page")')],
