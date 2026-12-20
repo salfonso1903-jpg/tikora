@@ -328,62 +328,129 @@ jobs:
           service_account: tikora-play-publisher@tikora-play-publisher.iam.gserviceaccount.com
 
 
-      - name: Check and activate the TIKORA lifetime blue tick purchase option
+      - name: Create and activate TIKORA monthly/yearly blue tick subscriptions
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        continue-on-error: true
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ steps.google_auth.outputs.credentials_file_path }}
         run: |
           set -euo pipefail
           TOKEN="$(gcloud auth print-access-token)"
           BASE="https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.alfonso.tikora"
-          BODY="$(mktemp)"
-          CODE="$(curl -sS -o "$BODY" -w '%{http_code}' -H "Authorization: Bearer $TOKEN" "$BASE/oneTimeProducts/tikora_blue_tick_lifetime")"
-
-          if [ "$CODE" = "200" ]; then
-            echo "Found the TIKORA lifetime blue tick product in Google Play."
-            DRAFT_IDS="$(python3 - "$BODY" <<'PY'
-          import json,sys
-          data=json.load(open(sys.argv[1]))
-          print("\n".join(p["purchaseOptionId"] for p in data.get("purchaseOptions",[]) if p.get("state")=="DRAFT"))
+          TMP="$(mktemp -d)"
+          trap 'rm -rf "$TMP"' EXIT
+          AUTH=(-H "Authorization: Bearer $TOKEN")
+          curl -fsS "${AUTH[@]}" -H "Content-Type: application/json" -d '{"price":{"currencyCode":"TRY","units":"99","nanos":990000000}}' "$BASE/pricing:convertRegionPrices" > "$TMP/monthly-prices.json"
+          curl -fsS "${AUTH[@]}" -H "Content-Type: application/json" -d '{"price":{"currencyCode":"TRY","units":"999","nanos":990000000}}' "$BASE/pricing:convertRegionPrices" > "$TMP/yearly-prices.json"
+          python3 - "$TMP" <<'PY'
+          import json, pathlib, sys
+          root=pathlib.Path(sys.argv[1])
+          def money(units, nanos=0, currency="TRY"):
+              return {"currencyCode":currency,"units":str(units),"nanos":int(nanos)}
+          def plan(plan_id, duration, target, source):
+              cfg=[]
+              for code, item in source["convertedRegionPrices"].items():
+                  value=item["price"]
+                  if code=="TR":
+                      value=target
+                  cfg.append({"regionCode":code,"newSubscriberAvailability":True,"price":value})
+              if not any(x["regionCode"]=="TR" for x in cfg):
+                  cfg.append({"regionCode":"TR","newSubscriberAvailability":True,"price":target})
+              other=source["convertedOtherRegionsPrice"]
+              return {"basePlanId":plan_id,"regionalConfigs":cfg,
+                "otherRegionsConfig":{"usdPrice":other["usdPrice"],"eurPrice":other["eurPrice"],"newSubscriberAvailability":True},
+                "autoRenewingBasePlanType":{"billingPeriodDuration":duration,"gracePeriodDuration":"P3D","accountHoldDuration":"P27D","resubscribeState":"RESUBSCRIBE_STATE_ACTIVE"}}
+          m=json.load(open(root/"monthly-prices.json")); y=json.load(open(root/"yearly-prices.json"))
+          if m["regionVersion"]["version"] != y["regionVersion"]["version"]:
+              raise SystemExit("Google Play bölge fiyat sürümleri eşleşmiyor.")
+          plans=[
+            plan("monthly","P1M",money("99",990000000),m),
+            plan("yearly","P1Y",money("999",990000000),y)
+          ]
+          json.dump(plans,open(root/"plans.json","w"),separators=(",",":"))
+          payload={"packageName":"com.alfonso.tikora","productId":"tikora_blue_tick","listings":[
+            {"languageCode":"tr-TR","title":"TIKORA Mavi Tik","description":"Mavi tik ve reklamsız TIKORA erişimi."},
+            {"languageCode":"en-US","title":"TIKORA Blue Tick","description":"Verified badge and ad-free access to TIKORA."},
+            {"languageCode":"en-GB","title":"TIKORA Blue Tick","description":"Verified badge and ad-free access to TIKORA."}
+          ],"basePlans":plans}
+          json.dump(payload,open(root/"create.json","w"),separators=(",",":"))
+          print("Regional subscription prices prepared:",len(plans[0]["regionalConfigs"]), "regions")
           PY
-          )"
-            if [ -n "$DRAFT_IDS" ]; then
-              echo "Activating configured draft purchase option(s)."
-              REQUESTS="$(python3 - "$DRAFT_IDS" <<'PY'
-          import json,sys
-          package="com.alfonso.tikora"
-          product="tikora_blue_tick_lifetime"
-          ids=[x for x in sys.argv[1].splitlines() if x]
-          print(json.dumps({"requests":[{"activatePurchaseOptionRequest":{"packageName":package,"productId":product,"purchaseOptionId":x}} for x in ids]}))
+          PRODUCT_URL="$BASE/subscriptions/tikora_blue_tick"
+          HTTP="$(curl -sS "${AUTH[@]}" -o "$TMP/existing.json" -w '%{http_code}' "$PRODUCT_URL")"
+          if [ "$HTTP" = "404" ]; then
+            VER="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["regionVersion"]["version"])' "$TMP/monthly-prices.json")"
+            curl -fsS -X POST "${AUTH[@]}" -H "Content-Type: application/json" --data-binary "@$TMP/create.json" "$BASE/subscriptions?productId=tikora_blue_tick&regionsVersion.version=${VER//\//%2F}" > "$TMP/created.json"
+            echo "Created subscription product tikora_blue_tick."
+          elif [ "$HTTP" = "200" ]; then
+            python3 - "$TMP" <<'PY'
+          import json, pathlib, sys
+          root=pathlib.Path(sys.argv[1])
+          current=json.load(open(root/"existing.json"))
+          wanted=json.load(open(root/"plans.json"))
+          by_id={p["basePlanId"]:p for p in current.get("basePlans",[])}
+          missing=[p for p in wanted if p["basePlanId"] not in by_id]
+          for p in wanted:
+              old=by_id.get(p["basePlanId"])
+              if not old: continue
+              duration=old.get("autoRenewingBasePlanType",{}).get("billingPeriodDuration")
+              target="99" if p["basePlanId"]=="monthly" else "999"
+              tr=next((x for x in old.get("regionalConfigs",[]) if x.get("regionCode")=="TR"),None)
+              price=tr.get("price",{}) if tr else {}
+              try: actual=int(price.get("units","0"))*1000000000+int(price.get("nanos",0))
+              except Exception: actual=-1
+              expected=int(target)*1000000000+990000000
+              if duration != p["autoRenewingBasePlanType"]["billingPeriodDuration"] or actual != expected:
+                  raise SystemExit(f"Mevcut {p['basePlanId']} planının dönem/fiyatı farklı; etkin abonelik fiyatı güvenli biçimde otomatik değiştirilmedi.")
+          if missing:
+              merged=current.get("basePlans",[])+missing
+              json.dump({"packageName":"com.alfonso.tikora","productId":"tikora_blue_tick","basePlans":merged},open(root/"patch.json","w"),separators=(",",":"))
+              print("Missing base plans will be added:",", ".join(x["basePlanId"] for x in missing))
+          else:
+              print("Both subscription base plans already exist with the expected TRY prices.")
           PY
-          )"
-              curl -fsS -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-                -d "$REQUESTS" "$BASE/oneTimeProducts/tikora_blue_tick_lifetime/purchaseOptions:batchUpdateStates" > /tmp/tikora-blue-tick-activated.json
-              echo "Google Play accepted the blue tick purchase-option activation request."
-              curl -fsS -o "$BODY" -H "Authorization: Bearer $TOKEN" "$BASE/oneTimeProducts/tikora_blue_tick_lifetime"
-            else
-              echo "No draft purchase options were found; checking active state."
+            if [ -s "$TMP/patch.json" ]; then
+              VER="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["regionVersion"]["version"])' "$TMP/monthly-prices.json")"
+              curl -fsS -X PATCH "${AUTH[@]}" -H "Content-Type: application/json" --data-binary "@$TMP/patch.json" "$PRODUCT_URL?updateMask=basePlans&regionsVersion.version=${VER//\//%2F}" > "$TMP/patched.json"
             fi
-            python3 - "$BODY" <<'PY'
+          else
+            echo "Google Play subscription lookup failed (HTTP $HTTP):"
+            cat "$TMP/existing.json"
+            exit 1
+          fi
+          curl -fsS "${AUTH[@]}" "$PRODUCT_URL" > "$TMP/current.json"
+          for PLAN in monthly yearly; do
+            STATE="$(python3 - "$TMP/current.json" "$PLAN" <<'PY'
           import json,sys
           data=json.load(open(sys.argv[1]))
-          options=data.get("purchaseOptions",[])
-          active=[x.get("purchaseOptionId") for x in options if x.get("state")=="ACTIVE"]
-          print("Active blue tick purchase options:", len(active))
-          if not active:
-              raise SystemExit("No ACTIVE blue tick purchase option exists in Google Play.")
+          plan=next((x for x in data.get("basePlans",[]) if x.get("basePlanId")==sys.argv[2]),None)
+          print(plan.get("state","MISSING") if plan else "MISSING")
           PY
-          else
-            LEGACY_CODE="$(curl -sS -o /tmp/tikora-blue-tick-legacy.json -w '%{http_code}' -H "Authorization: Bearer $TOKEN" "$BASE/inappproducts/tikora_blue_tick_lifetime")"
-            if [ "$LEGACY_CODE" = "200" ]; then
-              echo "Found the legacy in-app blue tick product in Google Play; see its Console status before testing purchases."
-            else
-              echo "::warning::TIKORA blue tick product was not found in Google Play (new API HTTP $CODE; legacy API HTTP $LEGACY_CODE). Create/activate product ID tikora_blue_tick_lifetime in Play Console."
-              cat "$BODY"
+          )"
+            if [ "$STATE" = "DRAFT" ] || [ "$STATE" = "INACTIVE" ]; then
+              curl -fsS -X POST "${AUTH[@]}" -H "Content-Type: application/json" -d '{}' "$PRODUCT_URL/basePlans/$PLAN:activate" > /dev/null
+              echo "Activated $PLAN base plan."
+            elif [ "$STATE" != "ACTIVE" ]; then
+              echo "Unexpected state for $PLAN: $STATE"
               exit 1
             fi
-          fi
+          done
+          curl -fsS "${AUTH[@]}" "$PRODUCT_URL" > "$TMP/verified.json"
+          python3 - "$TMP/verified.json" <<'PY'
+          import json,sys
+          data=json.load(open(sys.argv[1]))
+          plans={p.get("basePlanId"):p for p in data.get("basePlans",[])}
+          for key,duration,units in (("monthly","P1M","99"),("yearly","P1Y","999")):
+              p=plans.get(key)
+              if not p or p.get("state")!="ACTIVE":
+                  raise SystemExit(f"{key} base plan is not ACTIVE.")
+              if p.get("autoRenewingBasePlanType",{}).get("billingPeriodDuration")!=duration:
+                  raise SystemExit(f"{key} billing period is incorrect.")
+              tr=next((x for x in p.get("regionalConfigs",[]) if x.get("regionCode")=="TR"),None)
+              price=tr.get("price",{}) if tr else {}
+              if price.get("currencyCode")!="TRY" or str(price.get("units"))!=units or int(price.get("nanos",0))!=990000000:
+                  raise SystemExit(f"{key} Turkish price is incorrect.")
+          print("Verified active plans: tikora_blue_tick monthly=99.99 TRY, yearly=999.99 TRY.")
+          PY
 
       - name: Upload AAB to Google Play closed testing
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.build_aab.outcome == 'success'
