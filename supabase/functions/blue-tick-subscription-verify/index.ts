@@ -60,13 +60,22 @@ Deno.serve(async (req) => {
     const { data: legacy, error: legacyError } = await admin.from("blue_tick_google_play_purchases")
       .select("id").eq("user_id", userData.user.id).in("purchase_state", ["active", "verified"]).limit(1);
     const { data: profile, error: profileLookupError } = await admin.from("profiles")
-      .select("founder_slot").eq("id", userData.user.id).maybeSingle();
+      .select("founder_slot,founder_member,founder_alfonso,verified_trial_ends_at")
+      .eq("id", userData.user.id).maybeSingle();
     if (legacyError || profileLookupError) return json({ error: "entitlement_status_unavailable" }, 500);
-    const founder = !!profile?.founder_slot || userData.user.id === "20dc3e4d-4d5c-463b-95df-4d659bcda82e";
-    const verified = active || founder || !!legacy?.length;
-    const { error: profileError } = await admin.from("profiles").update({ is_verified: verified }).eq("id", userData.user.id);
+    const founder = !!profile?.founder_slot || !!profile?.founder_member || !!profile?.founder_alfonso ||
+      userData.user.id === "20dc3e4d-4d5c-463b-95df-4d659bcda82e";
+    const trialActive = !!profile?.verified_trial_ends_at &&
+      new Date(profile.verified_trial_ends_at).getTime() > now.getTime();
+    const verified = active || founder || trialActive || !!legacy?.length;
+    const { error: profileError } = await admin.from("profiles").update({
+      is_verified: verified,
+      blue_tick_subscription_expires_at: expiry?.toISOString() || null,
+      blue_tick_subscription_status: latest?.subscription_state || "EXPIRED",
+      blue_tick_subscription_product_id: latest ? "tikora_blue_tick" : null,
+    }).eq("id", userData.user.id);
     if (profileError) return json({ error: "profile_entitlement_update_failed" }, 500);
-    return json({ success: true, verified: true, active, ad_free: active, is_verified: verified,
+    return json({ success: true, verified, active, ad_free: active, is_verified: verified,
       expiry_time: expiry?.toISOString() || null, subscription_state: latest?.subscription_state || "EXPIRED" });
   }
 
@@ -115,10 +124,19 @@ Deno.serve(async (req) => {
       .update({ acknowledged_at: now.toISOString() }).eq("purchase_token_sha256", tokenHash);
     const { data: legacy } = await admin.from("blue_tick_google_play_purchases")
       .select("id").eq("user_id", userData.user.id).in("purchase_state", ["active", "verified"]).limit(1);
-    const { data: profile } = await admin.from("profiles").select("founder_slot,id").eq("id", userData.user.id).maybeSingle();
-    const founder = !!profile?.founder_slot || userData.user.id === "20dc3e4d-4d5c-463b-95df-4d659bcda82e";
-    const verified = active || founder || !!legacy?.length;
-    const { error: profileError } = await admin.from("profiles").update({ is_verified: verified }).eq("id", userData.user.id);
+    const { data: profile } = await admin.from("profiles")
+      .select("founder_slot,founder_member,founder_alfonso,verified_trial_ends_at,id")
+      .eq("id", userData.user.id).maybeSingle();
+    const founder = !!profile?.founder_slot || !!profile?.founder_member || !!profile?.founder_alfonso ||
+      userData.user.id === "20dc3e4d-4d5c-463b-95df-4d659bcda82e";
+    const trialActive = !!profile?.verified_trial_ends_at && new Date(profile.verified_trial_ends_at).getTime() > now.getTime();
+    const verified = active || founder || trialActive || !!legacy?.length;
+    const { error: profileError } = await admin.from("profiles").update({
+      is_verified: verified,
+      blue_tick_subscription_expires_at: expiry?.toISOString() || null,
+      blue_tick_subscription_status: state,
+      blue_tick_subscription_product_id: productId,
+    }).eq("id", userData.user.id);
     if (profileError) throw new Error("Mavi tik yetkisi güncellenemedi.");
     return json({ success: true, verified: true, active, ad_free: active, is_verified: verified,
       expiry_time: expiry?.toISOString() || null, subscription_state: state, base_plan_id: verifiedBasePlanId, acknowledged });
