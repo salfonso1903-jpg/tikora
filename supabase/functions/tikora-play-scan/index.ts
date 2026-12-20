@@ -283,7 +283,7 @@ async function refreshScan(postId: string) {
   if (!rights.hive_task_id && hiveStatuses.some(status => states.includes(status))) {
     try {
       const hive = await submitHive(post);
-      patch.visual_safety_status = hive.state;
+      patch.visual_safety_status = post.media_type === "audio" ? "clear" : hive.state;
       patch.audio_safety_status = hive.state;
       patch.text_safety_status = hive.state;
       if (hive.taskId) patch.hive_task_id = hive.taskId;
@@ -348,10 +348,12 @@ async function hiveCallback(req: Request, url: URL) {
     await holdForReview(postId, assessment.flags, "Hive içerik analizi eksik/okunamayan sonuç döndürdü; otomatik yayın durduruldu.");
   } else {
     const modelStates = assessment.modelStates || {};
-    const visual = modelStates.visual || "not_started";
+    const visual = post.media_type === "audio" ? "clear" : (modelStates.visual || "not_started");
     const audio = modelStates.audio || "not_started";
-    const text = modelStates.text === "clear" && modelStates.ocr === "clear" ? "clear"
-      : modelStates.text === "flagged" || modelStates.ocr === "flagged" ? "flagged" : "not_started";
+    const text = post.media_type === "audio"
+      ? (modelStates.text || "not_started")
+      : (modelStates.text === "clear" && modelStates.ocr === "clear" ? "clear"
+        : modelStates.text === "flagged" || modelStates.ocr === "flagged" ? "flagged" : "not_started");
     await service.from("tikora_play_rights").update({
       visual_safety_status: visual,
       audio_safety_status: audio,
@@ -398,7 +400,7 @@ Deno.serve(async (req: Request) => {
       if (rights.visual_safety_status === "not_started" || rights.audio_safety_status === "not_started" || rights.text_safety_status === "not_started" || rights.visual_safety_status === "unavailable" || rights.audio_safety_status === "unavailable" || rights.text_safety_status === "unavailable" || rights.visual_safety_status === "error") {
         try {
           const hive = await submitHive(post);
-          patch.visual_safety_status = hive.state;
+          patch.visual_safety_status = post.media_type === "audio" ? "clear" : hive.state;
           patch.audio_safety_status = hive.state;
           patch.text_safety_status = hive.state;
           if (hive.taskId) patch.hive_task_id = hive.taskId;
