@@ -42,6 +42,7 @@ export function initTikoraPlayAdmin(client, options = {}) {
       (row.attribution ? '<p><b>Eser sahibi:</b> ' + esc(row.attribution) + '</p>' : '') +
       (row.rights_details ? '<p><b>İzin/kaynak:</b> ' + esc(row.rights_details) + '</p>' : '') +
       (row.license_url ? '<p><a class="playAdminEvidenceLink" href="' + esc(row.license_url) + '" target="_blank" rel="noopener noreferrer">Lisans bağlantısını incele ↗</a></p>' : '') +
+      (row.evidence_signed_url ? '<p><a class="playAdminEvidenceLink" href="' + esc(row.evidence_signed_url) + '" target="_blank" rel="noopener noreferrer">Yüklenen özel lisans belgesini aç ↗</a></p>' : '') +
       (row.review_reason ? '<p class="playAdminReason">' + esc(row.review_reason) + '</p>' : '') +
       (flags.length ? '<div class="playAdminFlags"><b>Otomatik işaretler:</b> ' + flags.map(esc).join(" · ") + '</div>' : '') +
       '<div class="playAdminActions"><button type="button" data-right-action="approve" data-right-id="' + esc(row.id) + '">Onayla ve yayınla</button><button type="button" class="playAdminDanger" data-right-action="remove" data-right-id="' + esc(row.id) + '">Reddet / yayından kaldır</button></div>' +
@@ -80,6 +81,10 @@ export function initTikoraPlayAdmin(client, options = {}) {
       if (reportsResult.error) throw reportsResult.error;
 
       const rights = rightsResult.data || [];
+      await Promise.all(rights.filter(row => row.evidence_storage_path).map(async row => {
+        const signed = await client.storage.from("tikora-rights-evidence").createSignedUrl(row.evidence_storage_path, 600);
+        if (!signed.error) row.evidence_signed_url = signed.data?.signedUrl || null;
+      }));
       const reports = (reportsResult.data || []).filter(r => !["resolved", "dismissed"].includes(String(r.status || "").toLowerCase()));
       const postIds = [...new Set([...rights.map(r => r.post_id), ...reports.map(r => r.post_id).filter(Boolean)])];
       const userIds = [...new Set([...rights.map(r => r.uploader_id), ...reports.map(r => r.reporter_id)].filter(Boolean))];
