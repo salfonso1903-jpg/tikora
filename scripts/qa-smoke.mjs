@@ -14,6 +14,7 @@ const providerMigration=readFileSync("supabase/migrations/20261220210000_tikora_
 const scanFunction=readFileSync("supabase/functions/tikora-play-scan/index.ts","utf8");
 const checks=[
  ["static app screens",["home","profile","live","tikoraPlay"].every(id=>html.includes('id="'+id+'"'))],
+ ["main navigation keeps the previous route for Android back",!app.includes("window.tikoraCurrentScreen=name;\\n  try{showScreen(name)")&&app.includes("showScreen() must see the previous screen before it updates route history")],
  ["PLAY has its own bottom navigation",html.includes('id="playBottomNav"')&&["home","videos","shorts","live","channels"].every(tab=>html.includes('data-play-tab="'+tab+'"'))],
  ["global TIKORA navigation is hidden while PLAY is open",app.includes("const playMode=name===\"tikoraPlay\"")&&app.includes("hideGlobalNav=liveMode||playMode")&&readFileSync("www/style.css","utf8").includes("body.screen-play #nav{display:none!important}")],
  ["PLAY bottom navigation tracks the active tab",play.includes('root.querySelectorAll("#playBottomNav [data-play-tab]")')&&play.includes('button.setAttribute("aria-current","page")')],
