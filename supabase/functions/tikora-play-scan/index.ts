@@ -101,16 +101,24 @@ Deno.serve(async (req: Request) => {
     const isAudio = post.media_type === "audio";
 
     // Hive Visual Moderation processes video frames. For long media it is submitted asynchronously.
-    const hiveKey = Deno.env.get("HIVE_VISUAL_API_KEY");
-    const hiveModels = (Deno.env.get("HIVE_VISUAL_MODELS") || "").split(",").map(x => x.trim()).filter(Boolean);
-    if (isVideo && hiveKey && hiveModels.length > 0) {
+    const hiveKey = Deno.env.get("HIVE_VISUAL_API_KEY") || Deno.env.get("HIVE_API_KEY");
+    // Hive documents visual, audio, text and OCR as separate moderation model types.
+    // Defaults are enabled only when an API key is present; a provider project must have these models provisioned.
+    const hiveModels = (Deno.env.get("HIVE_MODELS") || Deno.env.get("HIVE_VISUAL_MODELS") || "visual,audio,text,ocr")
+      .split(",").map(x => x.trim()).filter(Boolean);
+    const hiveApplicableModels = isVideo
+      ? hiveModels.filter(model => ["visual", "audio", "text", "ocr", "contextual", "logo"].includes(model))
+      : isAudio
+        ? hiveModels.filter(model => ["audio", "text"].includes(model))
+        : [];
+    if ((isVideo || isAudio) && hiveKey && hiveApplicableModels.length > 0) {
       if (action === "scan" && !hiveTaskId) {
         const requestBody: Record<string, unknown> = {
           post_id: postId,
           url: post.media_url,
           metadata: JSON.stringify({ tikora_post_id: postId }),
         };
-        if (hiveModels.length) requestBody.models = hiveModels;
+        requestBody.models = hiveApplicableModels;
         const response = await fetch("https://api.hivemoderation.com/api/v2/task/async", {
           method: "POST",
           headers: { Authorization: `Token ${hiveKey}`, "Content-Type": "application/json" },
@@ -145,7 +153,7 @@ Deno.serve(async (req: Request) => {
         }
       }
     } else if (isVideo) {
-      providers.hive = { status: "not_configured", reason: !hiveKey ? "HIVE_VISUAL_API_KEY eksik" : "HIVE_VISUAL_MODELS eksik" };
+      providers.hive = { status: "not_configured", reason: !hiveKey ? "HIVE_VISUAL_API_KEY / HIVE_API_KEY eksik" : "İçerik türüne uygun Hive modelleri yapılandırılmamış", requested_models: hiveApplicableModels };
     }
 
     // ACRCloud file scanning checks audio-only uploads against the configured rights catalogue.
@@ -207,17 +215,22 @@ Deno.serve(async (req: Request) => {
         }
       }
     } else if (isAudio) {
-      providers.acrcloud = { status: "not_configured" };
+      providers.acrcloud = { status: "not_configured", reason: "ACRCLOUD_API_TOKEN veya ACRCLOUD_FS_CONTAINER_ID eksik" };
     }
     if (isVideo && !acrToken) {
-      providers.audio_fingerprint = { status: "not_scanned_video_audio_requires_extraction" };
+      providers.audio_fingerprint = { status: "not_configured", reason: "Video sesinden parmak izi çıkarmak için ayrı ses çıkarma işçisi ve ACRCloud yapılandırması gerekli" };
+    } else if (isVideo && acrToken) {
+      providers.audio_fingerprint = { status: "not_scanned_video_audio_requires_extraction", reason: "ACRCloud dosya taraması ses dosyası/indirilebilir ses URL'si ister; MP4 ses akışı bu fonksiyonda henüz çıkarılmıyor." };
     }
 
     const matched = findings.some((item: any) => item.provider === "acrcloud");
-    const visualFlagged = findings.some((item: any) => item.provider === "hive_visual");
+    const visualFlagged = findings.some((item: any) => item.provider === "hive_visual" || item.provider === "hive_audio" || item.provider === "hive_text");
+    const hiveState = providers.hive?.status;
+    const hiveConfiguredButUnfinished = ["submitted", "processing", "result_unavailable", "error"].includes(String(hiveState || ""));
     const providerStatuses = Object.values(providers).map((item: any) => item?.status);
     const configuredAny = providerStatuses.some(status => status && status !== "not_configured" && status !== "not_scanned_video_audio_requires_extraction");
     const overall = visualFlagged || matched ? "flagged_for_review"
+      : hiveConfiguredButUnfinished ? "provider_processing_or_partial"
       : configuredAny ? "provider_processing_or_partial"
       : "provider_setup_required";
 
@@ -231,7 +244,7 @@ Deno.serve(async (req: Request) => {
       moderation_checked_at: new Date().toISOString(),
       moderation_error: errors.length ? errors.join(" | ") : null,
       review_reason: visualFlagged
-        ? "Görsel güvenlik taraması riskli sınıflandırma buldu; yönetici incelemesi gerekiyor."
+        ? "Ses/görüntü güvenlik taraması riskli sınıflandırma buldu; yönetici incelemesi gerekiyor."
         : matched
           ? "Ses parmak izi taramasında eşleşme bulundu; yayın hakkı ve lisans koşulları yönetici tarafından incelenmeli."
           : "Otomatik tarama sonucu henüz tüm telif ve güvenlik kontrollerini kesin olarak doğrulamıyor; yönetici onayı gerekiyor.",
@@ -245,7 +258,7 @@ Deno.serve(async (req: Request) => {
       providers,
       findings,
       errors,
-      note: "Model eşleşmesi telif ihlalinin kesin kanıtı değildir. Tüm içerikler hak ve lisans kontrolü tamamlanana kadar inceleme kuyruğunda tutulur.",
+      note: "Hive görsel/ses/konuşma sonuçları güvenlik sinyalleridir; ACRCloud eşleşmesi olası kayıt eşleşmesidir. Hiçbiri tek başına telif ihlalinin kesin kanıtı değildir. Tüm içerikler hak ve lisans kontrolü tamamlanana kadar inceleme kuyruğunda tutulur.",
     });
   } catch (error) {
     console.error("TIKORA PLAY moderation scan error:", error?.message || error);
