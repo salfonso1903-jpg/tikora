@@ -23,6 +23,10 @@ const checks=[
  ["PLAY audio uploads are supported",app.includes('file.type.startsWith("audio/")?"audio"')],
  ["PLAY copyright report action exists",play.includes("Telif / hak ihlali bildir")&&play.includes('reason:"Telif hakkı / izinsiz yayın bildirimi"')],
  ["PLAY categories include movies series cartoons music",["movie","series","cartoon","music"].every(kind=>html.includes('data-play-kind="'+kind+'"'))]
+,
+ ["PLAY audio feed uses audio player",app.includes('p.media_type==="audio"')&&app.includes('<audio class="postMedia"')],
+ ["PLAY audio catalog query includes audio posts",play.includes('.in("media_type",["video","audio"])')],
+ ["PLAY active rights metadata is filtered",play.includes('rightsOf(p).status==="active"')]
 ];
 for(const [name,ok] of checks){console.log((ok?"PASS ":"FAIL ")+name);if(!ok)process.exitCode=1;}
 assert.equal(checks.every(x=>x[1]),true,"TIKORA smoke checks failed");
