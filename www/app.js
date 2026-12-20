@@ -643,7 +643,7 @@ function openTikoraVideoUpload(){
  const choose=mode=>{dialog.dataset.mode=mode;if(intro)intro.hidden=true;if(picker)picker.hidden=true;if(heading)heading.textContent=mode==="shorts"?"Shorts videosu oluştur":"Video yükle";if(caption)caption.hidden=false;media.hidden=false;if(actions)actions.hidden=false;media.accept="video/*";media.click()};
  const videoChoice=$("playUploadVideo"),shortsChoice=$("playUploadShorts"),liveChoice=$("playUploadLive");if(videoChoice)videoChoice.onclick=()=>choose("video");
  if(shortsChoice)shortsChoice.onclick=()=>choose("shorts");
- if(liveChoice)liveChoice.onclick=()=>{dialog.__tikoraClosingFromPop=true;dialog.close();prepareTikoraLiveScreen()};
+ if(liveChoice)liveChoice.onclick=()=>{dialog.addEventListener("close",()=>{dialog.__tikoraClosingFromPop=false},{once:true});dialog.__tikoraClosingFromPop=true;dialog.close();prepareTikoraLiveScreen()};
  dialog.addEventListener("close",()=>{delete dialog.dataset.mode;media.accept="image/*,video/*";media.removeAttribute("capture");if(heading)heading.textContent="Yeni gönderi";if(intro)intro.hidden=true;if(picker)picker.hidden=true;if(caption)caption.placeholder="Aklından neler geçiyor?"},{once:true});
  dialog.showModal();
 }
@@ -1340,7 +1340,7 @@ async function loadStories(force=false){
  if(loadState.storiesPromise)return loadState.storiesPromise;
  loadState.storiesPromise=(async()=>{
   const {data,error}=await client.from("stories").select("id,user_id,media_url,media_type,expires_at,created_at,text_overlay,text_position_x,text_position_y,music_url").gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(50);
-  if(error){$("storyList").innerHTML="";console.warn("Hikâyeler yüklenemedi",error.message);return}
+  if(error){$("storyList").innerHTML='<div class="empty">Hikâyeler yüklenemedi. <button type="button" id="retryStories">Tekrar dene</button></div>';console.warn("Hikâyeler yüklenemedi",error.message);return}
   const ids=[...new Set((data||[]).map(x=>x.user_id).filter(Boolean))];let people=[];
   if(ids.length){const p=await client.from("profiles").select("id,username,avatar_url").in("id",ids);if(p.error)throw p.error;people=p.data||[]}
   const peopleById=Object.fromEntries(people.map(p=>[p.id,p]));
