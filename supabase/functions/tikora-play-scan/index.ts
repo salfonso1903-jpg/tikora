@@ -239,9 +239,6 @@ async function hiveCallback(req: Request, url: URL) {
   const secret = env("HIVE_CALLBACK_SECRET") || env("HIVE_API_KEY");
   if (!isUuid(postId) || !secret) return json({ error: "Invalid callback." }, 401);
   const expected = await hmacToken(secret, postId);
-  if (token.length !== expected.length || !crypto.subtle.timingSafeEqual) {
-    // Web Crypto does not expose timingSafeEqual in all Deno versions; compare all bytes below.
-  }
   let diff = token.length ^ expected.length;
   for (let i = 0; i < Math.max(token.length, expected.length); i++) diff |= (token.charCodeAt(i) || 0) ^ (expected.charCodeAt(i) || 0);
   if (diff !== 0) return json({ error: "Invalid callback token." }, 401);
