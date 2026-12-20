@@ -530,8 +530,8 @@ async function searchUsers(){
  try{
   const safe=q.replace(/[,%()]/g," ").trim();
   const [byUsername,byName,postSearch]=await Promise.all([
-   client.from("profiles").select("id,username,display_name,bio,avatar_url,is_verified").ilike("username",`%${safe}%`).limit(25),
-   client.from("profiles").select("id,username,display_name,bio,avatar_url,is_verified").ilike("display_name",`%${safe}%`).limit(25),
+   client.from("profiles").select("id,username,display_name,bio,avatar_url,is_verified,is_private").ilike("username",`%${safe}%`).limit(25),
+   client.from("profiles").select("id,username,display_name,bio,avatar_url,is_verified,is_private").ilike("display_name",`%${safe}%`).limit(25),
    client.from("posts").select("id,user_id,caption,media_url,media_type,created_at,profiles(username,avatar_url,is_verified)").ilike("caption",`%${safe}%`).order("created_at",{ascending:false}).limit(12)
   ]);
   if(requestId!==searchRequestId)return;
@@ -545,8 +545,17 @@ async function searchUsers(){
   const followBtns=[...$("searchResults").querySelectorAll("[data-follow]")];
   if(followBtns.length){
    const ids=followBtns.map(b=>b.dataset.follow);
-   const fr=await client.from("follows").select("following_id").eq("follower_id",user.id).in("following_id",ids);
-   if(!fr.error){const followed=new Set((fr.data||[]).map(x=>String(x.following_id)));followBtns.forEach(b=>{const on=followed.has(String(b.dataset.follow));b.textContent=on?"Takip ediliyor":"Takip et";b.dataset.following=String(on)})}
+   const [fr,rr]=await Promise.all([
+    client.from("follows").select("following_id").eq("follower_id",user.id).in("following_id",ids),
+    client.from("follow_requests").select("receiver_id").eq("sender_id",user.id).eq("status","pending").in("receiver_id",ids)
+   ]);
+   const followed=new Set((fr.data||[]).map(x=>String(x.following_id)));
+   const pending=new Set((rr.data||[]).map(x=>String(x.receiver_id)));
+   followBtns.forEach(b=>{
+    const on=followed.has(String(b.dataset.follow)),wait=b.dataset.private==="true"&&pending.has(String(b.dataset.follow));
+    b.textContent=on?"Takip ediliyor":wait?"İstek gönderildi":"Takip et";
+    b.dataset.following=String(on);b.dataset.pending=String(wait);
+   });
   }
   $("searchResults").querySelectorAll("[data-profile]").forEach(b=>b.onclick=()=>openUser(b.dataset.profile));
   $("searchResults").querySelectorAll("[data-follow]").forEach(b=>b.onclick=()=>toggleFollow(b.dataset.follow));
@@ -554,7 +563,57 @@ async function searchUsers(){
   bindPostActions();
  }catch(error){if(requestId===searchRequestId)$("searchResults").innerHTML='<p class="empty">Arama yapılamadı: '+esc(error.message||"Bilinmeyen hata")+'</p>'}
 }
-async function toggleFollow(id){if(!user||id===user.id)return;const buttons=[...document.querySelectorAll(`[data-follow="${CSS.escape(String(id))}"],#followThis`)];buttons.forEach(b=>b.disabled=true);try{let {data,error}=await client.from("follows").select("follower_id").eq("follower_id",user.id).eq("following_id",id).maybeSingle();if(error)throw error;let r=data?await client.from("follows").delete().eq("follower_id",user.id).eq("following_id",id):await client.from("follows").insert({follower_id:user.id,following_id:id});if(r.error)throw r.error;if(!data){const n=await client.from("notifications").insert({user_id:id,actor_id:user.id,type:"follow",reference_id:user.id});if(n.error)console.warn("Takip bildirimi kaydedilemedi",n.error.message)}const label=data?"Takip et":"Takip ediliyor";buttons.forEach(b=>{b.textContent=label;b.dataset.following=String(!data)});toast(data?"Takipten çıkıldı":"Takip edildi")}catch(e){safeErr(e)}finally{buttons.forEach(b=>b.disabled=false)}}
+async function toggleFollow(id){
+ if(!user||!id||id===user.id)return;
+ const key=String(id),buttons=[...document.querySelectorAll(`[data-follow="${CSS.escape(key)}"],#followThis`)];
+ buttons.forEach(b=>b.disabled=true);
+ try{
+  const [profileResult,followResult]=await Promise.all([
+   client.from("profiles").select("is_private").eq("id",id).maybeSingle(),
+   client.from("follows").select("id").eq("follower_id",user.id).eq("following_id",id).maybeSingle()
+  ]);
+  if(profileResult.error)throw profileResult.error;
+  if(followResult.error)throw followResult.error;
+  const isPrivate=profileResult.data?.is_private===true;
+  let following=!!followResult.data,pending=false;
+  if(following){
+   const removed=await client.from("follows").delete().eq("follower_id",user.id).eq("following_id",id);
+   if(removed.error)throw removed.error;
+   following=false;
+   toast("Takipten çıkıldı");
+  }else{
+   const requestResult=await client.from("follow_requests").select("id").eq("sender_id",user.id).eq("receiver_id",id).eq("status","pending").maybeSingle();
+   if(requestResult.error)throw requestResult.error;
+   if(isPrivate){
+    if(requestResult.data){
+     const cancelled=await client.rpc("cancel_follow_request",{p_request_id:requestResult.data.id});
+     if(cancelled.error)throw cancelled.error;
+     pending=false;toast("Takip isteği iptal edildi");
+    }else{
+     const created=await client.from("follow_requests").insert({sender_id:user.id,receiver_id:id}).select("id").single();
+     if(created.error)throw created.error;
+     pending=true;toast("Takip isteği gönderildi");
+    }
+   }else{
+    if(requestResult.data){
+     const cancelled=await client.rpc("cancel_follow_request",{p_request_id:requestResult.data.id});
+     if(cancelled.error)throw cancelled.error;
+    }
+    const added=await client.from("follows").insert({follower_id:user.id,following_id:id});
+    if(added.error)throw added.error;
+    following=true;
+    const notice=await client.from("notifications").insert({user_id:id,actor_id:user.id,type:"follow",reference_id:user.id});
+    if(notice.error)console.warn("Takip bildirimi kaydedilemedi:",notice.error.message);
+    toast("Takip edildi");
+   }
+  }
+  const label=following?"Takip ediliyor":pending?"İstek gönderildi":"Takip et";
+  buttons.forEach(b=>{b.textContent=label;b.dataset.following=String(following);b.dataset.pending=String(pending)});
+  const profileButton=document.querySelector("#followThis");
+  if(profileButton)profileButton.dataset.private=String(isPrivate);
+ }catch(error){safeErr(error)}
+ finally{buttons.forEach(b=>b.disabled=false)}
+}
 async function toggleBlockUser(id,isBlocked){
  if(!id||!user||id===user.id)return;
  if(isBlocked){const {error}=await client.from("blocks").delete().eq("blocker_id",user.id).eq("blocked_id",id);if(error){safeErr(error);return}toast("Engel kaldırıldı")}
@@ -567,18 +626,19 @@ async function openUser(id){
  $("searchResults").innerHTML='<p class="empty">Profil açılıyor…</p>';
  const {data:p,error}=await client.from("profiles").select("id,username,display_name,bio,avatar_url,is_verified,is_private").eq("id",id).maybeSingle();
  if(error||!p){$("searchResults").innerHTML='<p class="empty">Profil bulunamadı.</p>';safeErr(error||{message:"Profil bulunamadı"});return}
- const [blockR,postsR,followersR,followingR,followR]=await Promise.all([
+ const [blockR,postsR,followersR,followingR,followR,requestR]=await Promise.all([
   client.from("blocks").select("id").eq("blocker_id",user.id).eq("blocked_id",id).maybeSingle(),
   client.from("posts").select("id,user_id,caption,media_url,media_type,created_at,profiles(username,avatar_url,is_verified)").eq("user_id",id).order("created_at",{ascending:false}).limit(60),
   client.from("follows").select("follower_id",{count:"exact",head:true}).eq("following_id",id),
   client.from("follows").select("following_id",{count:"exact",head:true}).eq("follower_id",id),
-  client.from("follows").select("id").eq("follower_id",user.id).eq("following_id",id).maybeSingle()
+  client.from("follows").select("id").eq("follower_id",user.id).eq("following_id",id).maybeSingle(),
+  client.from("follow_requests").select("id").eq("sender_id",user.id).eq("receiver_id",id).eq("status","pending").maybeSingle()
  ]);
- if(blockR.error||postsR.error||followersR.error||followingR.error||followR.error){safeErr(blockR.error||postsR.error||followersR.error||followingR.error||followR.error);return}
+ if(blockR.error||postsR.error||followersR.error||followingR.error||followR.error||requestR.error){safeErr(blockR.error||postsR.error||followersR.error||followingR.error||followR.error||requestR.error);return}
  if(blockR.data){$("searchResults").innerHTML='<div class="card"><h2>@'+esc(p.username)+'</h2><p>Bu hesabı engelledin.</p><button id="blockThis" class="secondary">Engeli kaldır</button></div>';$("blockThis").onclick=()=>toggleBlockUser(id,true);return}
- const isFollowing=!!followR.data,isPrivate=!!p.is_private&&!isFollowing&&id!==user.id,rows=isPrivate?[]:(postsR.data||[]);
+ const isFollowing=!!followR.data,isRequestPending=!!requestR.data,isPrivate=!!p.is_private&&!isFollowing&&id!==user.id,rows=isPrivate?[]:(postsR.data||[]);
  const avatar=p.avatar_url?'<img class="avatarImg" src="'+esc(p.avatar_url)+'" alt="">':'<span class="avatar">'+esc((p.username||"?")[0].toUpperCase())+'</span>';
- const actions=id===user.id?'':'<button id="followThis">'+(isFollowing?"Takip ediliyor":"Takip et")+'</button><button id="messageThis" class="secondary">Mesaj gönder</button><button id="blockThis" class="secondary">Hesabı engelle</button>';
+ const actions=id===user.id?'':'<button id="followThis" data-private="'+String(!!p.is_private)+'">'+(isFollowing?"Takip ediliyor":(isPrivate&&isRequestPending?"İstek gönderildi":"Takip et"))+'</button><button id="messageThis" class="secondary">Mesaj gönder</button><button id="blockThis" class="secondary">Hesabı engelle</button>';
  $("searchResults").innerHTML='<section class="otherProfile card"><div class="otherProfileHead">'+avatar+'<div><h2>@'+esc(p.username)+' '+verifiedBadge(p.is_verified)+founderBadge(p.id)+'</h2><b>'+esc(p.display_name||"")+'</b></div></div><p>'+esc(p.bio||"")+'</p><div class="otherProfileStats"><span><b>'+rows.length+'</b> gönderi</span><span><b>'+0+'</b> takipçi</span><span><b>'+0+'</b> takip</span></div><div class="otherProfileActions">'+actions+'</div>'+(isPrivate?'<p class="empty">Bu hesap gizli. Gönderilerini görmek için takip et.</p>':'')+'</section>'+rows.map(postCard).join("");
  if($("followThis"))$("followThis").onclick=()=>toggleFollow(id);
  if($("messageThis"))$("messageThis").onclick=()=>openChat(id);
@@ -2110,10 +2170,12 @@ async function loadNotifications(){
   .catch(err=>console.warn("Bildirim okundu durumu güncellenemedi:",err));
  rows.forEach(row=>{if(row.is_read===false||row.is_read==null)row.is_read=true;});
 
- const labels={message:"sana mesaj gönderdi",like:"gönderini beğendi",comment:"gönderine yorum yaptı",follow:"seni takip etmeye başladı",friend_request:"sana arkadaşlık isteği gönderdi",live:"canlı yayın başlattı",message_request:"sana mesaj isteği gönderdi"};
+ const labels={message:"sana mesaj gönderdi",like:"gönderini beğendi",comment:"gönderine yorum yaptı",follow:"seni takip etmeye başladı",follow_request:"seni takip etmek istiyor",follow_accepted:"takip isteğini kabul etti",friend_request:"sana arkadaşlık isteği gönderdi",live:"canlı yayın başlattı",message_request:"sana mesaj isteği gönderdi"};
  box.innerHTML=rows.map(n=>{
   const actor=names[String(n.actor_id)],label=labels[n.type]||"yeni bir etkinlik yaptı";
-  return '<div class="notificationRow" style="display:flex;align-items:stretch;gap:8px"><button type="button" class="card notificationItem" data-notice="'+esc(n.id)+'" data-actor="'+esc(n.actor_id||"")+'" data-type="'+esc(n.type||"")+'" data-reference="'+esc(n.reference_id||"")+'" style="flex:1;min-width:0;cursor:pointer;text-align:left;touch-action:manipulation;font-size:15px;line-height:1.5"><b class="notificationActor">@'+esc(actor?.username||"Kullanıcı")+' '+verifiedBadge(actor?.is_verified)+founderBadge(n.actor_id)+'</b> <span class="notificationText">'+label+'</span> <small class="notificationDate">'+new Date(n.created_at).toLocaleString("tr-TR")+'</small> '+(n.is_read?"":"• Yeni")+'</button><button type="button" class="notificationDelete" data-delete-notice="'+esc(n.id)+'" aria-label="Bildirimi sil" title="Bildirimi sil" hidden style="align-self:center;flex:0 0 44px;width:44px;height:44px;border:0;border-radius:10px;background:#d92d3a;color:#fff;font-size:20px">🗑</button></div>'
+  const isFollowRequest=n.type==="follow_request"&&!!n.reference_id;
+  const requestActions=isFollowRequest?'<div class="notificationRequestActions"><button type="button" data-follow-request-action="accept" data-request-id="'+esc(n.reference_id)+'" data-notification-id="'+esc(n.id)+'">Kabul et</button><button type="button" class="secondary" data-follow-request-action="reject" data-request-id="'+esc(n.reference_id)+'" data-notification-id="'+esc(n.id)+'">Reddet</button></div>':'';
+  return '<div class="notificationRow" data-notice-row="'+esc(n.id)+'" style="display:flex;align-items:stretch;gap:8px"><div class="notificationMain" style="flex:1;min-width:0"><button type="button" class="card notificationItem" data-notice="'+esc(n.id)+'" data-actor="'+esc(n.actor_id||"")+'" data-type="'+esc(n.type||"")+'" data-reference="'+esc(n.reference_id||"")+'" style="width:100%;min-width:0;cursor:pointer;text-align:left;touch-action:manipulation;font-size:15px;line-height:1.5"><b class="notificationActor">@'+esc(actor?.username||"Kullanıcı")+' '+verifiedBadge(actor?.is_verified)+founderBadge(n.actor_id)+'</b> <span class="notificationText">'+label+'</span> <small class="notificationDate">'+new Date(n.created_at).toLocaleString("tr-TR")+'</small> '+(n.is_read?"":"• Yeni")+'</button>'+requestActions+'</div><button type="button" class="notificationDelete" data-delete-notice="'+esc(n.id)+'" aria-label="Bildirimi sil" title="Bildirimi sil" hidden style="align-self:center;flex:0 0 44px;width:44px;height:44px;border:0;border-radius:10px;background:#d92d3a;color:#fff;font-size:20px">🗑</button></div>'
  }).join("")||'<p class="empty">Henüz bildirimin yok.</p>';
  box.querySelectorAll("[data-notice]").forEach(b=>{
   let holdTimer=null;
@@ -2167,6 +2229,22 @@ async function loadNotifications(){
    }catch(e){safeErr(e)}finally{b.disabled=false}
   });
  });
+ box.querySelectorAll("[data-follow-request-action]").forEach(button=>button.addEventListener("click",async event=>{
+  event.preventDefault();event.stopPropagation();
+  if(button.disabled)return;
+  button.disabled=true;
+  const row=button.closest(".notificationRow");
+  const accept=button.dataset.followRequestAction==="accept";
+  try{
+   const result=await client.rpc("respond_to_follow_request",{p_request_id:button.dataset.requestId,p_accept:accept});
+   if(result.error)throw result.error;
+   const deleted=await client.from("notifications").delete().eq("id",button.dataset.notificationId).eq("user_id",user.id);
+   if(deleted.error)console.warn("İşlenen takip isteği bildirimi silinemedi:",deleted.error.message);
+   row?.remove();
+   toast(accept?"Takip isteği kabul edildi. Profilini artık görebilir.":"Takip isteği reddedildi.");
+   refreshNotificationCount();
+  }catch(error){button.disabled=false;safeErr(error)}
+ }));
  box.querySelectorAll("[data-delete-notice]").forEach(button=>button.addEventListener("click",async event=>{
   event.preventDefault();event.stopPropagation();button.disabled=true;button.textContent="…";
   const {data,error}=await client.from("notifications").delete().eq("id",button.dataset.deleteNotice).eq("user_id",user.id).select("id");
@@ -2182,7 +2260,7 @@ async function refreshNotificationCount(){
 }
 function startNotificationRealtime(){
  if(window.tikoraNotificationChannel){client.removeChannel(window.tikoraNotificationChannel);window.tikoraNotificationChannel=null}
- window.tikoraNotificationChannel=client.channel("notifications-"+user.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications",filter:`user_id=eq.${user.id}`},payload=>{refreshNotificationCount();const n=payload.new;if(n.actor_id!==user.id&&!userPrefs.quiet_notifications&&userPrefs.notifications_enabled!==false)toast(n.type==="message"?"Yeni mesajın var":n.type==="like"?"Gönderin beğenildi":"Yeni bildirimin var")}).on("postgres_changes",{event:"INSERT",schema:"public",table:"friend_requests",filter:`receiver_id=eq.${user.id}`},()=>{refreshNotificationCount();toast("Yeni arkadaşlık isteğin var")}).subscribe();
+ window.tikoraNotificationChannel=client.channel("notifications-"+user.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications",filter:`user_id=eq.${user.id}`},payload=>{refreshNotificationCount();const n=payload.new;if(n.actor_id!==user.id&&!userPrefs.quiet_notifications&&userPrefs.notifications_enabled!==false)toast(n.type==="message"?"Yeni mesajın var":n.type==="like"?"Gönderin beğenildi":n.type==="follow_request"?"Yeni takip isteğin var":"Yeni bildirimin var")}).on("postgres_changes",{event:"INSERT",schema:"public",table:"friend_requests",filter:`receiver_id=eq.${user.id}`},()=>{refreshNotificationCount();toast("Yeni arkadaşlık isteğin var")}).subscribe();
 }
 
 async function showSavedPosts(){
