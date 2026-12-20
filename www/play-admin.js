@@ -24,10 +24,10 @@ export function initTikoraPlayAdmin(client, options = {}) {
   function mediaMarkup(post) {
     if (!post?.media_url) return "";
     if (post.media_type === "audio") {
-      return '<audio controls preload="metadata" src="' + esc(post.media_url) + '"></audio>';
+      return '<audio controls preload="metadata" src="' + esc(post.preview_media_url || post.media_url) + '"></audio>';
     }
     if (post.media_type === "video") {
-      return '<video controls playsinline preload="metadata" src="' + esc(post.media_url) + '"></video>';
+      return '<video controls playsinline preload="metadata" src="' + esc(post.preview_media_url || post.media_url) + '"></video>';
     }
     return '<a class="playAdminEvidenceLink" href="' + esc(post.media_url) + '" target="_blank" rel="noopener noreferrer">Medya dosyasını aç</a>';
   }
@@ -108,6 +108,11 @@ export function initTikoraPlayAdmin(client, options = {}) {
       if (postsResult.error) throw postsResult.error;
       if (profilesResult.error) throw profilesResult.error;
       const posts = new Map((postsResult.data || []).map(p => [String(p.id), p]));
+      await Promise.all([...posts.values()].filter(post => String(post.media_url || "").startsWith("quarantine://")).map(async post => {
+        const objectPath = String(post.media_url).slice("quarantine://".length);
+        const signed = await client.storage.from("tikora-play-quarantine").createSignedUrl(objectPath, 600);
+        if (!signed.error) post.preview_media_url = signed.data?.signedUrl || null;
+      }));
       const profiles = new Map((profilesResult.data || []).map(p => [String(p.id), p]));
 
       root.innerHTML =
@@ -136,7 +141,8 @@ export function initTikoraPlayAdmin(client, options = {}) {
     if (lookup.error) throw lookup.error;
     const row = lookup.data;
     if (!row) throw new Error("Kayıt artık incelemede değil. Listeyi yenile.");
-    const note = window.prompt(decision === "approve" ? "Hak sahipliği kontrol notu (zorunlu):" : "Reddetme/kaldırma gerekçesi:", "") || "";
+    const note = window.prompt(decision === "approve" ? "Hak sahipliği kontrol notu (en az 12 karakter):" : "Reddetme/kaldırma gerekçesi (en az 12 karakter):", "") || "";
+    if (note.trim().length < 12) throw new Error("En az 12 karakterlik inceleme notu gerekli.");
     if (decision === "approve") {
       const basis = String(row.rights_basis || "");
       const details = String(row.rights_details || "").trim();
@@ -167,14 +173,11 @@ export function initTikoraPlayAdmin(client, options = {}) {
         throw new Error("Üçüncü taraf hak riski işaretlenmiş. Orijinal eser sahipliğini doğrulayan ayrıntılı inceleme notu gerekli.");
       }
     }
-    const status = decision === "approve" ? "active" : "removed";
-    const { error } = await client.from("tikora_play_rights").update({
-      status,
-      review_reason: note || (decision === "approve" ? "Yönetici tarafından incelenip onaylandı." : "Yönetici incelemesi sonucunda reddedildi."),
-      reviewed_at: new Date().toISOString(),
-      reviewed_by: user.id
-    }).eq("id", id).eq("status", "under_review");
+    const { data, error } = await client.functions.invoke("tikora-play-scan", {
+      body: { action: decision, post_id: row.post_id, review_note: note.trim() }
+    });
     if (error) throw error;
+    if (!data?.ok) throw new Error(data?.error || "Telif incelemesi tamamlanamadı.");
     await load();
   }
 
