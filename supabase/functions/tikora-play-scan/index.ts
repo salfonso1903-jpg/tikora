@@ -113,15 +113,25 @@ function assessHive(payload: unknown, mediaType: string) {
     byModel.set(model, { state: status.includes("fail") || status.includes("error") ? "failed" : "success", classes });
   }
   const missing = expected.filter(model => !byModel.has(model));
-  const failed = expected.filter(model => byModel.has(model) && byModel.get(model)!.state !== "success");
-  const unparsed = expected.filter(model => byModel.has(model) && byModel.get(model)!.classes.length === 0);
+  const pending = expected.filter(model => byModel.has(model) && ["pending", "queued", "processing", "in_progress"].includes(byModel.get(model)!.state));
+  const failed = expected.filter(model => byModel.has(model) && !["success", "pending", "queued", "processing", "in_progress"].includes(byModel.get(model)!.state));
+  const unparsed = expected.filter(model => byModel.has(model) && byModel.get(model)!.state === "success" && byModel.get(model)!.classes.length === 0);
   const classes = expected.flatMap(model => byModel.get(model)?.classes || []);
+  if (pending.length && !failed.length && !unparsed.length && !missing.length) {
+    return {
+      state: "pending",
+      flags: [],
+      classes: classes.slice(0, 300),
+      missing, pending, failed, unparsed,
+      modelStates: Object.fromEntries([...byModel.entries()].map(([k,v]) => [k,v.state])),
+    };
+  }
   if (missing.length || failed.length || unparsed.length || !classes.length) {
     return {
       state: "error",
       flags: ["hive_incomplete_model_results"],
       classes: classes.slice(0, 300),
-      missing, failed, unparsed,
+      missing, pending, failed, unparsed,
       modelStates: Object.fromEntries([...byModel.entries()].map(([k,v]) => [k,v.state])),
     };
   }
@@ -342,6 +352,14 @@ async function refreshScan(postId: string) {
   }
 
   const { rights: current } = await loadPost(postId);
+  if (current.hive_task_id && [current.visual_safety_status, current.audio_safety_status, current.text_safety_status].some(status => ["pending", "error", "unavailable"].includes(status))) {
+    try {
+      const hiveSummary = await fetchHiveSummary(postId);
+      await persistHiveAssessment(postId, post.media_type, hiveSummary);
+    } catch (error) {
+      console.warn("Hive sonucu henüz alınamadı:", (error as Error).message);
+    }
+  }
   if (current.acrcloud_file_id && current.fingerprint_status === "pending") {
     const acr = await checkAcrCloud(current);
     if (acr.state === "clear") {
