@@ -540,7 +540,7 @@ async function searchUsers(){
   const unique=[...new Map(profiles.filter(p=>p.id!==user?.id).map(p=>[String(p.id),p])).values()]
    .sort((a,b)=>String(a.username||"").toLocaleLowerCase("tr").indexOf(safe.toLocaleLowerCase("tr"))-String(b.username||"").toLocaleLowerCase("tr").indexOf(safe.toLocaleLowerCase("tr")));
   const postHtml=(postSearch.data||[]).map(p=>postCard(p)).join("");
-  const peopleHtml=unique.map(p=>`<div class="card userResult"><b>@${esc(p.username||"kullanici")}</b><span>${esc(p.display_name||"")}</span><button type="button" data-profile="${p.id}">Profili aç</button><button type="button" data-follow="${p.id}">Takip et</button><button type="button" data-message="${p.id}">Mesaj</button></div>`).join("");
+  const peopleHtml=unique.map(p=>`<div class="card userResult"><b>@${esc(p.username||"kullanici")}</b><span>${esc(p.display_name||"")}</span><button type="button" data-profile="${p.id}">Profili aç</button><button type="button" data-follow="${p.id}" data-private="${p.is_private===true}">Takip et</button><button type="button" data-message="${p.id}">Mesaj</button></div>`).join("");
   $("searchResults").innerHTML=peopleHtml+postHtml||'<p class="empty">Kullanıcı bulunamadı.</p>';
   const followBtns=[...$("searchResults").querySelectorAll("[data-follow]")];
   if(followBtns.length){
@@ -639,7 +639,7 @@ async function openUser(id){
  const isFollowing=!!followR.data,isRequestPending=!!requestR.data,isPrivate=!!p.is_private&&!isFollowing&&id!==user.id,rows=isPrivate?[]:(postsR.data||[]);
  const avatar=p.avatar_url?'<img class="avatarImg" src="'+esc(p.avatar_url)+'" alt="">':'<span class="avatar">'+esc((p.username||"?")[0].toUpperCase())+'</span>';
  const actions=id===user.id?'':'<button id="followThis" data-private="'+String(!!p.is_private)+'">'+(isFollowing?"Takip ediliyor":(isPrivate&&isRequestPending?"İstek gönderildi":"Takip et"))+'</button><button id="messageThis" class="secondary">Mesaj gönder</button><button id="blockThis" class="secondary">Hesabı engelle</button>';
- $("searchResults").innerHTML='<section class="otherProfile card"><div class="otherProfileHead">'+avatar+'<div><h2>@'+esc(p.username)+' '+verifiedBadge(p.is_verified)+founderBadge(p.id)+'</h2><b>'+esc(p.display_name||"")+'</b></div></div><p>'+esc(p.bio||"")+'</p><div class="otherProfileStats"><span><b>'+rows.length+'</b> gönderi</span><span><b>'+0+'</b> takipçi</span><span><b>'+0+'</b> takip</span></div><div class="otherProfileActions">'+actions+'</div>'+(isPrivate?'<p class="empty">Bu hesap gizli. Gönderilerini görmek için takip et.</p>':'')+'</section>'+rows.map(postCard).join("");
+ $("searchResults").innerHTML='<section class="otherProfile card"><div class="otherProfileHead">'+avatar+'<div><h2>@'+esc(p.username)+' '+verifiedBadge(p.is_verified)+founderBadge(p.id)+'</h2><b>'+esc(p.display_name||"")+'</b></div></div><p>'+esc(p.bio||"")+'</p><div class="otherProfileStats"><span><b>'+rows.length+'</b> gönderi</span><span><b>'+(followersR.count||0)+'</b> takipçi</span><span><b>'+(followingR.count||0)+'</b> takip</span></div><div class="otherProfileActions">'+actions+'</div>'+(isPrivate?'<p class="empty">Bu hesap gizli. Takip isteği gönder; onaylandığında gönderilerini görebilirsin.</p>':'')+'</section>'+rows.map(postCard).join("");
  if($("followThis"))$("followThis").onclick=()=>toggleFollow(id);
  if($("messageThis"))$("messageThis").onclick=()=>openChat(id);
  if($("blockThis"))$("blockThis").onclick=()=>toggleBlockUser(id,false);
