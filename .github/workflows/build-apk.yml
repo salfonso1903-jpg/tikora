@@ -74,10 +74,24 @@ jobs:
           EOF
           cd "$APP_DIR"
           npm install
-          npx esbuild www/app.js --bundle --format=esm --outfile=www/app.bundle.js
+          npx esbuild www/app.js --bundle --format=esm --minify --legal-comments=none --outfile=www/app.bundle.js
           node scripts/qa-smoke.mjs
           # Fail the build if a missing import is compiled into an undefined function call.
           if grep -Eq '\\(void 0\\)\\(\\)' www/app.bundle.js; then echo 'Broken unresolved module import in app.bundle.js'; exit 1; fi
+          # Do not package raw JavaScript modules; the app loads only the minified bundle and config.
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("www")
+          keep = {"app.bundle.js", "config.js"}
+          removed = []
+          for path in root.rglob("*.js"):
+              if path.name not in keep:
+                  removed.append(str(path))
+                  path.unlink()
+          print("Removed unbundled JavaScript sources from deployment package:", len(removed))
+          if any(Path(x).exists() for x in removed):
+              raise SystemExit("A raw JavaScript source file remains in the deployment package.")
+          PY
           npx cap add android
           # Add Google's Play Integrity client as an additive native Capacitor plugin.
           mkdir -p android/app/src/main/java/com/alfonso/tikora/security
