@@ -86,6 +86,7 @@ export function initTikoraPlay(client,options={}){
  }
  async function loadMusicCatalog(force=false){
   if(state.musicLoading)return;
+  stopMusicPlayback();
   if(!force&&state.musicTracks.length&&Date.now()-state.musicLoadedAt<600000){render();return}
   state.musicLoading=true;state.musicError="";render();
   try{
@@ -101,6 +102,7 @@ export function initTikoraPlay(client,options={}){
  }
  async function searchMusic(query){
   const q=String(query||"").trim(),request=++state.musicRequest;
+  stopMusicPlayback();
   state.musicQuery=q;
   if(q.length<2){state.musicError="";render();if(!state.musicTracks.length)void loadMusicCatalog();return}
   state.musicLoading=true;state.musicError="";render();
@@ -181,6 +183,10 @@ export function initTikoraPlay(client,options={}){
   return "<div class='playPageIntro'><div><span class='playEyebrow'>YAYINCILAR</span><h1>Kanallar</h1><p>TIKORA'da video paylaşan içerik üreticileri.</p></div><button type='button' class='playPrimaryAction' data-play-upload>＋ Video yükle</button></div><div class='playChannelGrid'>"+(ids.map(cardChannel).join("")||empty("Henüz kanal oluşmadı. İlk videoyu yükleyerek kanalını başlat."))+"</div>";
  }
  function render(){
+  const focused=document.activeElement;
+  const focusId=focused?.id;
+  const focusStart=focused&&typeof focused.selectionStart==="number"?focused.selectionStart:null;
+  const focusEnd=focused&&typeof focused.selectionEnd==="number"?focused.selectionEnd:null;
   const tabs=$("playTabs");
   if(tabs)tabs.innerHTML=[sectionTab("home","Ana Sayfa","⌂"),sectionTab("videos","Videolar","▷"),sectionTab("live","Canlı Yayın","◉"),sectionTab("music","Müzik","♫"),sectionTab("movies","Filmler & Diziler","▧"),sectionTab("channels","Kanallar","▣")].join("");
   const content=$("playContent");if(!content)return;
@@ -194,6 +200,11 @@ export function initTikoraPlay(client,options={}){
    const categories={kids:{title:"Çocuk",tag:"#çocuk"},sports:{title:"Spor",tag:"#spor"},gaming:{title:"Oyun",tag:"#oyun"},documentary:{title:"Belgesel",tag:"#belgesel"}};
    const category=categories[state.tab]||{title:"Videolar",tag:""};
    content.innerHTML="<div class='playPageIntro'><div><span class='playEyebrow'>TIKORA PLAY · KATEGORİ</span><h1>"+esc(category.title)+"</h1><p>Açıklamasında "+esc(category.tag)+" etiketi bulunan videolar.</p></div><button type='button' class='playPrimaryAction' data-play-upload>＋ Video yükle</button></div><div class='playVideoGrid'>"+(filterVideos().map(cardVideo).join("")||empty("Bu kategoride henüz video yok. Video paylaşırken açıklamana "+category.tag+" etiketini ekleyebilirsin."))+"</div>";
+  }
+ 
+  if((focusId==="playMusicSearchInput"||focusId==="playSearchInput")&&content.contains(document.getElementById(focusId))){
+   const next=$(focusId);next?.focus({preventScroll:true});
+   if(focusStart!==null&&focusEnd!==null)try{next?.setSelectionRange(focusStart,focusEnd)}catch(error){}
   }
  }
  async function load(force=false){
@@ -254,7 +265,7 @@ export function initTikoraPlay(client,options={}){
   if(channel){options.onOpenProfile?.(channel.dataset.playChannel);return}
   const musicPlay=event.target.closest("[data-play-music-play]");
   if(musicPlay){toggleMusicPreview(musicPlay.dataset.playMusicIndex);return}
-  if(event.target.closest("[data-play-music-retry]")){state.musicLoadedAt=0;void loadMusicCatalog(true);return}
+  if(event.target.closest("[data-play-music-retry]")){state.musicLoadedAt=0;if(state.musicQuery.trim().length>=2)void searchMusic(state.musicQuery);else void loadMusicCatalog(true);return}
   const moviePlay=event.target.closest("[data-play-movie-index]");
   if(moviePlay){openMovie(moviePlay.dataset.playMovieIndex);return}
   if(event.target.closest("[data-play-movies-retry]")){state.moviesLoadedAt=0;void loadMoviesCatalog(true);return}
@@ -265,9 +276,9 @@ export function initTikoraPlay(client,options={}){
  });
  root.addEventListener("input",event=>{
   if(event.target.id==="playSearchInput"){state.search=event.target.value;const cursor=event.target.selectionStart;render();const input=$("playSearchInput");if(input){input.focus();input.setSelectionRange(cursor,cursor)}}
-  if(event.target.id==="playMusicSearchInput"){state.musicQuery=event.target.value;clearTimeout(state.musicSearchTimer);const q=state.musicQuery.trim();if(q.length<2){if(!q)void loadMusicCatalog();else render();return}state.musicSearchTimer=setTimeout(()=>{void searchMusic(q)},350)}
+  if(event.target.id==="playMusicSearchInput"){state.musicQuery=event.target.value;state.musicRequest++;clearTimeout(state.musicSearchTimer);const q=state.musicQuery.trim();if(q.length<2){if(!q){state.musicLoadedAt=0;void loadMusicCatalog(true)}else render();return}state.musicSearchTimer=setTimeout(()=>{void searchMusic(q)},350)}
  });
  $("tikoraPlayBack")?.addEventListener("click",()=>options.onBack?.());
- $("playRefresh")?.addEventListener("click",()=>{if(state.tab==="music"){state.musicLoadedAt=0;void loadMusicCatalog(true)}else if(state.tab==="movies"){state.moviesLoadedAt=0;void loadMoviesCatalog(true)}else void load(true)});
- return {load,refresh:()=>load(true),setTab(tab){state.tab=tab;render()},getState:()=>({...state})};
+ $("playRefresh")?.addEventListener("click",()=>{if(state.tab==="music"){state.musicLoadedAt=0;if(state.musicQuery.trim().length>=2)void searchMusic(state.musicQuery);else void loadMusicCatalog(true)}else if(state.tab==="movies"){state.moviesLoadedAt=0;void loadMoviesCatalog(true)}else void load(true)});
+ return {load,refresh:()=>load(true),stopMedia:stopMusicPlayback,setTab(tab){if(state.tab==="music"&&tab!=="music")stopMusicPlayback();state.tab=tab;render()},getState:()=>({...state})};
 }
