@@ -1856,7 +1856,7 @@ async function loadBlueTickProduct(){
 async function verifyTikoraBlueTickSubscription(token,plan){
  const {data,error}=await client.functions.invoke("blue-tick-subscription-verify",{body:{product_id:TIKORA_BLUE_TICK_PRODUCT_ID,base_plan_id:plan,purchase_token:token}});
  if(error||!data?.success||!data?.verified)throw new Error(data?.message||data?.error||error?.message||"Google Play abonelik doğrulaması başarısız.");
- window.tikoraBlueTickAdFree=!!data.ad_free;window.dispatchEvent(new CustomEvent("tikora:adfree",{detail:{active:window.tikoraBlueTickAdFree}}));return data;
+ window.tikoraBlueTickAdFree=!!data.ad_free;window.dispatchEvent(new CustomEvent("tikora:adfree",{detail:{active:window.tikoraBlueTickAdFree}}));const profileBox=$("myProfile");if(profileBox)profileBox.dataset.loaded="0";return data;
 }
 async function purchaseTikoraBlueTick(plan){
  const button=document.querySelector('[data-blue-tick-plan="'+plan+'"]'),status=$("blueTickPurchaseStatus");
@@ -1882,8 +1882,21 @@ async function restoreTikoraBlueTickPurchase(){
 }
 $("restoreBlueTickBtn")?.addEventListener("click",restoreTikoraBlueTickPurchase);
 async function refreshTikoraSubscriptionEntitlement(){
- if(!user?.id)return;try{const {purchases}=await NativePurchases.getPurchases({productType:PURCHASE_TYPE.SUBS});const item=(purchases||[]).find(x=>x.productIdentifier===TIKORA_BLUE_TICK_PRODUCT_ID&&x.purchaseToken);
- if(item){const plan=item.planIdentifier||item.product?.identifier||item.basePlanId||"monthly";await verifyTikoraBlueTickSubscription(item.purchaseToken,plan==="yearly"?"yearly":"monthly");}else{window.tikoraBlueTickAdFree=false;window.dispatchEvent(new CustomEvent("tikora:adfree",{detail:{active:false}}));}
+ if(!user?.id)return;
+ try{
+  let purchases=[];
+  try{const result=await NativePurchases.getPurchases({productType:PURCHASE_TYPE.SUBS});purchases=result.purchases||[];}catch(error){console.warn("Google Play abonelik listesi alınamadı; sunucu kaydı kullanılacak.",error);}
+  const item=purchases.find(x=>x.productIdentifier===TIKORA_BLUE_TICK_PRODUCT_ID&&x.purchaseToken);
+  if(item){
+   const plan=item.planIdentifier||item.product?.identifier||item.basePlanId||"monthly";
+   await verifyTikoraBlueTickSubscription(item.purchaseToken,plan==="yearly"?"yearly":"monthly");
+  }else{
+   const {data,error}=await client.functions.invoke("blue-tick-subscription-verify",{body:{action:"status"}});
+   if(error||!data?.success)throw new Error(data?.error||error?.message||"Abonelik durumu sunucudan alınamadı.");
+   window.tikoraBlueTickAdFree=!!data.ad_free;
+   window.dispatchEvent(new CustomEvent("tikora:adfree",{detail:{active:window.tikoraBlueTickAdFree}}));
+   const profileBox=$("myProfile");if(profileBox)profileBox.dataset.loaded="0";
+  }
  }catch(error){console.warn("Abonelik durumu yenilenemedi:",error);}
 }
 document.querySelectorAll("[data-premium-plan]").forEach(b=>b.addEventListener("click",()=>toast("Mavi Tik aboneliği paketlerinden birini seç.")));
