@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 const html=readFileSync("www/index.html","utf8");
 const app=readFileSync("www/app.js","utf8");
 const play=readFileSync("www/play.js","utf8");
+const adminJs=readFileSync("www/play-admin.js","utf8");
+const migration=readFileSync("supabase/migrations/20261220195000_tikora_play_moderation_admin.sql","utf8");
+const pkg=readFileSync("package.json","utf8");
 const checks=[
  ["static app screens",["home","profile","live","tikoraPlay"].every(id=>html.includes('id="'+id+'"'))],
  ["PLAY back control is wired",play.includes('$("tikoraPlayBack")?.addEventListener("click"')],
@@ -27,6 +30,14 @@ const checks=[
  ["PLAY audio feed uses audio player",app.includes('p.media_type==="audio"')&&app.includes('<audio class="postMedia"')],
  ["PLAY audio catalog query includes audio posts",play.includes('.in("media_type",["video","audio"])')],
  ["PLAY active rights metadata is filtered",play.includes('rightsOf(p).status==="active"')]
+ [ "PLAY admin screen and entry point exist",html.includes('id="tikoraPlayAdmin"')&&html.includes('id="tikoraPlayAdminButton"')&&app.includes("initTikoraPlayAdmin") ],
+ [ "PLAY administrator access is checked on the server",app.includes('rpc("tikora_is_admin")')&&adminJs.includes('rpc("tikora_is_admin")') ],
+ [ "PLAY pending uploads are approved/rejected by admin",adminJs.includes('data-right-action="approve"')&&adminJs.includes('data-right-action="remove"') ],
+ [ "PLAY rights upload records include moderation status and flags",app.includes("status:initialRightsStatus")&&app.includes("auto_flags:autoFlags") ],
+ [ "PLAY pending posts are hidden by row-level security",migration.includes("tikora_hide_unapproved_play_posts") ],
+ [ "PLAY media uses resumable TUS uploads",app.includes("uploadTikoraPlayMediaResumable")&&pkg.includes('"tus-js-client": "4.3.1"') ],
+ [ "PLAY supports Shorts, music video, podcast, trailer and education",["shorts","music_video","podcast","trailer","education"].every(kind=>html.includes('data-play-kind="'+kind+'"')) ],
+ [ "PLAY expanded categories are query-filtered",play.includes("matchesKind(post,kind)")&&play.includes('["shorts","education"].includes(state.tab)') ]
 ];
 for(const [name,ok] of checks){console.log((ok?"PASS ":"FAIL ")+name);if(!ok)process.exitCode=1;}
 assert.equal(checks.every(x=>x[1]),true,"TIKORA smoke checks failed");
