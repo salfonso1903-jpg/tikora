@@ -34,8 +34,12 @@ export function initTikoraPlay(client,options={}){
  }
  function filterVideos(){
   const q=state.search.trim().toLocaleLowerCase("tr");
-  if(!q)return state.videos;
-  return state.videos.filter(p=>String(p.caption||"").toLocaleLowerCase("tr").includes(q)||String(userProfile(p.user_id).username||"").toLocaleLowerCase("tr").includes(q));
+  const categoryTags={documentary:["#belgesel"],sports:["#spor"],gaming:["#oyun"],kids:["#çocuk","#cocuk"]};
+  let rows=state.videos;
+  const tags=categoryTags[state.tab];
+  if(tags)rows=rows.filter(post=>{const caption=String(post.caption||"").toLocaleLowerCase("tr");return tags.some(tag=>caption.includes(tag))});
+  if(!q)return rows;
+  return rows.filter(p=>String(p.caption||"").toLocaleLowerCase("tr").includes(q)||String(userProfile(p.user_id).username||"").toLocaleLowerCase("tr").includes(q));
  }
  function renderHome(){
   const videos=state.videos.slice(0,6),lives=state.lives.slice(0,4),channels=[...new Set(videos.map(p=>String(p.user_id)))].slice(0,6);
@@ -68,7 +72,11 @@ export function initTikoraPlay(client,options={}){
   else if(state.tab==="music")content.innerHTML=licensedPage("music");
   else if(state.tab==="movies")content.innerHTML=licensedPage("movies");
   else if(state.tab==="channels")content.innerHTML=renderChannels();
-  else content.innerHTML="<div class='playPageIntro'><div><span class='playEyebrow'>TIKORA PLAY</span><h1>"+esc(state.tab==="kids"?"Çocuk":state.tab==="sports"?"Spor":state.tab==="gaming"?"Oyun":"Belgesel")+"</h1><p>Bu kategoriye uygun videolar.</p></div></div><div class='playVideoGrid'>"+(filterVideos().map(cardVideo).join("")||empty("Bu kategoride henüz video yok."))+"</div>";
+  else {
+   const categories={kids:{title:"Çocuk",tag:"#çocuk"},sports:{title:"Spor",tag:"#spor"},gaming:{title:"Oyun",tag:"#oyun"},documentary:{title:"Belgesel",tag:"#belgesel"}};
+   const category=categories[state.tab]||{title:"Videolar",tag:""};
+   content.innerHTML="<div class='playPageIntro'><div><span class='playEyebrow'>TIKORA PLAY · KATEGORİ</span><h1>"+esc(category.title)+"</h1><p>Açıklamasında "+esc(category.tag)+" etiketi bulunan videolar.</p></div><button type='button' class='playPrimaryAction' data-play-upload>＋ Video yükle</button></div><div class='playVideoGrid'>"+(filterVideos().map(cardVideo).join("")||empty("Bu kategoride henüz video yok. Video paylaşırken açıklamana "+category.tag+" etiketini ekleyebilirsin."))+"</div>";
+  }
  }
  async function load(force=false){
   if(!getUser())return;
