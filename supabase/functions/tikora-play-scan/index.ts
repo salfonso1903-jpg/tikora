@@ -29,6 +29,18 @@ function parseStorageUri(value: string | null | undefined): string | null {
   if (!path || path.startsWith("/") || path.includes("..")) return null;
   return path;
 }
+function parsePublicMediaPath(value: string | null | undefined): string | null {
+  if (typeof value !== "string") return null;
+  try {
+    const url = new URL(value);
+    const marker = "/storage/v1/object/public/" + BUCKET_PUBLIC + "/";
+    const index = url.pathname.indexOf(marker);
+    if (index < 0) return null;
+    const path = decodeURIComponent(url.pathname.slice(index + marker.length));
+    if (!path || path.startsWith("/") || path.includes("..")) return null;
+    return path;
+  } catch { return null; }
+}
 function appendUnique(values: string[], value: string): string[] {
   return values.includes(value) ? values : [...values, value];
 }
@@ -324,6 +336,27 @@ Deno.serve(async (req: Request) => {
         note: "Tüm zorunlu taramalar tamamlanmadan içerik herkese açılmaz.",
       }, 202);
     }
+    if (action === "quarantine-reported") {
+      const postId = String(body.post_id || "");
+      if (!isUuid(postId)) return json({ error: "Geçersiz içerik kimliği." }, 400);
+      const { data: report } = await service.from("reports").select("id,report_type,status")
+        .eq("post_id", postId).eq("reporter_id", user.id).eq("status", "pending")
+        .in("report_type", ["copyright", "child_safety", "sexual_content", "violence_hate", "illegal_activity"])
+        .order("created_at", { ascending: false }).limit(1).maybeSingle();
+      if (!report) return json({ error: "Bu içerik için geçerli bir güvenlik bildirimin yok." }, 403);
+      const { post } = await loadPost(postId);
+      const privatePath = parseStorageUri(post.media_url);
+      if (privatePath) return json({ state: "already_quarantined" });
+      const publicPath = parsePublicMediaPath(post.media_url);
+      if (!publicPath) return json({ error: "İçerik dosyasının depolama yolu çözülemedi." }, 409);
+      const copy = await service.storage.from(BUCKET_PUBLIC).copy(publicPath, publicPath, { destinationBucket: BUCKET_PRIVATE });
+      if (copy.error) throw new Error("Bildirilen içerik özel alana taşınamadı: " + copy.error.message);
+      const remove = await service.storage.from(BUCKET_PUBLIC).remove([publicPath]);
+      if (remove.error) throw new Error("Herkese açık kopya kaldırılamadı: " + remove.error.message);
+      const update = await service.from("posts").update({ media_url: PREFIX + publicPath }).eq("id", postId);
+      if (update.error) throw new Error("İçerik karantina bağlantısı güncellenemedi: " + update.error.message);
+      return json({ state: "quarantined" });
+    }
     if (action === "refresh") {
       const postId = String(body.post_id || "");
       if (!isUuid(postId)) return json({ error: "Geçersiz içerik kimliği." }, 400);
@@ -350,11 +383,13 @@ Deno.serve(async (req: Request) => {
         return json({ state: "active" });
       }
       const path = parseStorageUri(post.media_url);
+      const publicPath = parsePublicMediaPath(post.media_url);
       await service.from("tikora_play_rights").update({
         status: "removed", reviewed_at: new Date().toISOString(),
         reviewed_by: user.id, review_reason: body.reason || "Yönetici incelemesi sonucu reddedildi.",
       }).eq("post_id", postId);
       if (path) await service.storage.from(BUCKET_PRIVATE).remove([path]);
+      if (publicPath) await service.storage.from(BUCKET_PUBLIC).remove([publicPath]);
       return json({ state: "removed" });
     }
     return json({ error: "Bilinmeyen işlem." }, 400);
