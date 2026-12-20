@@ -162,7 +162,7 @@ async function loadPost(postId: string) {
 async function signedMediaUrl(post: any) {
   const path = parseStorageUri(post.media_url);
   if (path) {
-    const { data, error } = await service.storage.from(BUCKET_PRIVATE).createSignedUrl(path, 3600);
+    const { data, error } = await service.storage.from(BUCKET_PRIVATE).createSignedUrl(path, 86400);
     if (error || !data?.signedUrl) throw new Error("Özel tarama dosyası için imzalı bağlantı oluşturulamadı.");
     return { url: data.signedUrl, path };
   }
@@ -227,7 +227,7 @@ async function submitAcrCloud(post: any) {
   });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error("ACRCloud dosya taraması reddedildi (" + response.status + ").");
-  const file = payload?.data ?? payload;
+  const file = Array.isArray(payload?.data) ? payload.data[0] : (payload?.data ?? payload);
   const fileId = String(file?.file_id ?? file?.id ?? "");
   if (!fileId) throw new Error("ACRCloud tarama isteği bir dosya kimliği döndürmedi.");
   return { state: "pending", fileId, response: payload };
