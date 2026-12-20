@@ -32,7 +32,7 @@ const checks=[
  ["PLAY active rights metadata is filtered",play.includes('rightsOf(p).status==="active"')],
  [ "PLAY admin screen and entry point exist",html.includes('id="tikoraPlayAdmin"')&&html.includes('id="tikoraPlayAdminButton"')&&app.includes("initTikoraPlayAdmin") ],
  [ "PLAY administrator access is checked on the server",app.includes('rpc("tikora_is_admin")')&&adminJs.includes('rpc("tikora_is_admin")') ],
- [ "PLAY pending uploads are approved/rejected by admin",adminJs.includes('data-right-action="approve"')&&adminJs.includes('data-right-action="remove"') ],
+ [ "PLAY pending uploads are approved/rejected by admin",adminJs.includes('decision === "approve" ? "active" : "removed"')&&adminJs.includes("reviewed_by: user.id") ],
  [ "PLAY rights upload records include moderation status and flags",app.includes("status:initialRightsStatus")&&app.includes("auto_flags:autoFlags") ],
  [ "PLAY pending posts are hidden by row-level security",migration.includes("tikora_hide_unapproved_play_posts") ],
  [ "PLAY media uses resumable TUS uploads",app.includes("uploadTikoraPlayMediaResumable")&&pkg.includes('"tus-js-client": "4.3.1"') ],
