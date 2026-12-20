@@ -79,6 +79,81 @@ jobs:
           # Fail the build if a missing import is compiled into an undefined function call.
           if grep -Eq '\\(void 0\\)\\(\\)' www/app.bundle.js; then echo 'Broken unresolved module import in app.bundle.js'; exit 1; fi
           npx cap add android
+          # Add Google's Play Integrity client as an additive native Capacitor plugin.
+          mkdir -p android/app/src/main/java/com/alfonso/tikora/security
+          cat > android/app/src/main/java/com/alfonso/tikora/security/TikoraIntegrityPlugin.java <<'JAVA'
+          package com.alfonso.tikora.security;
+
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import com.google.android.play.core.integrity.IntegrityManager;
+          import com.google.android.play.core.integrity.IntegrityManagerFactory;
+          import com.google.android.play.core.integrity.IntegrityTokenRequest;
+
+          @CapacitorPlugin(name = "TikoraIntegrity")
+          public class TikoraIntegrityPlugin extends Plugin {
+              @PluginMethod
+              public void requestIntegrityToken(PluginCall call) {
+                  String nonce = call.getString("nonce");
+                  if (nonce == null || nonce.length() < 32 || nonce.length() > 128) {
+                      call.reject("A valid server-issued integrity nonce is required.");
+                      return;
+                  }
+                  try {
+                      IntegrityManager manager = IntegrityManagerFactory.create(getContext());
+                      IntegrityTokenRequest request = IntegrityTokenRequest.builder().setNonce(nonce).build();
+                      manager.requestIntegrityToken(request)
+                          .addOnSuccessListener(response -> {
+                              JSObject result = new JSObject();
+                              result.put("token", response.token());
+                              try {
+                                  android.content.pm.PackageInfo info = getContext().getPackageManager()
+                                      .getPackageInfo(getContext().getPackageName(), 0);
+                                  result.put("appVersion", info.versionName == null ? "" : info.versionName);
+                              } catch (Exception ignored) { }
+                              call.resolve(result);
+                          })
+                          .addOnFailureListener(error -> call.reject("Google Play Integrity request failed."));
+                  } catch (Exception error) {
+                      call.reject("Google Play Integrity is unavailable on this installation.");
+                  }
+              }
+          }
+          JAVA
+          python3 - <<'PY'
+          from pathlib import Path
+          gradle = Path("android/app/build.gradle")
+          if not gradle.is_file():
+              raise SystemExit("Android app Gradle file was not generated; refusing to continue.")
+          content = gradle.read_text()
+          dependency = "implementation 'com.google.android.play:integrity:1.7.0'"
+          if dependency not in content:
+              marker = "dependencies {"
+              if marker not in content:
+                  raise SystemExit("Android dependencies block was not found.")
+              content = content.replace(marker, marker + "\\n    " + dependency, 1)
+              gradle.write_text(content)
+          java_root = Path("android/app/src/main/java")
+          mains = list(java_root.rglob("MainActivity.java"))
+          if len(mains) != 1:
+              raise SystemExit(f"Expected one generated MainActivity.java, found {len(mains)}.")
+          main = mains[0]
+          source = main.read_text()
+          import_line = "import com.alfonso.tikora.security.TikoraIntegrityPlugin;"
+          if import_line not in source:
+              source = source.replace("import com.getcapacitor.BridgeActivity;",
+                                      "import com.getcapacitor.BridgeActivity;\\n" + import_line)
+          if "registerPlugin(TikoraIntegrityPlugin.class);" not in source:
+              source = source.replace("super.onCreate(savedInstanceState);",
+                                      "registerPlugin(TikoraIntegrityPlugin.class);\\n        super.onCreate(savedInstanceState);")
+          if "registerPlugin(TikoraIntegrityPlugin.class);" not in source:
+              raise SystemExit("Could not register the Play Integrity Capacitor plugin.")
+          main.write_text(source)
+          print("Google Play Integrity native plugin installed and registered.")
+          PY
           # Register the AdMob application ID in the generated Android manifest.
           # The JavaScript ad-unit IDs alone are not sufficient for Android SDK startup.
           python3 - <<'PY'
