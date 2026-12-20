@@ -61,7 +61,7 @@ Deno.serve(async (req: Request) => {
 
   try {
     const body = await req.json();
-    const action = ["refresh", "status", "approve", "remove"].includes(String(body?.action)) ? String(body.action) : "scan";
+    const action = ["refresh", "status", "approve", "remove", "quarantine-report", "restore-report"].includes(String(body?.action)) ? String(body.action) : "scan";
     if (action === "status") {
       const { data: adminUser } = await admin.from("tikora_admins").select("user_id").eq("user_id", user.id).maybeSingle();
       if (!adminUser) return json({ error: "Yalnızca TIKORA yöneticileri sağlayıcı durumunu görebilir." }, 403);
@@ -112,6 +112,91 @@ Deno.serve(async (req: Request) => {
       .maybeSingle();
     const isUploader = rights.uploader_id === user.id;
     const isAdmin = !!adminUser;
+
+    if (action === "quarantine-report") {
+      const reportId = typeof body?.report_id === "string" ? body.report_id : "";
+      if (!reportId) return json({ error: "report_id gerekli." }, 400);
+      const { data: report, error: reportError } = await admin.from("reports").select("*")
+        .eq("id", reportId).eq("reporter_id", user.id).eq("post_id", postId).maybeSingle();
+      if (reportError || !report || report.report_type !== "copyright") {
+        return json({ error: "Telif bildirimi doğrulanamadı." }, 403);
+      }
+      if (rights.status === "removed") return json({ ok: true, action: "quarantine-report", status: "removed" });
+      const rawUrl = String(post.media_url || "");
+      if (rawUrl.startsWith("quarantine://")) {
+        return json({ ok: true, action: "quarantine-report", status: "already_quarantined" });
+      }
+      const prefix = "/storage/v1/object/public/tikora-play-media/";
+      let objectPath = "";
+      try {
+        const parsed = new URL(rawUrl);
+        const at = parsed.pathname.indexOf(prefix);
+        if (at >= 0) objectPath = decodeURIComponent(parsed.pathname.slice(at + prefix.length));
+      } catch { /* Invalid or non-Supabase URL stays quarantined in the database. */ }
+      if (!objectPath || objectPath.split("/")[0] !== rights.uploader_id || objectPath.split("/").some(part => part === "..")) {
+        return json({ error: "İlgili dosyanın güvenli kopyası bulunamadı; içerik veritabanında incelemeye kapatıldı." }, 409);
+      }
+      const copied = await (admin.storage.from("tikora-play-media") as any).copy(objectPath, objectPath, { destinationBucket: "tikora-play-quarantine" });
+      if (copied.error) return json({ error: "Bildirilen dosya özel alana taşınamadı; manuel müdahale gerekiyor." }, 502);
+      const changed = await admin.from("posts").update({ media_url: "quarantine://" + objectPath }).eq("id", postId);
+      if (changed.error) {
+        await admin.storage.from("tikora-play-quarantine").remove([objectPath]);
+        return json({ error: "Dosya karantina kaydı tamamlanamadı." }, 500);
+      }
+      const removedPublic = await admin.storage.from("tikora-play-media").remove([objectPath]);
+      if (removedPublic.error) {
+        console.error("Public copy cleanup after copyright report failed:", removedPublic.error.message);
+        return json({ ok: true, action: "quarantine-report", status: "database_quarantined_public_cleanup_pending" });
+      }
+      return json({ ok: true, action: "quarantine-report", status: "quarantined" });
+    }
+
+    if (action === "restore-report") {
+      if (!isAdmin) return json({ error: "Yalnızca yönetici karantina kararını geri alabilir." }, 403);
+      const reportId = typeof body?.report_id === "string" ? body.report_id : "";
+      const note = typeof body?.review_note === "string" ? body.review_note.trim() : "";
+      if (!reportId || note.length < 12) return json({ error: "Bildirim ve en az 12 karakterlik karar notu gerekli." }, 400);
+      const { data: report, error: reportError } = await admin.from("reports").select("*")
+        .eq("id", reportId).eq("post_id", postId).maybeSingle();
+      if (reportError || !report) return json({ error: "Bildirim bulunamadı." }, 404);
+      const { count: otherOpen } = await admin.from("reports").select("id", { count: "exact", head: true })
+        .eq("post_id", postId).in("report_type", ["copyright", "child_safety", "sexual_content", "violence_hate", "illegal_activity"])
+        .not("status", "in", '("resolved","dismissed")').neq("id", reportId);
+      if ((otherOpen || 0) > 0) return json({ error: "Aynı içerik hakkında başka açık telif/güvenlik bildirimi var. İçerik karantinadan çıkarılmadı." }, 409);
+      const rawUrl = String(post.media_url || "");
+      if (!rawUrl.startsWith("quarantine://")) return json({ error: "İçerik özel karantina alanında değil." }, 409);
+      const objectPath = rawUrl.slice("quarantine://".length);
+      if (!objectPath || objectPath.split("/")[0] !== rights.uploader_id || objectPath.split("/").some(part => part === "..")) {
+        return json({ error: "Karantina dosyasının sahibi/yolu doğrulanamadı." }, 400);
+      }
+      const copied = await (admin.storage.from("tikora-play-quarantine") as any).copy(objectPath, objectPath, { destinationBucket: "tikora-play-media" });
+      if (copied.error) return json({ error: "Dosya tekrar yayın alanına aktarılamadı." }, 502);
+      const publicUrl = admin.storage.from("tikora-play-media").getPublicUrl(objectPath).data.publicUrl;
+      const postUpdate = await admin.from("posts").update({ media_url: publicUrl }).eq("id", postId);
+      if (postUpdate.error) {
+        await admin.storage.from("tikora-play-media").remove([objectPath]);
+        return json({ error: "İçerik bağlantısı geri yüklenemedi." }, 500);
+      }
+      const rightsUpdate = await admin.from("tikora_play_rights").update({
+        status: "active",
+        auto_flags: (Array.isArray(rights.auto_flags) ? rights.auto_flags : []).filter((flag: string) => !String(flag).startsWith("user_report:")),
+        review_reason: note,
+        reviewed_at: new Date().toISOString(),
+        reviewed_by: user.id
+      }).eq("id", rights.id).eq("status", "under_review");
+      if (rightsUpdate.error) {
+        await admin.from("posts").update({ media_url: rawUrl }).eq("id", postId);
+        await admin.storage.from("tikora-play-media").remove([objectPath]);
+        return json({ error: "Karantina kararı geri alınamadı; içerik özel alanda kaldı." }, 500);
+      }
+      const reportUpdate = await admin.from("reports").update({
+        status: "dismissed", resolution: note, reviewed_at: new Date().toISOString(), reviewed_by: user.id
+      }).eq("id", reportId);
+      if (reportUpdate.error) return json({ error: "İçerik geri yüklendi ancak bildirim durumu kaydedilemedi." }, 500);
+      await admin.storage.from("tikora-play-quarantine").remove([objectPath]);
+      return json({ ok: true, action: "restore-report", status: "active" });
+    }
+
     if (!isUploader && !isAdmin) return json({ error: "Bu içerik için tarama yetkin yok." }, 403);
 
     if (action === "approve" || action === "remove") {
