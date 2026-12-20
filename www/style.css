@@ -1458,7 +1458,7 @@ body.screen-profile>header #feedModeMenu .feedMenuIcon{
 
 /* Contrast repair: readable text on the app's dark screens and light sheets. */
 body:not(.tikora-dark-mode) .screen:not(#profile):not(.billingScreen){
-  color:#f3f4f6!important;
+  color:#262626!important;
 }
 body:not(.tikora-dark-mode) .screen:not(#profile):not(.billingScreen) :is(p,span,label,strong,b,h1,h2,h3,h4,small,li,a){
   color:inherit;
