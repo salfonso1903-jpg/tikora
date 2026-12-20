@@ -35,22 +35,47 @@ Deno.serve(async (req) => {
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const packageName = Deno.env.get("TIKORA_ANDROID_PACKAGE_NAME") || "com.alfonso.tikora";
   const serviceAccountRaw = Deno.env.get("GOOGLE_PLAY_SERVICE_ACCOUNT_JSON");
-  if (!supabaseUrl || !anonKey || !serviceRoleKey || !serviceAccountRaw)
-    return json({ error: "billing_not_configured", message: "Google Play sunucu doğrulaması henüz yapılandırılmamış." }, 503);
-  const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+  if (!supabaseUrl || !anonKey || !serviceRoleKey)
+    return json({ error: "billing_not_configured", message: "Sunucu doğrulaması henüz yapılandırılmamış." }, 503);
+  const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
   if (!jwt) return json({ error: "unauthorized" }, 401);
   const userClient = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: `Bearer ${jwt}` } },
     auth: { persistSession: false, autoRefreshToken: false } });
   const { data: userData, error: userError } = await userClient.auth.getUser();
   if (userError || !userData.user) return json({ error: "unauthorized" }, 401);
-  let body: { product_id?: string; base_plan_id?: string; purchase_token?: string };
+  let body: { action?: string; product_id?: string; base_plan_id?: string; purchase_token?: string };
   try { body = await req.json(); } catch { return json({ error: "invalid_json" }, 400); }
+  const admin = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
+
+  // Status refresh also works when Google Play no longer returns an expired purchase token.
+  if (body.action === "status") {
+    const now = new Date();
+    const { data: latest, error: subscriptionError } = await admin.from("blue_tick_google_play_subscriptions")
+      .select("subscription_state,expiry_time,base_plan_id").eq("user_id", userData.user.id)
+      .order("expiry_time", { ascending: false, nullsFirst: false }).limit(1).maybeSingle();
+    if (subscriptionError) return json({ error: "subscription_status_unavailable" }, 500);
+    const expiry = latest?.expiry_time ? new Date(latest.expiry_time) : null;
+    const active = !!latest && ["SUBSCRIPTION_STATE_ACTIVE", "SUBSCRIPTION_STATE_IN_GRACE_PERIOD"].includes(latest.subscription_state) &&
+      !!expiry && Number.isFinite(expiry.getTime()) && expiry.getTime() > now.getTime();
+    const { data: legacy, error: legacyError } = await admin.from("blue_tick_google_play_purchases")
+      .select("id").eq("user_id", userData.user.id).in("purchase_state", ["active", "verified"]).limit(1);
+    const { data: profile, error: profileLookupError } = await admin.from("profiles")
+      .select("founder_slot").eq("id", userData.user.id).maybeSingle();
+    if (legacyError || profileLookupError) return json({ error: "entitlement_status_unavailable" }, 500);
+    const founder = !!profile?.founder_slot || userData.user.id === "20dc3e4d-4d5c-463b-95df-4d659bcda82e";
+    const verified = active || founder || !!legacy?.length;
+    const { error: profileError } = await admin.from("profiles").update({ is_verified: verified }).eq("id", userData.user.id);
+    if (profileError) return json({ error: "profile_entitlement_update_failed" }, 500);
+    return json({ success: true, verified: true, active, ad_free: active, is_verified: verified,
+      expiry_time: expiry?.toISOString() || null, subscription_state: latest?.subscription_state || "EXPIRED" });
+  }
+
   const productId = String(body.product_id || "");
   const basePlanId = String(body.base_plan_id || "");
   const purchaseToken = String(body.purchase_token || "");
   if (productId !== "tikora_blue_tick" || !["monthly", "yearly"].includes(basePlanId) ||
       purchaseToken.length < 20 || purchaseToken.length > 8192) return json({ error: "invalid_purchase" }, 400);
-  const admin = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  if (!serviceAccountRaw) return json({ error: "billing_not_configured", message: "Google Play sunucu doğrulaması henüz yapılandırılmamış." }, 503);
   try {
     const account = JSON.parse(serviceAccountRaw);
     const accessToken = await googleAccessToken(account);
