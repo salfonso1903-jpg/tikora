@@ -38,7 +38,7 @@ const checks=[
  ["PLAY active rights metadata is filtered",play.includes('rightsOf(p).status==="active"')],
  [ "PLAY admin screen and entry point exist",html.includes('id="tikoraPlayAdmin"')&&html.includes('id="tikoraPlayAdminButton"')&&app.includes("initTikoraPlayAdmin") ],
  [ "PLAY administrator access is checked on the server",app.includes("tikoraPlayAdminController?.checkAccess")&&adminJs.includes('rpc("tikora_is_admin")') ],
- [ "PLAY publish/reject decisions are server-side only",adminJs.includes('body: { action: decision, post_id: row.post_id, review_note: note.trim() }')&&scanFunction.includes('action === "approve" || action === "remove"') ],
+ [ "PLAY publish/reject decisions are server-side only",adminJs.includes('body: { action: decision, post_id: row.post_id, review_note: note.trim() }')&&adminJs.includes('body: { action: decision, post_id: row.post_id, review_note: note.trim() }')&&scanFunction.includes('action === "approve" || action === "remove"') ],
  [ "PLAY rights upload records include moderation status and flags",app.includes("status:initialRightsStatus")&&app.includes("auto_flags:autoFlags") ],
  [ "PLAY pending posts are hidden by row-level security",migration.includes("tikora_hide_unapproved_play_posts") ],
  [ "PLAY copyright and serious-safety reports quarantine content",reportMigration.includes("after insert on public.reports")&&reportMigration.includes("user_report:") ],
