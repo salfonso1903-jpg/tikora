@@ -147,7 +147,10 @@ export function initTikoraPlay(client,options={}){
    report_type:selected.type,claimant_email:current.email||null,work_title:workTitle||null,evidence_url:evidenceUrl
   });
   if(result.error){window.alert("Bildirim gönderilemedi: "+result.error.message);return}
-  window.alert("Bildirimin alındı ve TIKORA yönetici inceleme kuyruğuna iletildi.");
+  const quarantine=await client.functions.invoke("tikora-play-scan",{body:{action:"quarantine-reported",post_id:post.id}});
+  if(quarantine.error)console.warn("Bildirilen içerik özel karantinaya taşınamadı; yönetici müdahalesi gerekiyor:",quarantine.error);
+  await options.onRefresh?.();
+  window.alert("Bildirimin alındı. İçerik geçici incelemeye alındı ve diğer kullanıcılara gösterilmeyecek.");
  };
  actions.append(likeButton,profileButton,commentButton,reportButton);dialog.append(close,video,title,channel,actions);document.body.append(dialog);
   close.onclick=()=>dialog.close();dialog.addEventListener("click",event=>{if(event.target===dialog)dialog.close()});
