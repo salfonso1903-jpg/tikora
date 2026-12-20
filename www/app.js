@@ -352,8 +352,7 @@ async function afterAuth(){
  document.body.classList.remove("signed-out");
  $("auth").hidden=true;$("auth").style.display="none";
  $("app").hidden=false;$("app").style.display="block";
- initializeTikoraAds().catch(error=>console.warn("AdMob başlatılamadı:",error));
- runWhenIdle(()=>refreshTikoraSubscriptionEntitlement(),1800);
+ runWhenIdle(()=>refreshTikoraSubscriptionEntitlement().finally(()=>initializeTikoraAds().catch(error=>console.warn("AdMob başlatılamadı:",error))),350);
  initTikoraBiometricSecurity({onPasswordFallback:async()=>{await client.auth.signOut();user=null;authView(false);}}).catch(error=>console.warn("Biyometrik güvenlik başlatılamadı:",error));
  const nav=$("nav");
  if(nav){nav.hidden=false;nav.removeAttribute("hidden");nav.style.setProperty("display","flex","important");}
