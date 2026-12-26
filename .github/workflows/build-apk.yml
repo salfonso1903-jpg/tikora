@@ -429,6 +429,7 @@ jobs:
 
       - name: Create and activate TIKORA monthly/yearly blue tick subscriptions
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        continue-on-error: true
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ steps.google_auth.outputs.credentials_file_path }}
         run: |
