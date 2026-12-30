@@ -66,7 +66,12 @@ function clearBannerSpace() {
 
 export async function updateTikoraAdsForScreen(screen) {
   if (!Capacitor.isNativePlatform()) return;
-  if (!initialized) return;
+  // Retry consent/AdMob startup when a previous attempt could not request ads.
+  // This keeps a temporary consent/network failure from disabling ads until the next login.
+  if (!initialized) {
+    const ready = await initializeTikoraAds();
+    if (!ready) return;
+  }
   if (adFreeEntitlement) { if (bannerVisible) { try { await AdMob.hideBanner(); } catch (_) {} bannerVisible=false; } clearBannerSpace(); return; }
 
   // Keep a banner visible across the three main content surfaces.
